@@ -518,7 +518,9 @@ test('readAll always answers the history: the app reads the key as a backend tha
 
 const V1_MATCH_HEADERS = ['matchId', 'createdAt', 'selectedIds', 'team1Ids', 'team2Ids', 'score', 'stage', 'socialSatisfactionPct', 'isTest'];
 const SPRINT_9_MATCH_HEADERS = ['date', 'groupId', 'place', 'team1Goals', 'team2Goals', 'team1KeeperId', 'team2KeeperId', 'origin', 'updatedAt'];
-const MATCH_PLAYER_HEADERS = ['matchId', 'playerId', 'nickname', 'team', 'goals', 'conceded', 'errors', 'role', 'secondaryRole', 'rating', 'attributes', 'gkWillingness', 'wantsWith', 'avoidsWith'];
+const SPRINT_9_PLAYER_HEADERS = ['matchId', 'playerId', 'nickname', 'team', 'goals', 'conceded', 'errors', 'role', 'secondaryRole', 'rating', 'attributes', 'gkWillingness', 'wantsWith', 'avoidsWith'];
+// Positive points (30/11), added at the end. `errors` holds the negative ones.
+const MATCH_PLAYER_HEADERS = [...SPRINT_9_PLAYER_HEADERS, 'positives'];
 type MatchAnswer = { matches: (Record<string, unknown> & { players: Rows })[] };
 
 const matchPlayer = (playerId: string, nickname: string, team: 1 | 2, extra: Record<string, unknown> = {}) => ({
@@ -528,6 +530,7 @@ const matchPlayer = (playerId: string, nickname: string, team: 1 | 2, extra: Rec
   goals: 0,
   conceded: 0,
   errors: 0,
+  positives: 0,
   role: 'MID',
   secondaryRole: '',
   rating: 5,
@@ -555,8 +558,8 @@ const sample = {
   socialSatisfactionPct: 80,
   players: [
     matchPlayer('1', 'Ana', 1, { role: 'GK', conceded: 3, gkWillingness: 'good' }),
-    matchPlayer('2', 'Bea', 1, { goals: 2, wantsWith: '3|9' }),
-    matchPlayer('3', 'Cami', 2, { goals: 1, conceded: 2, errors: 1 }),
+    matchPlayer('2', 'Bea', 1, { goals: 2, positives: 1, wantsWith: '3|9' }),
+    matchPlayer('3', 'Cami', 2, { goals: 1, conceded: 2, errors: 1, positives: 2 }),
     matchPlayer('4', 'Dani', 2, { conceded: 1 }),
   ],
 };
@@ -592,12 +595,12 @@ test('saveMatch writes one row for the match and one per player, with every text
 
   const players = env.sheet('MatchPlayers')!.records();
   assert.deepEqual(
-    players.map((player) => [player.matchId, player.playerId, player.nickname, player.team, player.goals, player.conceded, player.errors]),
+    players.map((player) => [player.matchId, player.playerId, player.nickname, player.team, player.goals, player.conceded, player.errors, player.positives]),
     [
-      ['m20261013-ab12', '1', 'Ana', 1, 0, 3, 0],
-      ['m20261013-ab12', '2', 'Bea', 1, 2, 0, 0],
-      ['m20261013-ab12', '3', 'Cami', 2, 1, 2, 1],
-      ['m20261013-ab12', '4', 'Dani', 2, 0, 1, 0],
+      ['m20261013-ab12', '1', 'Ana', 1, 0, 3, 0, 0],
+      ['m20261013-ab12', '2', 'Bea', 1, 2, 0, 0, 1],
+      ['m20261013-ab12', '3', 'Cami', 2, 1, 2, 1, 2],
+      ['m20261013-ab12', '4', 'Dani', 2, 0, 1, 0, 0],
     ],
   );
   assert.deepEqual([players[0].role, players[0].gkWillingness, players[0].rating], ['GK', 'good', 5]);
@@ -630,6 +633,7 @@ test('readMatches nests the players; no result reads as null and a 0 stays 0', (
     goals: 1,
     conceded: 2,
     errors: 1,
+    positives: 2,
     role: 'MID',
     secondaryRole: '',
     rating: 5,
@@ -721,6 +725,7 @@ test('readMatches skips rows without ids and the players of a match that is not 
       goals: 1,
       conceded: 0,
       errors: 0,
+      positives: 0,
       role: 'ATT',
       secondaryRole: '',
       rating: 7,
@@ -736,7 +741,7 @@ test('readAll says this backend saves matches, and gives the highest player id e
   const history = createSheet('RelationshipHistory', [HISTORY_HEADERS, ['20', '2', 1, 0, '']]);
   const env = loadAppsScript([createSheet('Players', [HEADERS, ana, bea])]);
   let all = get(env, 'readAll') as ReadAll;
-  assert.deepEqual(all.capabilities, ['matches']);
+  assert.deepEqual(all.capabilities, ['matches', 'positives']);
   assert.equal(all.highestPlayerId, 2, 'Ana (1) and Bea (2), and Ana wants 2');
 
   assert.equal(post(env, { action: 'add', id: '9', nickname: 'Isa' }), 'Added');
@@ -752,6 +757,46 @@ test('readAll says this backend saves matches, and gives the highest player id e
   assert.equal((get(withHistory, 'readAll') as ReadAll).highestPlayerId, 20, 'ids in the link history count too');
   const fresh = loadAppsScript([createSheet('Players', [HEADERS])]);
   assert.equal((get(fresh, 'readAll') as ReadAll).highestPlayerId, -1, 'no ids at all');
+});
+
+test('the first read after the 30/11 release adds positives at the end of MatchPlayers; older rows read 0', () => {
+  const history = createSheet('MatchHistory', [
+    [...V1_MATCH_HEADERS, ...SPRINT_9_MATCH_HEADERS],
+    ['old', '', '1', '1', '', '', '', '', false, "'2026-10-06", '', '', 2, 1, '', '', 'manual', ''],
+  ]);
+  const players = createSheet('MatchPlayers', [SPRINT_9_PLAYER_HEADERS, ['old', '1', 'Ana', 1, 2, 0, 1, 'MID', '', 6, '', 'no', '', '']]);
+  const env = loadAppsScript([createSheet('Players', [HEADERS, ana]), history, players], {
+    cacheEntries: { 'armaduki-schema-v3': 'ok' },
+  });
+
+  const [match] = matchesOf(env);
+
+  assert.deepEqual(players.data()[0], MATCH_PLAYER_HEADERS, 'the new column goes after the others');
+  const [old] = match.players;
+  assert.deepEqual([old.goals, old.errors, old.positives], [2, 1, 0], 'the errors noted before stay, now as negative points');
+});
+
+test('positives are saved and read back; a save that leaves them out keeps the ones each row had', () => {
+  const env = loadAppsScript([createSheet('Players', [HEADERS, ana])]);
+  saveMatch(env, sample);
+  // An app loaded before 30/11 (an installed one can stay open for days) sends no positives.
+  const withoutPositives = (players: Record<string, unknown>[]) =>
+    players.map((player) => {
+      const copy = { ...player };
+      delete copy.positives;
+      return copy;
+    });
+  saveMatch(env, { ...sample, players: withoutPositives([...sample.players.map((player) => (player.playerId === '2' ? { ...player, goals: 3 } : player)), matchPlayer('5', 'Eli', 2)]) });
+
+  let players = Object.fromEntries(matchesOf(env)[0].players.map((player) => [String(player.playerId), player]));
+  assert.deepEqual([players['2'].goals, players['2'].positives], [3, 1], 'the goal changed, the positive stayed');
+  assert.equal(players['3'].positives, 2);
+  assert.equal(players['5'].positives, 0, 'someone new in such a save starts at 0');
+
+  saveMatch(env, { ...sample, players: sample.players.map((player) => (player.playerId === '3' ? { ...player, positives: 0 } : player)) });
+  players = Object.fromEntries(matchesOf(env)[0].players.map((player) => [String(player.playerId), player]));
+  assert.equal(players['3'].positives, 0, 'a 0 sent on purpose is a 0');
+  assert.equal(env.sheet('MatchPlayers')!.records().length, 4, 'and the rows are replaced, never added up');
 });
 
 test('a player who played a match keeps their id taken, even if their row is deleted by hand', () => {

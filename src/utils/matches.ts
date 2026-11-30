@@ -83,7 +83,7 @@ export function snapshotOf(person: Person): MatchSnapshot {
 }
 
 export function matchPlayerOf(person: Person, team: MatchSide): MatchPlayer {
-  return { playerId: person.id, nickname: person.nickname, team, goals: 0, conceded: 0, errors: 0, snapshot: snapshotOf(person) };
+  return { playerId: person.id, nickname: person.nickname, team, goals: 0, conceded: 0, errors: 0, positives: 0, snapshot: snapshotOf(person) };
 }
 
 /** A player of a match as the analysis needs them: as they were that day. */
@@ -228,7 +228,7 @@ export function removePlayer(draft: MatchDraft, playerId: string): MatchDraft {
   return { ...draft, players: draft.players.filter((player) => player.playerId !== playerId) };
 }
 
-export type Counter = 'goals' | 'conceded' | 'errors';
+export type Counter = 'goals' | 'conceded' | 'errors' | 'positives';
 
 export function setCounter(draft: MatchDraft, playerId: string, counter: Counter, value: number): MatchDraft {
   const next = Math.max(0, Math.min(MAX_GOALS, Math.trunc(value)));
@@ -413,6 +413,8 @@ function parseMatchPlayer(raw: unknown): MatchPlayer | null {
     goals: count(row.goals),
     conceded: count(row.conceded),
     errors: count(row.errors),
+    // Missing with a backend from before 30/11: 0.
+    positives: count(row.positives),
     snapshot: {
       role,
       secondaryRole,

@@ -190,6 +190,8 @@ test('editing: adding twice adds once, moving keeps the counters, counters stay 
   assert.deepEqual([byNick(draft, 'Eli').team, byNick(draft, 'Eli').goals], [2, 3]);
   assert.equal(byNick(setCounter(draft, '5', 'goals', -2), 'Eli').goals, 0);
   assert.equal(byNick(setCounter(draft, '5', 'errors', 150), 'Eli').errors, 99);
+  assert.equal(byNick(setCounter(draft, '5', 'positives', 2), 'Eli').positives, 2, 'positive points (30/11)');
+  assert.equal(byNick(addPlayer(draft, person(20, 'Zoe'), 1), 'Zoe').positives, 0, 'someone new starts at 0');
   assert.deepEqual(scorerGap(withResult(draft, '1', '4'), 2), { named: 3, total: 4 });
   assert.equal(scorerGap(draft, 2), null, 'no result, no hint');
 });
@@ -204,9 +206,11 @@ test('a picture of the player never changes with them', () => {
 });
 
 test('a match goes to the sheet and comes back the same', () => {
-  const match = buildMatch(setCounter(withResult(fromApp(), '5', '3'), '5', 'goals', 3), NOW);
+  const match = buildMatch(setCounter(setCounter(withResult(fromApp(), '5', '3'), '5', 'goals', 3), '5', 'positives', 2), NOW);
   const back = parseMatches({ matches: [serializeMatch(match)] });
   assert.deepEqual(back, [match]);
+  const sent = serializeMatch(match).players as Record<string, unknown>[];
+  assert.ok(sent.every((player) => typeof player.positives === 'number'), 'every player always carries positives, so a save never leaves them out');
   assert.deepEqual(draftOf(back[0]).keepers, { 1: { kind: 'player', playerId: '1' }, 2: { kind: 'rotate' } });
 });
 
@@ -249,6 +253,7 @@ test('reading matches: junk and repeats are skipped, the picture is checked like
     avoidsWith: [],
   });
   assert.deepEqual([a.players[0].team, a.players[0].goals], [2, 2]);
+  assert.equal(a.players[0].positives, 0, 'no positives from a backend before 30/11: 0');
   assert.throws(() => parseMatches({ error: 'Action unknown' }), /Action unknown/);
 });
 

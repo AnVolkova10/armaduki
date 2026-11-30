@@ -10,7 +10,7 @@ Team generator for 5v5 matches with social constraints, role balancing, and Goog
 - Show analysis with balance metrics and social satisfaction.
 - Copy team output in one click.
 - Installable as an app (`public/manifest.webmanifest`, icons in `public/icons/`): on a phone it opens full screen, with the ball as its icon. No service worker: it always loads the latest version.
-- Matches as they were played (Sprint 9): a second screen, «Matches», lists them with the day, the group and the result. A match is logged from the generated teams («Log Match») or built by hand (someone else made the teams, or they changed): the day, the group, the result and, per player, goals, goals let in (only when a side rotates in goal; a fixed keeper gets the other side's goals) and errors (hidden with privacy mode). There is no place: the group's name says the day, the time and where. Any two teams of 5 get the same analysis as a generated result, with the rules they break.
+- Matches as they were played (Sprint 9): a second screen, «Matches», lists them with the day, the group and the result. A match is logged from the generated teams («Log Match») or built by hand (someone else made the teams, or they changed): the day, the group, the result, who kept goal and, per player, goals and positive and negative points at Ángela's judgement (both hidden with privacy mode). A fixed keeper is saved with the other side's goals, for the keepers' statistics. There is no place: the group's name says the day, the time and where. Any two teams of 5 get the same analysis as a generated result, with the rules they break.
 
 ## Core generation rules
 

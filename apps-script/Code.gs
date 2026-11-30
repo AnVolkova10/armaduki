@@ -21,13 +21,15 @@ const HIGHEST_PLAYER_ID_PROPERTY = 'HIGHEST_PLAYER_ID';
 
 // What this backend can do beyond players, teams, groups and the link history. The app shows a
 // feature only when its name is here, so an older backend simply hides it.
-const CAPABILITIES = ['matches'];
+// `positives` (30/11): MatchPlayers keeps each player's positive points.
+const CAPABILITIES = ['matches', 'positives'];
 
 // ensureSchema() costs many Spreadsheet calls, so normal requests run it at most once per
 // cache window. Bump the version when headers change; `action=migrateSchema` always runs it.
 // v2 (Sprint 6): adds the birthDate column on the first read after the release.
 // v3 (Sprint 9): adds the match columns to MatchHistory and the MatchPlayers tab.
-const SCHEMA_CACHE_KEY = 'armaduki-schema-v3';
+// v4 (30/11): adds the positives column to MatchPlayers.
+const SCHEMA_CACHE_KEY = 'armaduki-schema-v4';
 const SCHEMA_CACHE_SECONDS = 6 * 60 * 60;
 
 // Writes wait up to this long for other writes to finish (prevents interleaved row edits).
@@ -103,6 +105,8 @@ const MATCH_HISTORY_HEADERS = [
 ];
 
 // One row per player per match (Sprint 9): their side, their counters and how they were that day.
+// Since 30/11 `errors` holds the negative points (to blame for a goal, a bad attitude: the errors
+// noted before count as such), and `positives`, added at the end, the positive ones.
 const MATCH_PLAYERS_HEADERS = [
   'matchId',
   'playerId',
@@ -118,6 +122,7 @@ const MATCH_PLAYERS_HEADERS = [
   'gkWillingness',
   'wantsWith',
   'avoidsWith',
+  'positives',
 ];
 
 // Matches frontend logic: "GK Willingness" -> "gkwillingness".
@@ -801,6 +806,8 @@ function matchPlayerValues(matchId, player) {
     gkwillingness: asText(player.gkWillingness),
     wantswith: asText(parseIdList(player.wantsWith).join('|')),
     avoidswith: asText(parseIdList(player.avoidsWith).join('|')),
+    // Left out by an app loaded before 30/11: the row keeps the positives it had (see saveMatch).
+    positives: player.positives === undefined ? undefined : toCount(player.positives),
   };
 }
 
@@ -838,6 +845,7 @@ function readMatches() {
       goals: toCount(row.goals),
       conceded: toCount(row.conceded),
       errors: toCount(row.errors),
+      positives: toCount(row.positives),
       role: getRowString(row, 'role'),
       secondaryRole: getRowString(row, 'secondaryRole'),
       rating: toNumberOrNull(row.rating),
@@ -898,10 +906,21 @@ function handleSaveMatch(body) {
   }
 
   const playersSheet = getOrCreateSheet(spreadsheet, MATCH_PLAYERS_SHEET_NAME, MATCH_PLAYERS_HEADERS);
+  // The rows this match had, by player, so what a save leaves out stays as it was instead of
+  // turning into 0 or empty: the positives, from an app loaded before 30/11 (an installed app
+  // can stay open for days), or a column added by hand.
+  const playerData = playersSheet.getDataRange().getValues();
+  const playerHeaders = playerData[0];
+  const matchColumn = getColumnIndex(playerHeaders, 'matchId');
+  const playerColumn = getColumnIndex(playerHeaders, 'playerId');
+  const previousRows = {};
+  playerData.forEach((row, index) => {
+    if (index > 0 && normalizeId(row[matchColumn]) === matchId) previousRows[normalizeId(row[playerColumn])] = row;
+  });
   deleteRowsWithId(playersSheet, 'matchId', matchId);
-  const playerHeaders = getHeaders(playersSheet);
   players.forEach(player => {
-    playersSheet.appendRow(rowFromValues(playerHeaders, matchPlayerValues(matchId, player), null));
+    const previous = previousRows[normalizeId(player.playerId)] || null;
+    playersSheet.appendRow(rowFromValues(playerHeaders, matchPlayerValues(matchId, player), previous));
   });
   rememberPlayerIds(players.map(player => player.playerId));
   return 'Saved';

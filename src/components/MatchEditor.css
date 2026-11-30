@@ -442,7 +442,8 @@
    With a result, each side names its counts once, over equal columns that start under the
    names: every row has the same two lines on both sides, and each count sits under its name. On
    a long side the names stay in sight at the top while it scrolls. Before, every row repeated
-   «Goals», «Conceded» and «Errors», and a side that rotates wrapped to a third line. */
+   «Goals», «Conceded» and «Errors», and a side that rotates wrapped to a third line. The columns
+   are goals, positives and negatives since 30/11 (only goals with privacy mode). */
 
 .match-counts-head,
 .match-player-counts {
@@ -475,6 +476,11 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Positives and negatives say what they count when hovered (on a computer). */
+.match-counts-head span[title] {
+  cursor: help;
 }
 
 .match-player-counts {
@@ -524,17 +530,6 @@
   font-weight: 700;
   line-height: 1;
   text-align: center;
-}
-
-/* What a fixed keeper let in: the other side's goals, shown as a plain number. */
-.count-fixed {
-  min-width: 20px;
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  font-weight: 700;
-  line-height: 32px;
-  text-align: center;
-  color: var(--text-2);
 }
 
 .match-team-empty,

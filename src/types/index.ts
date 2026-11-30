@@ -284,10 +284,22 @@ export interface MatchPlayer {
   nickname: string;
   team: MatchSide;
   goals: number;
-  /** Goals let in: the fixed keeper gets the other side's goals; when a side rotates, each one's own. */
+  /**
+   * Goals let in. The fixed keeper gets the other side's goals on save (for the keepers' stats);
+   * not asked since 30/11, so a side that rotates keeps 0, or what an older match had.
+   */
   conceded: number;
-  /** Errors that ended in a goal. Private: hidden with privacy mode. */
+  /**
+   * Negative points, at Ángela's judgement (30/11): to blame for a goal, a bad attitude. Called
+   * errors in the sheet: the errors noted before (goals someone was to blame for) count as such.
+   * Private: hidden with privacy mode, and kept on save.
+   */
   errors: number;
+  /**
+   * Positive points (30/11): a goal pass, a good tackle, a good play; one weighs what a goal does.
+   * Private like the negative ones.
+   */
+  positives: number;
   snapshot: MatchSnapshot;
 }
 

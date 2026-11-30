@@ -349,9 +349,9 @@ Prueba del ajuste (26/11, en https://armaduki.vercel.app):
 3. En el teléfono, lo mismo: mientras buscás, los resultados tapan los equipos, y al sumar a alguien se cierran.
 4. Si el lugar vacío del partido nuevo te molesta, decime y lo cambio para que arranque a su medida y crezca solo hacia abajo.
 
-## Antes del Sprint 10 - Tres arreglos (hechos, falta tu prueba)
+## Antes del Sprint 10 - Arreglos (hechos, falta tu prueba)
 
-Dos los anotó Ángela en Notion el 27/11, después de probar el Sprint 9; el tercero lo pidió el 30/11, con una captura del partido. Los tres son solo de la app: el backend no cambia.
+Dos los anotó Ángela en Notion el 27/11, después de probar el Sprint 9; los otros dos los pidió el 30/11, mirando el partido. Solo los positivos tocan el backend.
 
 - [x] **El partido no pide lugar** (30/11). El nombre del grupo ya dice el día, la hora y el lugar.
   - El partido no muestra «Lugar». Arriba quedan, en una fila, la fecha, el grupo y el resultado (en el teléfono, el resultado abajo), y el buscador va debajo, a todo el ancho.
@@ -365,31 +365,42 @@ Dos los anotó Ángela en Notion el 27/11, después de probar el Sprint 9; el te
 
   Como VolkosFood, no guarda la app en el teléfono: siempre abre la última versión.
 - [x] **Los contadores, como una planilla** (Ángela, 30/11: «me gustaría un mejor UI acá, muy raro quedó»).
-  - **Antes:** cada fila repetía «Goles», «Le hicieron» y «Errores». En un equipo que rotaba, los errores bajaban a una tercera línea, así que los dos equipos quedaban con filas de distinto alto y los − n + no se alineaban.
+  - **Antes:** cada fila repetía los nombres de los contadores. En un equipo que rotaba, bajaban a una tercera línea, así que los dos equipos quedaban con filas de distinto alto y los − n + no se alineaban.
   - **Las columnas:** con resultado, cada equipo nombra sus columnas una sola vez, arriba, y esa fila queda fija mientras se desplaza el equipo.
   - **Los contadores:** cada unx tiene sus − n + debajo de cada nombre, como una sola pastilla.
   - **El alto de las filas:** dos líneas en todas, el mismo en los dos equipos.
-  - **Arquerx fijx:** muestra en «Le hicieron» los goles del otro equipo, como un número sin botones; el resto de su equipo deja esa celda vacía.
-  - **Privacy mode:** oculta la columna de errores.
-- [x] Verificado: lint, tipos, 202 tests, build y pruebas en Edge contra una API local que corre `Code.gs` sobre planillas en memoria (nada tocó la planilla real), en compu y teléfono, también a 360 px:
-  - Las pruebas del Sprint 9 pasan con los chequeos nuevos: 97 en la compu y 99 en el teléfono. Los nuevos cubren esto:
+- [x] **Positivos y negativos** (Ángela, 30/11: «goles sí; goles que te hicieron, al pedo siento»). Las columnas pasan a ser «Goles», «Positivos» y «Negativos», a criterio de Ángela:
+  - **Positivos:** un pase gol, un buen quite, una buena jugada. En las estadísticas, uno pesa lo mismo que un gol.
+  - **Negativos:** culpable de un gol, mala onda. Los errores que ya estaban anotados pasaron a ser negativos, porque eran justamente «culpable de un gol».
+  - **«Le hicieron» no se pregunta más.** «Al arco» queda: con arquerx fijx, el partido le guarda los goles del otro equipo para las estadísticas de arquerxs, sin pedir nada. Lo que se anotó antes, cuando un equipo rotaba, queda en la planilla.
+  - **Privacy mode** oculta positivos y negativos: queda solo la columna de goles, y guardar los deja como estaban.
+  - **La ayuda:** en la compu, pasar el mouse por «Positivos» o «Negativos» dice qué cuentan; en el teléfono no se ve.
+  - **En la planilla:** la columna `errors` guarda los negativos, y se suma `positives` al final de `MatchPlayers`. Por eso hay que publicar el backend (versión 25).
+  - **Con una app vieja:** si guarda un partido sin positivos (por ejemplo, la instalada, que no recarga sola), el backend conserva los que había. Con la versión 24, la app muestra goles y negativos, sin positivos.
+- [x] Verificado: lint, tipos, 204 tests, build y pruebas en Edge contra una API local que corre `Code.gs` sobre planillas en memoria (nada tocó la planilla real), en compu y teléfono, también a 360 px:
+  - Las pruebas del Sprint 9 pasan con los chequeos nuevos: 98 en la compu y 100 en el teléfono. Los nuevos cubren esto:
     - no se pide lugar, y un partido viejo conserva el suyo al guardarlo;
     - la fecha, el grupo y el resultado en una fila;
-    - las columnas de la planilla, alineadas y del mismo alto;
-    - el número de lx arquerx fijx;
-    - la fila de nombres que queda fija;
-    - privacy mode sin la columna de errores.
+    - las columnas de la planilla, alineadas y del mismo alto, y la fila de nombres que queda fija;
+    - goles, positivos y negativos, cada uno en su columna, y lx arquerx fijx con los goles del otro equipo;
+    - privacy mode con solo los goles, y guardar sin perder positivos ni negativos;
+    - con el backend de la versión 24, sin positivos.
+  - Los tests del backend prueban dos cosas:
+    - en una planilla que ya tiene partidos, la columna `positives` se suma al final, y las filas de antes leen 0;
+    - un guardado sin positivos conserva los que había.
   - Una prueba nueva de la instalación: la página enlaza el manifiesto, Edge no encuentra nada que impida instalarla, y cada ícono es un PNG de su tamaño. Revisa el contenido de cada archivo, no solo que conteste, porque un archivo que falta igual devolvería la página.
   - A escala real (61 jugadorxs), en tu ventana, a 390 y a 360 px: nada se sale.
   - Las suites de los sprints 3b a 8 siguen pasando.
-- [ ] **Ángela:** probar los tres arreglos (pasos abajo). La instalación solo se puede ver en tu teléfono: desde la compu se probó que Edge la acepta como app y que cada ícono está.
+- [ ] Publicar el backend (versión 25) con `npm run backend:release`.
+- [ ] **Ángela:** probar los arreglos (pasos abajo). La instalación solo se puede ver en tu teléfono: desde la compu se probó que Edge la acepta como app y que cada ícono está.
 
 Prueba (en https://armaduki.vercel.app):
 
 1. **El lugar.** Abrí «Partidos» → «+ Nuevo partido»: arriba quedan la fecha, el grupo y el resultado, sin «Lugar». En la lista, cada partido muestra su grupo.
 2. **La planilla.** Abrí el partido del martes:
-   - Cada equipo tiene arriba «Goles», «Le hicieron» y «Errores», y los − n + van en columnas, todas las filas del mismo alto.
-   - En el equipo con arquerx fijx, su «Le hicieron» muestra los goles del otro equipo.
+   - Cada equipo tiene arriba «Goles», «Positivos» y «Negativos», y los − n + van en columnas, todas las filas del mismo alto. Los errores que habías anotado aparecen como negativos.
+   - Sumá algún positivo y guardá. En la planilla, la pestaña `MatchPlayers` tiene la columna nueva `positives`, al final.
+   - Prendé privacy mode: queda solo la columna de goles.
    - En el teléfono, desplazá un equipo hacia abajo: los nombres de las columnas quedan arriba.
 3. **Instalarla en Android.**
    - Borrá el acceso directo de armaduki que tenés ahora.
@@ -401,9 +412,10 @@ Prueba (en https://armaduki.vercel.app):
 
 ## Sprint 10 - Estadísticas
 
-Objetivo: ver cómo van lxs jugadorxs, los grupos y los lugares con los partidos anotados en el Sprint 9. Los detalles se charlan antes de empezar.
+Objetivo: ver cómo van lxs jugadorxs y los grupos con los partidos anotados en el Sprint 9. Los detalles se charlan antes de empezar.
 
-- [ ] Por jugadorx: partidos jugados, ganados, empatados y perdidos, goles, los que le hicieron como arquerx y errores (estos, solo sin privacy mode).
+- [ ] Por jugadorx: partidos jugados, ganados, empatados y perdidos, goles, positivos y negativos (estos dos, solo sin privacy mode). Un positivo pesa lo mismo que un gol y un negativo resta uno (Ángela, 30/11).
+- [ ] Arquerxs (Ángela, 30/11): con «Al arco», los partidos como arquerx fijx, los goles en contra y las vallas invictas. Cuando un equipo rotaba no se sabe quién atajó cada gol, así que esos partidos no cuentan para nadie como arquerx.
 - [ ] Lo mismo por grupo y entre dos fechas (sin lugar: el nombre del grupo lo dice, 30/11).
 - [ ] Cruzar lo que medía cada partido con cómo terminó, y comparar los equipos de la app con los armados a mano. Con varios partidos anotados, eso sirve para ajustar los pesos del score y probar la propuesta de rating y atributos (Sprint 2 y «Cosas por cerrar»).
 
@@ -433,7 +445,7 @@ Objetivo: que lxs que juegan juntxs en un equipo real tiendan a caer juntxs, sin
 - [x] **Wants y avoids: ¿para cada partido o fijos?** Para cada partido: Ángela casi siempre los borra antes de marcar uno nuevo (25/11). El historial sirve, así que el Sprint 8 va completo.
 - [x] **Popularidad general en Avoids.** Igual que en Wants (25/11): arriba de la lista de Avoids quedan lxs que más evita todo el mundo, y así se marcan rápido los choques de siempre.
 - [x] **Guardar partidos: automático o con botón** (F2-11.4). Con botón (26/11): «Anotar partido» en el resultado de la app y «+ Nuevo partido» en la lista «Partidos». No hay «prueba» ni «partido real»: cuenta todo lo que se guarda, y un partido que no se jugó se borra.
-- [x] **Goles: uno por uno o con contadores** (Sprint 9). Con contadores (26/11): Ángela lo confirmó y el Sprint 9 quedó así. Al lado de cada nombre, − n + de goles, errores y, si su equipo rota, «le hicieron»; anotar gol por gol sigue siendo posible más adelante si hace falta saber qué error terminó en qué gol.
+- [x] **Goles: uno por uno o con contadores** (Sprint 9). Con contadores (26/11): Ángela lo confirmó y el Sprint 9 quedó así. Al lado de cada nombre, − n + de goles, errores y, si su equipo rota, «le hicieron»; anotar gol por gol sigue siendo posible más adelante si hace falta saber qué error terminó en qué gol. Desde el 30/11 los contadores son goles, positivos y negativos (ver «Antes del Sprint 10»).
 - [ ] **Alcance** (F2-12.6): uso personal o abrir a más grupos. Cambia cuánto pesan la clave, los roles y el multi-grupo. Decide: Ángela. Default: uso personal.
 - [ ] **Requisitos dudosos de la v1:** «sugerencia #1 no entendida» (F2-12.7) y «pregunta #10 no entendida» (F2-12.8). Decide: Ángela. Default: se descartan si nadie los recuerda.
 

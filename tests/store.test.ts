@@ -63,6 +63,8 @@ let answerReadAllWithoutGroups = false;
 let answerReadAllWithoutHistory = false;
 /** Answers readAll without capabilities and the id floor, like a backend from before Sprint 9. */
 let answerReadAllWithoutMatches = false;
+/** Answers readAll with matches but no positives, like the backend of Sprint 9 (version 24). */
+let answerReadAllWithoutPositives = false;
 
 globalThis.fetch = (async (input: string | URL | Request, init: RequestInit = {}) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
@@ -89,6 +91,11 @@ globalThis.fetch = (async (input: string | URL | Request, init: RequestInit = {}
       const all = JSON.parse(backend.doGet({ parameter: Object.fromEntries(url.searchParams) }).content);
       delete all.capabilities;
       delete all.highestPlayerId;
+      return new Response(JSON.stringify(all));
+    }
+    if (answerReadAllWithoutPositives && action === 'readAll') {
+      const all = JSON.parse(backend.doGet({ parameter: Object.fromEntries(url.searchParams) }).content);
+      all.capabilities = (all.capabilities as string[]).filter((name) => name !== 'positives');
       return new Response(JSON.stringify(all));
     }
     if (answerReadAllWithoutHistory && action === 'readAll') {
@@ -530,9 +537,19 @@ test('readAll says the backend saves matches, but does not read them; an older b
   for (const [name, sheet] of Object.entries(sprint9Sheets())) sprint9Snapshot[name] = (sheet?.data() ?? []).map((r) => [...r]);
 
   assert.equal(S().matchesSupported, true);
+  assert.equal(S().matchPositives, true, 'and keeps positive points (30/11)');
   assert.deepEqual(gets, ['readAll'], 'matches wait until «Matches» opens');
   assert.equal(S().matches, null);
   assert.ok(S().highestPlayerId >= 8, 'the highest id, Eli (8), or above');
+
+  resetStore();
+  answerReadAllWithoutPositives = true;
+  try {
+    await S().fetchPeople();
+  } finally {
+    answerReadAllWithoutPositives = false;
+  }
+  assert.deepEqual([S().matchesSupported, S().matchPositives], [true, false], 'the backend of Sprint 9: matches, no positives');
 
   resetStore();
   answerReadAllWithoutMatches = true;
@@ -542,6 +559,7 @@ test('readAll says the backend saves matches, but does not read them; an older b
     answerReadAllWithoutMatches = false;
   }
   assert.equal(S().matchesSupported, false);
+  assert.equal(S().matchPositives, false);
   assert.equal(S().highestPlayerId, -1);
 
   resetStore();

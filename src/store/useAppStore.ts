@@ -476,6 +476,11 @@ function readMatchesSupport(payload: ReadAllPayload): boolean {
   return Array.isArray(payload.capabilities) && payload.capabilities.includes('matches');
 }
 
+/** Whether this backend keeps positive points (30/11): with an older one, a match shows none. */
+function readPositivesSupport(payload: ReadAllPayload): boolean {
+  return Array.isArray(payload.capabilities) && payload.capabilities.includes('positives');
+}
+
 function readHighestPlayerId(payload: ReadAllPayload): number {
   const value = payload.highestPlayerId;
   return typeof value === 'number' && Number.isInteger(value) ? value : -1;
@@ -587,6 +592,8 @@ interface AppStore {
   // Matches (Sprint 9). Read when «Matches» opens, never with readAll, and never kept on the device.
   /** The backend saves matches (readAll says so). False with an older one: «Matches» is hidden. */
   matchesSupported: boolean;
+  /** The backend keeps positive points too (30/11). False with an older one: no «Positives» column. */
+  matchPositives: boolean;
   /** Null until the first read of this visit. Newest first. */
   matches: Match[] | null;
   matchesStatus: LoadStatus;
@@ -682,6 +689,7 @@ const useAppStore = create<AppStore>()((set, get) => {
     matchesVersion++;
     set({
       matchesSupported: false,
+      matchPositives: false,
       matches: null,
       matchesStatus: 'idle',
       matchesError: null,
@@ -874,6 +882,7 @@ const useAppStore = create<AppStore>()((set, get) => {
             groupsCatalogError: groupsAnswer.error,
             linkHistory: readLinkHistoryAnswer(rawData),
             matchesSupported: readMatchesSupport(rawData),
+            matchPositives: readPositivesSupport(rawData),
             // Never lower than what this visit already used (a delete made before this read).
             highestPlayerId: Math.max(state.highestPlayerId, readHighestPlayerId(rawData)),
           }));
@@ -911,6 +920,7 @@ const useAppStore = create<AppStore>()((set, get) => {
           groupsCatalogError: null,
           linkHistory: null,
           matchesSupported: false,
+          matchPositives: false,
         });
         return 'ok';
       } catch (fetchError) {
@@ -966,6 +976,7 @@ const useAppStore = create<AppStore>()((set, get) => {
     generatedTeams: null,
     // Matches wait for a fresh read to say the backend saves them.
     matchesSupported: false,
+    matchPositives: false,
     matches: null,
     matchesStatus: 'idle',
     matchesError: null,

@@ -18,11 +18,9 @@ import {
     newDraft,
     newMatchId,
     originOf,
-    otherSide,
     parseDay,
     playersOn,
     removePlayer,
-    resultOf,
     scorerGap,
     setCounter,
     SIDES,
@@ -317,6 +315,7 @@ function MatchEditor({
     const people = useAppStore((state) => state.people);
     const groupsCatalog = useAppStore((state) => state.groupsCatalog);
     const privacyMode = useAppStore((state) => state.privacyMode);
+    const matchPositives = useAppStore((state) => state.matchPositives);
     const saveMatch = useAppStore((state) => state.saveMatch);
     const [draft, setDraft] = useState<MatchDraft>(initialDraft);
     const [query, setQuery] = useState('');
@@ -346,11 +345,18 @@ function MatchEditor({
         2: keeperIdOf(draft.keepers[2], sides[2]),
     };
     const resultTyped = hasResult(draft);
-    const result = resultOf(draft);
-    // The same columns on both sides. Whose error it was stays private: no errors with privacy mode,
-    // and a save keeps them as they were.
-    const countColumns: CounterName[] = privacyMode ? ['goals', 'conceded'] : ['goals', 'conceded', 'errors'];
-    const countLabel: Record<CounterName, string> = { goals: t.matches.goals, conceded: t.matches.conceded, errors: t.matches.errors };
+    // The same columns on both sides (Ángela, 30/11): goals, and positive and negative points at her
+    // judgement. Those two are private: privacy mode hides them, and a save keeps them as they
+    // were. With a backend from before 30/11 there are no positives to keep. Goals let in are not
+    // asked: a fixed keeper gets the other side's goals on save, for the keepers' stats.
+    const countColumns: CounterName[] = privacyMode ? ['goals'] : matchPositives ? ['goals', 'positives', 'errors'] : ['goals', 'errors'];
+    const countLabel: Record<CounterName, string> = {
+        goals: t.matches.goals,
+        positives: t.matches.positives,
+        errors: t.matches.negatives,
+        conceded: '',
+    };
+    const countHint: Partial<Record<CounterName, string>> = { positives: t.matches.positivesHint, errors: t.matches.negativesHint };
     const origin = draft.players.length > 0 ? t.matches.origin[originOf(draft).origin] : undefined;
     const missing = sides[1].length === 0 || sides[2].length === 0 ? t.matches.needsPlayers : !parseDay(draft.date) ? t.matches.needsDate : null;
 
@@ -544,11 +550,14 @@ function MatchEditor({
                                         />
                                     )}
                                 </header>
-                                {/* With a result, the names of the counts once, over their columns, like a scoresheet. */}
+                                {/* With a result, the names of the counts once, over their columns, like a scoresheet.
+                                    On a computer, hovering a name shows what it counts. */}
                                 {resultTyped && sidePlayers.length > 0 && (
                                     <div className="match-counts-head" aria-hidden="true">
                                         {countColumns.map((name) => (
-                                            <span key={name}>{countLabel[name]}</span>
+                                            <span key={name} title={countHint[name]}>
+                                                {countLabel[name]}
+                                            </span>
                                         ))}
                                     </div>
                                 )}
@@ -600,29 +609,17 @@ function MatchEditor({
                                                     {/* The counts come with the result: before the match there is nothing to count. */}
                                                     {resultTyped && (
                                                         <div className="match-player-counts">
-                                                            {countColumns.map((name) =>
-                                                                // A fixed keeper lets in the other side's goals, by the rule: shown, not counted.
-                                                                name === 'conceded' && keeperId ? (
-                                                                    <span
-                                                                        key={name}
-                                                                        className="count-fixed"
-                                                                        data-counter={name}
-                                                                        title={inGoal ? t.matches.concededFixed : undefined}
-                                                                    >
-                                                                        {inGoal ? result[otherSide(side)] : ''}
-                                                                    </span>
-                                                                ) : (
-                                                                    <Counter
-                                                                        key={name}
-                                                                        name={name}
-                                                                        what={countLabel[name]}
-                                                                        value={player[name]}
-                                                                        nickname={player.nickname}
-                                                                        onStep={(delta) => step(player.playerId, name, delta)}
-                                                                        t={t}
-                                                                    />
-                                                                ),
-                                                            )}
+                                                            {countColumns.map((name) => (
+                                                                <Counter
+                                                                    key={name}
+                                                                    name={name}
+                                                                    what={countLabel[name]}
+                                                                    value={player[name]}
+                                                                    nickname={player.nickname}
+                                                                    onStep={(delta) => step(player.playerId, name, delta)}
+                                                                    t={t}
+                                                                />
+                                                            ))}
                                                         </div>
                                                     )}
                                                 </li>
