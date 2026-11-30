@@ -105,6 +105,10 @@ Una segunda pantalla, «Partidos» («Matches»), para anotar los partidos como 
   - Abajo, siempre a la vista, «Cancelar» y «Guardar partido»; mientras falte algo, una línea gris dice qué.
 - **En el resultado,** «Anotar partido» al lado de «Copiar equipos» (en el teléfono, los dos en la primera fila). Guardado ese partido, el botón pasa a «Ver partido», en verde, y lo abre.
 
+## La app instalada (30/11)
+
+Como VolkosFood: Chrome ofrece instalarla y abre a pantalla completa, sin la barra del navegador. El ícono es la pelota roja del header sobre negro (`#0a0a0a`, el mismo del arranque), al 70% del lado, para que Android no la corte cuando lo recorta en círculo. En el iPhone, el mismo ícono y el nombre «armaduki».
+
 ## El modal de jugadorx
 
 Uno solo para sumar y para editar. Rehecho el 25/11: el primero, ancho y con columnas estiradas, dejaba mucho espacio vacío.

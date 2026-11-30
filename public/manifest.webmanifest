@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "armaduki",
+  "short_name": "armaduki",
+  "description": "Balanced 5v5 football teams, and the matches as they were played.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    { "src": "/icons/armaduki-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/armaduki-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

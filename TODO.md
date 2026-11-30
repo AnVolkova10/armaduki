@@ -358,12 +358,13 @@ Las anotó Ángela en Notion el 27/11, después de probar el Sprint 9. Las dos s
   - La lista de partidos muestra el grupo. Un partido viejo sin grupo muestra el lugar con el que se guardó.
   - En la planilla no se borra nada. La columna `place` queda: los partidos nuevos la dejan vacía, y uno viejo conserva su lugar aunque lo guardes de nuevo. La columna `place` de `Groups` ya no se usa.
   - Las estadísticas del Sprint 10 filtran por grupo y fechas, sin lugar.
-- [ ] **Instalarla como VolkosFood.** Hoy Chrome no ofrece instalarla, y al agregarla a la pantalla de inicio, Android la abre como un acceso directo, con la barra «armaduki.vercel.app» arriba. Le falta lo que VolkosFood sí tiene. **Propuesta:** lo mismo que VolkosFood:
-  - el manifiesto de la app, para que abra a pantalla completa;
-  - los íconos: la pelota de armaduki sobre negro, en los tamaños de Android y del iPhone;
-  - las etiquetas para el iPhone.
+- [x] **Instalarla como VolkosFood** (30/11). Hasta ahora Chrome no ofrecía instalarla, y al agregarla a la pantalla de inicio, Android la abría como un acceso directo, con la barra «armaduki.vercel.app» arriba. Le faltaba lo que VolkosFood sí tiene, y ahora lo tiene:
+  - el manifiesto de la app (`public/manifest.webmanifest`), para que abra a pantalla completa;
+  - los íconos: la pelota de armaduki sobre negro, en los tamaños de Android (192 y 512) y del iPhone (180);
+  - el nombre y el ícono para el iPhone.
 
-  Con eso Chrome ofrece «Instalar app» y abre sin la barra. Hay que borrar el acceso directo de ahora e instalarla de nuevo.
+  Como VolkosFood, no guarda la app en el teléfono: siempre abre la última versión.
+- [ ] **Ángela:** instalarla en el teléfono. Solo se puede ver ahí: desde la compu se probó que Edge la acepta como app y que cada ícono está.
 
 ## Sprint 10 - Estadísticas
 
