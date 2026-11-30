@@ -1,7 +1,8 @@
 /* A match built or changed by hand (Sprint 9). The same modal as the player form (its frame comes
-   from PersonForm.css): the day, the group and the place on top; the result and the search side by
-   side; the two sides with who keeps goal and, once there is a result, each one's counts; and how
-   even they are, like the result. On the phone, a full-screen sheet, one part under the other.
+   from PersonForm.css): the day, the group and the result on top (no place since 30/11: the group's
+   name says it); the search; the two sides with who keeps goal and, once there is a result, each
+   one's counts; and how even they are, like the result. On the phone, a full-screen sheet, one
+   part under the other.
 
    On a computer the frame keeps one height whatever it holds (the search, the players coming in,
    the counts, the analysis) and the body scrolls inside, like the sheet on the phone. Sized to the
@@ -69,12 +70,12 @@
   justify-self: center;
 }
 
-/* ---------- The day, the group, the place ---------- */
+/* ---------- The day, the group and the result, in one row ---------- */
 
 .match-details {
   display: grid;
-  grid-template-columns: 180px 240px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: 180px minmax(0, 1fr) auto;
+  gap: 12px 20px;
   align-items: end;
 }
 
@@ -110,13 +111,6 @@
 }
 
 /* ---------- The result and the search ---------- */
-
-.match-entry {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 16px 28px;
-  align-items: start;
-}
 
 /* One column as wide as there is room: a long name in a search result is cut with "…", it never
    widens the match (found at real scale, with 61 players, on a 360 px phone). */
@@ -560,11 +554,10 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .match-field--place {
+  .match-details .match-result {
     grid-column: 1 / -1;
   }
 
-  .match-entry,
   .match-teams {
     grid-template-columns: minmax(0, 1fr);
   }

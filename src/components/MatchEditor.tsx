@@ -279,8 +279,10 @@ function Counter({ what, value, nickname, onStep, t }: { what: string; value: nu
 }
 
 /**
- * A match being built or changed by hand: the day, the group and the place; the result; the two
- * sides, with who keeps goal and each one's counts once there is a result; and how even it is.
+ * A match being built or changed by hand: the day, the group and the result; the two sides, with
+ * who keeps goal and each one's counts once there is a result; and how even it is. No place: the
+ * group's name already says the day, the time and where (Ángela, 27/11). An old match keeps the
+ * place it had, unseen.
  */
 function MatchEditor({
     initialDraft,
@@ -338,13 +340,7 @@ function MatchEditor({
         .slice(0, SEARCH_LIMIT);
     const showResults = searchOpen && query.trim() !== '';
 
-    const placeOf = (groupId: string) => groups.find((group) => group.groupId === groupId)?.place ?? '';
-    // The place starts with the group's own and can change; a place typed by hand stays.
-    const setGroup = (groupId: string) =>
-        setDraft((current) => {
-            const place = current.place.trim() === '' || current.place === placeOf(current.groupId) ? placeOf(groupId) : current.place;
-            return { ...current, groupId, place };
-        });
+    const setGroup = (groupId: string) => setDraft((current) => ({ ...current, groupId }));
     const setKeeper = (side: MatchSide, value: string) =>
         setDraft((current) => {
             const choice: KeeperChoice = value === ROTATE ? { kind: 'rotate' } : { kind: 'player', playerId: value };
@@ -414,22 +410,6 @@ function MatchEditor({
                             className="match-group-select"
                         />
                     </div>
-                    <label className="match-field match-field--place">
-                        <span className="form-label">{t.matches.place}</span>
-                        <input
-                            type="text"
-                            className="match-input"
-                            value={draft.place}
-                            placeholder={t.matches.placeHint}
-                            onChange={(event) => {
-                                const place = event.target.value;
-                                setDraft((current) => ({ ...current, place }));
-                            }}
-                        />
-                    </label>
-                </div>
-
-                <div className="match-entry">
                     <div className="match-result">
                         <span className="form-label">{t.matches.result}</span>
                         <div className="match-score">
@@ -456,61 +436,61 @@ function MatchEditor({
                             ))}
                         </div>
                     </div>
+                </div>
 
-                    <div className="match-add" ref={addRef} onKeyDown={handleSearchKey} onBlur={handleSearchBlur}>
-                        <label className="form-label" htmlFor="match-search">
-                            {t.matches.addPlayers}
-                        </label>
-                        <div className="match-search">
-                            <Icon name="search" size={16} />
-                            <input
-                                id="match-search"
-                                ref={searchRef}
-                                type="text"
-                                className="match-input match-search-input"
-                                autoComplete="off"
-                                placeholder={t.matches.search}
-                                value={query}
-                                onChange={(event) => {
-                                    setQuery(event.target.value);
-                                    setSearchOpen(true);
-                                }}
-                                onFocus={() => setSearchOpen(true)}
-                                onClick={() => setSearchOpen(true)}
-                            />
-                        </div>
-                        {/* Over the sides, like a menu: the match keeps its size while she searches. */}
-                        {showResults && (
-                            <div className="match-search-pop">
-                                {results.length > 0 ? (
-                                    <ul className="match-search-results">
-                                        {results.map((person) => (
-                                            <li key={person.id} className={`match-search-result ${person.active === false ? 'is-inactive' : ''}`}>
-                                                <span className="match-search-name">
-                                                    {person.nickname}
-                                                    {person.name && <small>{person.name}</small>}
-                                                </span>
-                                                <span className={`role ${person.role.toLowerCase()}`}>{person.role}</span>
-                                                {SIDES.map((side) => (
-                                                    <button
-                                                        key={side}
-                                                        type="button"
-                                                        className={`match-add-btn match-add-btn--${COLOR[side]}`}
-                                                        aria-label={`${t.matches.addTo(LABEL[side])}: ${person.nickname}`}
-                                                        onClick={() => add(person, side)}
-                                                    >
-                                                        {t.common.team(LABEL[side])}
-                                                    </button>
-                                                ))}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                ) : (
-                                    <p className="match-search-empty">{found.length > 0 ? t.matches.allIn : t.matches.noOneFound}</p>
-                                )}
-                            </div>
-                        )}
+                <div className="match-add" ref={addRef} onKeyDown={handleSearchKey} onBlur={handleSearchBlur}>
+                    <label className="form-label" htmlFor="match-search">
+                        {t.matches.addPlayers}
+                    </label>
+                    <div className="match-search">
+                        <Icon name="search" size={16} />
+                        <input
+                            id="match-search"
+                            ref={searchRef}
+                            type="text"
+                            className="match-input match-search-input"
+                            autoComplete="off"
+                            placeholder={t.matches.search}
+                            value={query}
+                            onChange={(event) => {
+                                setQuery(event.target.value);
+                                setSearchOpen(true);
+                            }}
+                            onFocus={() => setSearchOpen(true)}
+                            onClick={() => setSearchOpen(true)}
+                        />
                     </div>
+                    {/* Over the sides, like a menu: the match keeps its size while she searches. */}
+                    {showResults && (
+                        <div className="match-search-pop">
+                            {results.length > 0 ? (
+                                <ul className="match-search-results">
+                                    {results.map((person) => (
+                                        <li key={person.id} className={`match-search-result ${person.active === false ? 'is-inactive' : ''}`}>
+                                            <span className="match-search-name">
+                                                {person.nickname}
+                                                {person.name && <small>{person.name}</small>}
+                                            </span>
+                                            <span className={`role ${person.role.toLowerCase()}`}>{person.role}</span>
+                                            {SIDES.map((side) => (
+                                                <button
+                                                    key={side}
+                                                    type="button"
+                                                    className={`match-add-btn match-add-btn--${COLOR[side]}`}
+                                                    aria-label={`${t.matches.addTo(LABEL[side])}: ${person.nickname}`}
+                                                    onClick={() => add(person, side)}
+                                                >
+                                                    {t.common.team(LABEL[side])}
+                                                </button>
+                                            ))}
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p className="match-search-empty">{found.length > 0 ? t.matches.allIn : t.matches.noOneFound}</p>
+                            )}
+                        </div>
+                    )}
                 </div>
 
                 <div className="match-teams">

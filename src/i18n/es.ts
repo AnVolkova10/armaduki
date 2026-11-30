@@ -445,8 +445,6 @@ export const es: Dict = {
         date: 'Fecha',
         group: 'Grupo',
         noGroup: 'Sin grupo',
-        place: 'Lugar',
-        placeHint: 'Dónde se jugó',
         result: 'Resultado',
         goalsOf: (side) => `Goles de ${team(side)}`,
         addPlayers: 'Sumar jugadorxs',

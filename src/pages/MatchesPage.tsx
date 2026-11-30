@@ -42,8 +42,8 @@ function Outcome({ match, t }: { match: Match; t: Dict }) {
 }
 
 /**
- * The matches as they were played (Sprint 9), newest first: the day, the group and the place, and
- * the result. Tapping one opens it over the list; «+ New Match» starts one by hand.
+ * The matches as they were played (Sprint 9), newest first: the day, the group and the result.
+ * Tapping one opens it over the list; «+ New Match» starts one by hand.
  */
 export function MatchesPage() {
     useRosterLoad();
@@ -120,7 +120,8 @@ export function MatchesPage() {
             <>
                 <ul className="match-list">
                     {matches.map((match) => {
-                        const where = [groupNames.get(match.groupId), match.place].filter(Boolean).join(' · ');
+                        // The group says where. An old match with no group shows the place it was saved with.
+                        const where = groupNames.get(match.groupId) || match.place;
                         return (
                             <li key={match.matchId} className="match-row" data-match={match.matchId}>
                                 <button type="button" className="match-row-open" onClick={() => open(`/matches/${match.matchId}`)}>

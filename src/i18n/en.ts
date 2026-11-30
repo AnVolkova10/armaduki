@@ -455,8 +455,6 @@ export const en = {
         date: 'Date',
         group: 'Group',
         noGroup: 'No group',
-        place: 'Place',
-        placeHint: 'Where it was played',
         result: 'Result',
         goalsOf: (side: TeamLabel) => `Goals of ${team(side)}`,
         addPlayers: 'Add players',

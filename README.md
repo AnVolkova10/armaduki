@@ -9,7 +9,7 @@ Team generator for 5v5 matches with social constraints, role balancing, and Goog
 - Access key: when the backend has one, a device without it sees a penalty instead of the app. Typing the key takes the shot: the right key scores and the app opens, a wrong key is saved by the keeper, and no answer hits the post.
 - Show analysis with balance metrics and social satisfaction.
 - Copy team output in one click.
-- Matches as they were played (Sprint 9): a second screen, «Matches», lists them with the day, the group, the place and the result. A match is logged from the generated teams («Log Match») or built by hand (someone else made the teams, or they changed): the day, the group and its place, the result and, per player, goals, goals let in (only when a side rotates in goal; a fixed keeper gets the other side's goals) and errors (hidden with privacy mode). Any two teams of 5 get the same analysis as a generated result, with the rules they break.
+- Matches as they were played (Sprint 9): a second screen, «Matches», lists them with the day, the group and the result. A match is logged from the generated teams («Log Match») or built by hand (someone else made the teams, or they changed): the day, the group, the result and, per player, goals, goals let in (only when a side rotates in goal; a fixed keeper gets the other side's goals) and errors (hidden with privacy mode). There is no place: the group's name says the day, the time and where. Any two teams of 5 get the same analysis as a generated result, with the rules they break.
 
 ## Core generation rules
 

@@ -127,7 +127,7 @@ Safety note: `update` payloads only contain the fields that changed in the app (
 
 - `groupId`: required stable id used by `Players.groups`.
 - `name`: required visible group name. The name says what the group is: a court, a team's friends, a day ("Segurola 20hs Jueves").
-- `place`: optional usual place/court.
+- `place`: optional usual place/court. The app reads it but no longer uses it: a match does not ask for a place since 30/11/2026.
 - `notes`: optional internal notes.
 
 `readAll` returns `groups` as `{ groupId, name, place }`, skipping rows without `groupId` and defaulting a missing `name` to the id.
@@ -157,7 +157,7 @@ One row per match played (Sprint 9), whoever built the teams: the app, Ángela o
 - `isTest`: always `false`. There are no test matches: every saved match counts, and one that was not played is deleted.
 - `date`: the day it was played, `yyyy-MM-dd`, as text.
 - `groupId`: optional `Groups.groupId`.
-- `place`: where it was played, free text. The app starts it with the group's `place` and it can change per match.
+- `place`: where it was played, free text. Since 30/11/2026 the app does not ask for it, because the group's name says the day, the time and where. New matches leave it empty; an older match keeps its place when saved again.
 - `team1Goals`, `team2Goals`: the result. Both empty while it has no result yet.
 - `team1KeeperId`, `team2KeeperId`: the side's fixed keeper. Empty means that side rotated in goal.
 - `origin`: `app` (the teams the app made, unchanged), `edited` (made by the app, changed by hand) or `manual` (built by hand).

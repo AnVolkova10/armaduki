@@ -293,7 +293,7 @@ Prueba (en https://armaduki.vercel.app, mejor primero en el teléfono):
 7. Elegí 10 con algún avoid entre ellxs y armá equipos con privacy mode prendido: ni el resumen ni el análisis nombran avoids. Apagalo: aparecen («Avoids 1/1», «Separadxs»).
 8. Si algo no te cierra, decime qué.
 
-## Sprint 9 - Partidos: armarlos y anotarlos (hecho y probado, falta mirar un ajuste)
+## Sprint 9 - Partidos: armarlos y anotarlos (hecho)
 
 Objetivo: anotar los partidos como se jugaron de verdad, con su resultado, sin importar si los armó la app, Ángela u otra persona. Pedido de Ángela (26/11): muchas veces los equipos no salen de la app, porque los arma otra persona (por ejemplo, por el color de las camisetas) o ella los cambia a mano, y quiere llevar los partidos por grupo, fecha y lugar, ver cuánto mide cada equipo y anotar los goles. Lo charlamos el 26/11: Ángela decidió lo de lxs arquerxs y los contadores, y le dio el «dale» al resto de lo propuesto. Las estadísticas van en el Sprint 10.
 
@@ -324,12 +324,12 @@ Objetivo: anotar los partidos como se jugaron de verdad, con su resultado, sin i
   - Los resultados de la búsqueda flotan debajo del buscador, encima de los equipos, como un menú: nada se corre mientras buscás. Tocar afuera los cierra y deja el texto; al volver al buscador, aparecen de nuevo. Escape, también desde un botón ROJO o NEGRO, limpia la búsqueda sin cerrar el partido.
   - El renglón de «Equipos armados a mano», debajo del título, está desde el principio, así la cabecera no crece cuando entra lx primerx.
   - El lugar de la barra de scroll queda reservado, así nada se corre de costado cuando el partido empieza a desplazarse.
-  - Un partido nuevo arranca con lugar vacío abajo, que se llena a medida que sumás jugadorxs. Si molesta, la otra opción es que arranque a su medida y crezca solo hacia abajo, sin moverse arriba.
+  - Un partido nuevo arranca con lugar vacío abajo, que se llena a medida que sumás jugadorxs. A Ángela le cerró así (26/11); la otra opción era que arrancara a su medida y creciera solo hacia abajo.
   - Verificado con 15 chequeos nuevos en la compu y 14 en el teléfono, con clicks y toques de verdad; contra la versión anterior fallaban. Cubren tres cosas:
     - El marco y los equipos quedan quietos al buscar, cuando entra lx primerx, con los contadores, con lxs diez y el análisis, y mientras carga el partido.
     - Los resultados flotan encima de los equipos, y tocar afuera los cierra y deja el texto.
     - Escape desde un botón ROJO o NEGRO no cierra el partido.
-- [ ] **Ángela:** mirar el ajuste (pasos abajo, después de la prueba del sprint).
+- [x] **Ángela:** probó el ajuste (26/11): todo ok.
 
 Prueba (en https://armaduki.vercel.app, mejor primero en el teléfono):
 
@@ -349,12 +349,28 @@ Prueba del ajuste (26/11, en https://armaduki.vercel.app):
 3. En el teléfono, lo mismo: mientras buscás, los resultados tapan los equipos, y al sumar a alguien se cierran.
 4. Si el lugar vacío del partido nuevo te molesta, decime y lo cambio para que arranque a su medida y crezca solo hacia abajo.
 
+## Antes del Sprint 10 - Dos cosas de Notion
+
+Las anotó Ángela en Notion el 27/11, después de probar el Sprint 9. Las dos son solo de la app: el backend no cambia.
+
+- [x] **El partido no pide lugar** (30/11). El nombre del grupo ya dice el día, la hora y el lugar.
+  - El partido no muestra «Lugar». Arriba quedan, en una fila, la fecha, el grupo y el resultado (en el teléfono, el resultado abajo), y el buscador va debajo, a todo el ancho.
+  - La lista de partidos muestra el grupo. Un partido viejo sin grupo muestra el lugar con el que se guardó.
+  - En la planilla no se borra nada. La columna `place` queda: los partidos nuevos la dejan vacía, y uno viejo conserva su lugar aunque lo guardes de nuevo. La columna `place` de `Groups` ya no se usa.
+  - Las estadísticas del Sprint 10 filtran por grupo y fechas, sin lugar.
+- [ ] **Instalarla como VolkosFood.** Hoy Chrome no ofrece instalarla, y al agregarla a la pantalla de inicio, Android la abre como un acceso directo, con la barra «armaduki.vercel.app» arriba. Le falta lo que VolkosFood sí tiene. **Propuesta:** lo mismo que VolkosFood:
+  - el manifiesto de la app, para que abra a pantalla completa;
+  - los íconos: la pelota de armaduki sobre negro, en los tamaños de Android y del iPhone;
+  - las etiquetas para el iPhone.
+
+  Con eso Chrome ofrece «Instalar app» y abre sin la barra. Hay que borrar el acceso directo de ahora e instalarla de nuevo.
+
 ## Sprint 10 - Estadísticas
 
 Objetivo: ver cómo van lxs jugadorxs, los grupos y los lugares con los partidos anotados en el Sprint 9. Los detalles se charlan antes de empezar.
 
 - [ ] Por jugadorx: partidos jugados, ganados, empatados y perdidos, goles, los que le hicieron como arquerx y errores (estos, solo sin privacy mode).
-- [ ] Lo mismo por grupo, por lugar y entre dos fechas.
+- [ ] Lo mismo por grupo y entre dos fechas (sin lugar: el nombre del grupo lo dice, 30/11).
 - [ ] Cruzar lo que medía cada partido con cómo terminó, y comparar los equipos de la app con los armados a mano. Con varios partidos anotados, eso sirve para ajustar los pesos del score y probar la propuesta de rating y atributos (Sprint 2 y «Cosas por cerrar»).
 
 ## Sprint 11 - Bonus por mismo equipo
