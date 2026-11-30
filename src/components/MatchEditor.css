@@ -49,10 +49,11 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+  --body-pad: 20px;
   display: grid;
   align-content: start;
   gap: 20px;
-  padding: 20px;
+  padding: var(--body-pad);
 }
 
 .match-body--message {
@@ -300,22 +301,28 @@
   align-items: start;
 }
 
+/* One source for a row's sides and for where the counts start (under the name, after the
+   avatar), so the column header and every row of counts line up. */
 .match-team {
+  --team-bg: var(--bg);
+  --row-pad-l: 12px;
+  --row-pad-r: 6px;
+  --count-indent: 33px;
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--team-bg);
 }
 
 /* Each side in its colour, like the result: Rojo with a red line and a touch of red; Negro, black. */
 .match-team--red {
+  --team-bg: color-mix(in srgb, var(--team-red) 8%, var(--bg));
   border-top: 3px solid var(--team-red);
-  background: color-mix(in srgb, var(--team-red) 8%, var(--bg));
 }
 
 .match-team--black {
+  --team-bg: var(--team-black);
   border-top: 3px solid var(--team-black-line);
-  background: var(--team-black);
 }
 
 .match-team-head {
@@ -352,7 +359,7 @@
 .match-player {
   display: grid;
   gap: 6px;
-  padding: 7px 6px 7px 12px;
+  padding: 7px var(--row-pad-r) 7px var(--row-pad-l);
 }
 
 .match-player + .match-player {
@@ -431,27 +438,55 @@
   color: var(--red-text);
 }
 
-.match-player-counters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-}
+/* ---------- The counts, as a scoresheet (30/11) ----------
+   With a result, each side names its counts once, over equal columns that start under the
+   names: every row has the same two lines on both sides, and each count sits under its name. On
+   a long side the names stay in sight at the top while it scrolls. Before, every row repeated
+   «Goals», «Conceded» and «Errors», and a side that rotates wrapped to a third line. */
 
-.counter {
-  display: inline-flex;
+.match-counts-head,
+.match-player-counts {
+  display: grid;
+  grid-template-columns: repeat(var(--count-cols, 3), minmax(0, 1fr));
+  column-gap: 8px;
   align-items: center;
-  gap: 4px;
+  justify-items: center;
 }
 
-.counter-label {
-  margin-right: 3px;
+/* Sticky against the body's edge, not its padding: rows never show above it. */
+.match-counts-head {
+  position: sticky;
+  top: calc(-1 * var(--body-pad));
+  z-index: 2;
+  padding: 8px var(--row-pad-r) 7px calc(var(--row-pad-l) + var(--count-indent));
+  border-bottom: 1px solid var(--line);
+  background: var(--team-bg);
   font-family: var(--font-display);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--text-3);
+}
+
+.match-counts-head span {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.match-player-counts {
+  padding-left: var(--count-indent);
+}
+
+/* − n + as one pill: one outline per count, not two boxes. */
+.counter {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
 }
 
 .counter-btn {
@@ -460,35 +495,46 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
+  border: 0;
+  border-radius: 999px;
   background: transparent;
   color: var(--text-2);
   cursor: pointer;
-  transition: color var(--t-press) ease, border-color var(--t-press) ease, transform var(--t-press) var(--ease-out);
+  transition: color var(--t-press) ease, background var(--t-press) ease, transform var(--t-press) var(--ease-out);
 }
 
 .counter-btn:hover:not(:disabled) {
   color: var(--text);
-  border-color: var(--text-3);
+  background: var(--surface-3);
 }
 
 .counter-btn:active:not(:disabled) {
-  transform: scale(0.92);
+  transform: scale(0.9);
 }
 
 .counter-btn:disabled {
-  opacity: 0.35;
+  opacity: 0.3;
   cursor: default;
 }
 
 .counter-value {
-  min-width: 18px;
+  min-width: 20px;
   font-family: var(--font-display);
   font-size: 1.15rem;
   font-weight: 700;
   line-height: 1;
   text-align: center;
+}
+
+/* What a fixed keeper let in: the other side's goals, shown as a plain number. */
+.count-fixed {
+  min-width: 20px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 32px;
+  text-align: center;
+  color: var(--text-2);
 }
 
 .match-team-empty,
@@ -570,8 +616,8 @@
   }
 
   .match-body {
+    --body-pad: 16px;
     gap: 18px;
-    padding: 16px;
   }
 
   .match-top-text {
@@ -588,8 +634,11 @@
     font-size: 1.6rem;
   }
 
-  .match-player {
-    padding: 7px 4px 7px 10px;
+  /* No avatar on the phone: the counts start where the name does, at the row's edge. */
+  .match-team {
+    --row-pad-l: 10px;
+    --row-pad-r: 4px;
+    --count-indent: 0px;
   }
 
   .match-player-avatar {

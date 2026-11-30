@@ -460,6 +460,7 @@ export const es: Dict = {
         remove: (nickname) => `Sacar a ${nickname}`,
         goals: 'Goles',
         conceded: 'Le hicieron',
+        concededFixed: 'Sale del resultado: los goles del otro equipo',
         errors: 'Errores',
         less: (what, nickname) => `Uno menos: ${what}, ${nickname}`,
         more: (what, nickname) => `Uno más: ${what}, ${nickname}`,

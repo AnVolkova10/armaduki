@@ -349,9 +349,9 @@ Prueba del ajuste (26/11, en https://armaduki.vercel.app):
 3. En el teléfono, lo mismo: mientras buscás, los resultados tapan los equipos, y al sumar a alguien se cierran.
 4. Si el lugar vacío del partido nuevo te molesta, decime y lo cambio para que arranque a su medida y crezca solo hacia abajo.
 
-## Antes del Sprint 10 - Dos cosas de Notion
+## Antes del Sprint 10 - Tres arreglos (hechos, falta tu prueba)
 
-Las anotó Ángela en Notion el 27/11, después de probar el Sprint 9. Las dos son solo de la app: el backend no cambia.
+Dos los anotó Ángela en Notion el 27/11, después de probar el Sprint 9; el tercero lo pidió el 30/11, con una captura del partido. Los tres son solo de la app: el backend no cambia.
 
 - [x] **El partido no pide lugar** (30/11). El nombre del grupo ya dice el día, la hora y el lugar.
   - El partido no muestra «Lugar». Arriba quedan, en una fila, la fecha, el grupo y el resultado (en el teléfono, el resultado abajo), y el buscador va debajo, a todo el ancho.
@@ -364,7 +364,40 @@ Las anotó Ángela en Notion el 27/11, después de probar el Sprint 9. Las dos s
   - el nombre y el ícono para el iPhone.
 
   Como VolkosFood, no guarda la app en el teléfono: siempre abre la última versión.
-- [ ] **Ángela:** instalarla en el teléfono. Solo se puede ver ahí: desde la compu se probó que Edge la acepta como app y que cada ícono está.
+- [x] **Los contadores, como una planilla** (Ángela, 30/11: «me gustaría un mejor UI acá, muy raro quedó»).
+  - **Antes:** cada fila repetía «Goles», «Le hicieron» y «Errores». En un equipo que rotaba, los errores bajaban a una tercera línea, así que los dos equipos quedaban con filas de distinto alto y los − n + no se alineaban.
+  - **Las columnas:** con resultado, cada equipo nombra sus columnas una sola vez, arriba, y esa fila queda fija mientras se desplaza el equipo.
+  - **Los contadores:** cada unx tiene sus − n + debajo de cada nombre, como una sola pastilla.
+  - **El alto de las filas:** dos líneas en todas, el mismo en los dos equipos.
+  - **Arquerx fijx:** muestra en «Le hicieron» los goles del otro equipo, como un número sin botones; el resto de su equipo deja esa celda vacía.
+  - **Privacy mode:** oculta la columna de errores.
+- [x] Verificado: lint, tipos, 202 tests, build y pruebas en Edge contra una API local que corre `Code.gs` sobre planillas en memoria (nada tocó la planilla real), en compu y teléfono, también a 360 px:
+  - Las pruebas del Sprint 9 pasan con los chequeos nuevos: 97 en la compu y 99 en el teléfono. Los nuevos cubren esto:
+    - no se pide lugar, y un partido viejo conserva el suyo al guardarlo;
+    - la fecha, el grupo y el resultado en una fila;
+    - las columnas de la planilla, alineadas y del mismo alto;
+    - el número de lx arquerx fijx;
+    - la fila de nombres que queda fija;
+    - privacy mode sin la columna de errores.
+  - Una prueba nueva de la instalación: la página enlaza el manifiesto, Edge no encuentra nada que impida instalarla, y cada ícono es un PNG de su tamaño. Revisa el contenido de cada archivo, no solo que conteste, porque un archivo que falta igual devolvería la página.
+  - A escala real (61 jugadorxs), en tu ventana, a 390 y a 360 px: nada se sale.
+  - Las suites de los sprints 3b a 8 siguen pasando.
+- [ ] **Ángela:** probar los tres arreglos (pasos abajo). La instalación solo se puede ver en tu teléfono: desde la compu se probó que Edge la acepta como app y que cada ícono está.
+
+Prueba (en https://armaduki.vercel.app):
+
+1. **El lugar.** Abrí «Partidos» → «+ Nuevo partido»: arriba quedan la fecha, el grupo y el resultado, sin «Lugar». En la lista, cada partido muestra su grupo.
+2. **La planilla.** Abrí el partido del martes:
+   - Cada equipo tiene arriba «Goles», «Le hicieron» y «Errores», y los − n + van en columnas, todas las filas del mismo alto.
+   - En el equipo con arquerx fijx, su «Le hicieron» muestra los goles del otro equipo.
+   - En el teléfono, desplazá un equipo hacia abajo: los nombres de las columnas quedan arriba.
+3. **Instalarla en Android.**
+   - Borrá el acceso directo de armaduki que tenés ahora.
+   - Entrá a https://armaduki.vercel.app con Chrome: tendría que ofrecerte «Instalar app». Si no aparece, está en el menú ⋮.
+   - Abrila desde el ícono nuevo: pantalla completa, sin la barra de arriba.
+   - Como no tiene botón de recargar, después de cada cambio que suba cerrala y abrila de nuevo.
+4. **En un iPhone** (Compartir → «Agregar a inicio»): probablemente te pida la clave otra vez, porque la app instalada guarda sus datos aparte de Safari.
+5. Si algo no te cierra, decime qué.
 
 ## Sprint 10 - Estadísticas
 

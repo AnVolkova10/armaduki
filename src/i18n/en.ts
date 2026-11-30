@@ -470,6 +470,7 @@ export const en = {
         remove: (nickname: string) => `Take ${nickname} out`,
         goals: 'Goals',
         conceded: 'Conceded',
+        concededFixed: "From the result: the other side's goals",
         errors: 'Errors',
         less: (what: string, nickname: string) => `One less: ${what}, ${nickname}`,
         more: (what: string, nickname: string) => `One more: ${what}, ${nickname}`,
