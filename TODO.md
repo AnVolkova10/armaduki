@@ -21,7 +21,7 @@ Tablero vivo de la app (v2): qué se hizo, qué sigue y en qué orden. La v1 (Fa
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `clasp` (`npm run backend:release`). Producción usa la versión 24 (26/11/2026); la 23 queda para volver atrás.
+- [x] Backend: Google Sheets + Apps Script, publicado con `clasp` (`npm run backend:release`). Producción usa la versión 25 (30/11/2026); la 24 queda para volver atrás.
 - [x] El ID de la planilla vive en las propiedades del script, no en el código; el Script ID, en `apps-script/.clasp.json`, que git ignora.
 - [x] Una sola implementación del backend en producción, más `@HEAD`; las viejas se borraron (18/11). Las versiones quedan en el historial del script.
 - [x] `main` publica en Vercel. El repo es público: ningún ID, clave ni dato de la planilla entra al repo.
@@ -391,7 +391,12 @@ Dos los anotó Ángela en Notion el 27/11, después de probar el Sprint 9; los o
   - Una prueba nueva de la instalación: la página enlaza el manifiesto, Edge no encuentra nada que impida instalarla, y cada ícono es un PNG de su tamaño. Revisa el contenido de cada archivo, no solo que conteste, porque un archivo que falta igual devolvería la página.
   - A escala real (61 jugadorxs), en tu ventana, a 390 y a 360 px: nada se sale.
   - Las suites de los sprints 3b a 8 siguen pasando.
-- [ ] Publicar el backend (versión 25) con `npm run backend:release`.
+- [x] Backend publicado con `npm run backend:release` (30/11): producción pasó de la versión 24 a la 25, y las pruebas del pase dieron bien antes y después. Una lectura de control confirmó tres cosas:
+  - producción avisa que guarda positivos;
+  - el partido que ya estaba sigue entero: 1 partido y 10 jugadorxs, antes y después;
+  - cada jugadorx tiene sus positivos, en 0.
+
+  Con la versión 24 la app anda igual, sin positivos.
 - [ ] **Ángela:** probar los arreglos (pasos abajo). La instalación solo se puede ver en tu teléfono: desde la compu se probó que Edge la acepta como app y que cada ícono está.
 
 Prueba (en https://armaduki.vercel.app):
