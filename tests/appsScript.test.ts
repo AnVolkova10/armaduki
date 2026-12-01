@@ -518,9 +518,11 @@ test('readAll always answers the history: the app reads the key as a backend tha
 
 const V1_MATCH_HEADERS = ['matchId', 'createdAt', 'selectedIds', 'team1Ids', 'team2Ids', 'score', 'stage', 'socialSatisfactionPct', 'isTest'];
 const SPRINT_9_MATCH_HEADERS = ['date', 'groupId', 'place', 'team1Goals', 'team2Goals', 'team1KeeperId', 'team2KeeperId', 'origin', 'updatedAt'];
+// 1/12: the kind of match, the team of each side, and a tournament's rival and name.
+const KIND_MATCH_HEADERS = ['kind', 'team1TeamId', 'team2TeamId', 'rival', 'tournament'];
 const SPRINT_9_PLAYER_HEADERS = ['matchId', 'playerId', 'nickname', 'team', 'goals', 'conceded', 'errors', 'role', 'secondaryRole', 'rating', 'attributes', 'gkWillingness', 'wantsWith', 'avoidsWith'];
 // Positive points (30/11), added at the end. `errors` holds the negative ones.
-const MATCH_PLAYER_HEADERS = [...SPRINT_9_PLAYER_HEADERS, 'positives'];
+const MATCH_PLAYER_HEADERS = [...SPRINT_9_PLAYER_HEADERS, 'positives', 'bench'];
 type MatchAnswer = { matches: (Record<string, unknown> & { players: Rows })[] };
 
 const matchPlayer = (playerId: string, nickname: string, team: 1 | 2, extra: Record<string, unknown> = {}) => ({
@@ -574,7 +576,7 @@ test('the first read after the release adds the match columns after the v1 ones 
 
   get(env, 'readAll');
 
-  assert.deepEqual(history.data()[0], [...V1_MATCH_HEADERS, ...SPRINT_9_MATCH_HEADERS]);
+  assert.deepEqual(history.data()[0], [...V1_MATCH_HEADERS, ...SPRINT_9_MATCH_HEADERS, ...KIND_MATCH_HEADERS]);
   assert.deepEqual(env.sheet('MatchPlayers')?.data()[0], MATCH_PLAYER_HEADERS);
 });
 
@@ -634,6 +636,7 @@ test('readMatches nests the players; no result reads as null and a 0 stays 0', (
     conceded: 2,
     errors: 1,
     positives: 2,
+    bench: false,
     role: 'MID',
     secondaryRole: '',
     rating: 5,
@@ -726,6 +729,7 @@ test('readMatches skips rows without ids and the players of a match that is not 
       conceded: 0,
       errors: 0,
       positives: 0,
+      bench: false,
       role: 'ATT',
       secondaryRole: '',
       rating: 7,
@@ -741,7 +745,7 @@ test('readAll says this backend saves matches, and gives the highest player id e
   const history = createSheet('RelationshipHistory', [HISTORY_HEADERS, ['20', '2', 1, 0, '']]);
   const env = loadAppsScript([createSheet('Players', [HEADERS, ana, bea])]);
   let all = get(env, 'readAll') as ReadAll;
-  assert.deepEqual(all.capabilities, ['matches', 'positives', 'matchLog']);
+  assert.deepEqual(all.capabilities, ['matches', 'positives', 'matchLog', 'matchKinds']);
   assert.equal(all.highestPlayerId, 2, 'Ana (1) and Bea (2), and Ana wants 2');
 
   assert.equal(post(env, { action: 'add', id: '9', nickname: 'Isa' }), 'Added');
@@ -844,4 +848,65 @@ test('the log reads a day typed by hand as that day, gives an older match its sa
     { matchId: 'typed', date: '2026-10-13', groupId: 'martes', playerIds: ['1', '2'] },
     { matchId: 'v1', date: '2026-09-01', groupId: '', playerIds: ['3', '4'] },
   ]);
+});
+
+// 1/12: a match is a mix (as before), a friendly between two teams of the Teams tab, or a tournament
+// against a rival that is only a name; and each player is a starter or on the bench.
+test('a friendly and a tournament are saved and read back, with their teams, rival, tournament and bench', () => {
+  const env = loadAppsScript([createSheet('Players', [HEADERS, ana])]);
+  saveMatch(env, {
+    ...sample,
+    matchId: 'friendly',
+    kind: 'friendly',
+    team1TeamId: 'halcones',
+    team2TeamId: '2026-11',
+    players: [matchPlayer('1', 'Ana', 1), matchPlayer('2', 'Bea', 1, { bench: true }), matchPlayer('3', 'Cami', 2)],
+  });
+  saveMatch(env, { ...sample, matchId: 'cup', kind: 'tournament', team1TeamId: 'halcones', rival: 'Las del Fondo', tournament: '5/11 Copa', players: [matchPlayer('1', 'Ana', 1)] });
+
+  const matches = Object.fromEntries(matchesOf(env).map((match) => [String(match.matchId), match]));
+  const friendly = matches.friendly;
+  assert.deepEqual([friendly.kind, friendly.team1TeamId, friendly.team2TeamId, friendly.rival, friendly.tournament], ['friendly', 'halcones', '2026-11', '', '']);
+  assert.deepEqual(friendly.players.map((player) => player.bench), [false, true, false]);
+  const cup = matches.cup;
+  assert.deepEqual([cup.kind, cup.team1TeamId, cup.team2TeamId, cup.rival, cup.tournament], ['tournament', 'halcones', '', 'Las del Fondo', '5/11 Copa'], 'a name like 5/11 stays text');
+  assert.equal(matchesOf(env).length, 2);
+  const cells = [...env.sheet('MatchHistory')!.data().flat(), ...env.sheet('MatchPlayers')!.data().flat()];
+  assert.ok(cells.every((cell) => !(cell instanceof Date)), 'no cell turned into a date');
+});
+
+test('a save from an app that knows nothing of kinds or the bench keeps them as they were', () => {
+  const env = loadAppsScript([createSheet('Players', [HEADERS, ana])]);
+  const friendly = { ...sample, kind: 'friendly', team1TeamId: 'halcones', team2TeamId: 'pumas', players: [matchPlayer('1', 'Ana', 1, { bench: true }), matchPlayer('3', 'Cami', 2)] };
+  saveMatch(env, friendly);
+  const without = (object: Record<string, unknown>, keys: string[]) => Object.fromEntries(Object.entries(object).filter(([key]) => !keys.includes(key)));
+  // An app from before 1/12, open for days: Ana scored one more.
+  saveMatch(env, {
+    ...without(friendly, ['kind', 'team1TeamId', 'team2TeamId', 'rival', 'tournament']),
+    players: friendly.players.map((player) => without({ ...player, goals: player.playerId === '1' ? 1 : 0 }, ['bench'])),
+  });
+
+  let [match] = matchesOf(env);
+  assert.deepEqual([match.kind, match.team1TeamId, match.team2TeamId], ['friendly', 'halcones', 'pumas'], 'still a friendly, with its teams');
+  assert.deepEqual(match.players.map((player) => [player.goals, player.bench]), [[1, true], [0, false]], 'the goal counted, Ana still on the bench');
+
+  saveMatch(env, { ...friendly, players: friendly.players.map((player) => ({ ...player, bench: false })) });
+  [match] = matchesOf(env);
+  assert.deepEqual(match.players.map((player) => player.bench), [false, false], 'false sent on purpose puts her back as a starter');
+});
+
+test('the first read after the 1/12 release adds the new columns; older matches read as mixes, with nobody on the bench', () => {
+  const history = createSheet('MatchHistory', [
+    [...V1_MATCH_HEADERS, ...SPRINT_9_MATCH_HEADERS],
+    ['old', '', '1', '1', '', '', '', '', false, "'2026-10-06", '', '', 2, 1, '', '', 'manual', ''],
+  ]);
+  const players = createSheet('MatchPlayers', [[...SPRINT_9_PLAYER_HEADERS, 'positives'], ['old', '1', 'Ana', 1, 2, 0, 1, 'MID', '', 6, '', 'no', '', '', 1]]);
+  const env = loadAppsScript([createSheet('Players', [HEADERS, ana]), history, players], { cacheEntries: { 'armaduki-schema-v4': 'ok' } });
+
+  const [match] = matchesOf(env);
+
+  assert.deepEqual(history.data()[0], [...V1_MATCH_HEADERS, ...SPRINT_9_MATCH_HEADERS, ...KIND_MATCH_HEADERS]);
+  assert.deepEqual(players.data()[0], MATCH_PLAYER_HEADERS);
+  assert.deepEqual([match.kind, match.team1TeamId, match.rival], ['', '', '']);
+  assert.deepEqual([match.players[0].positives, match.players[0].bench], [1, false]);
 });

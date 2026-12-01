@@ -23,14 +23,16 @@ const HIGHEST_PLAYER_ID_PROPERTY = 'HIGHEST_PLAYER_ID';
 // feature only when its name is here, so an older backend simply hides it.
 // `positives` (30/11): MatchPlayers keeps each player's positive points.
 // `matchLog` (1/12): readAll says who played each match, for the order by who plays most.
-const CAPABILITIES = ['matches', 'positives', 'matchLog'];
+// `matchKinds` (1/12): a match is a mix, a friendly or a tournament, and players can be on the bench.
+const CAPABILITIES = ['matches', 'positives', 'matchLog', 'matchKinds'];
 
 // ensureSchema() costs many Spreadsheet calls, so normal requests run it at most once per
 // cache window. Bump the version when headers change; `action=migrateSchema` always runs it.
 // v2 (Sprint 6): adds the birthDate column on the first read after the release.
 // v3 (Sprint 9): adds the match columns to MatchHistory and the MatchPlayers tab.
 // v4 (30/11): adds the positives column to MatchPlayers.
-const SCHEMA_CACHE_KEY = 'armaduki-schema-v4';
+// v5 (1/12): adds the kind, the teams, the rival and the tournament to MatchHistory, and bench to MatchPlayers.
+const SCHEMA_CACHE_KEY = 'armaduki-schema-v5';
 const SCHEMA_CACHE_SECONDS = 6 * 60 * 60;
 
 // Writes wait up to this long for other writes to finish (prevents interleaved row edits).
@@ -103,6 +105,13 @@ const MATCH_HISTORY_HEADERS = [
   'team2KeeperId',
   'origin',
   'updatedAt',
+  // 1/12: the kind of match (mix, friendly or tournament), the Teams tab team of each side, and,
+  // for a tournament, the rival's name and the tournament's.
+  'kind',
+  'team1TeamId',
+  'team2TeamId',
+  'rival',
+  'tournament',
 ];
 
 // One row per player per match (Sprint 9): their side, their counters and how they were that day.
@@ -124,6 +133,8 @@ const MATCH_PLAYERS_HEADERS = [
   'wantsWith',
   'avoidsWith',
   'positives',
+  // 1/12: on the bench (TRUE) or a starter (empty).
+  'bench',
 ];
 
 // Matches frontend logic: "GK Willingness" -> "gkwillingness".
@@ -813,7 +824,18 @@ function matchHistoryValues(match, players) {
     team2keeperid: asText(match.team2KeeperId),
     origin: asText(match.origin),
     updatedat: asText(match.updatedAt),
+    // Left out by an app from before 1/12: the row keeps what it had (a friendly stays a friendly).
+    kind: textOrKeep(match.kind),
+    team1teamid: textOrKeep(match.team1TeamId),
+    team2teamid: textOrKeep(match.team2TeamId),
+    rival: textOrKeep(match.rival),
+    tournament: textOrKeep(match.tournament),
   };
+}
+
+// A value the payload left out stays undefined, so rowFromValues keeps the cell it had.
+function textOrKeep(value) {
+  return value === undefined ? undefined : asText(value);
 }
 
 function matchPlayerValues(matchId, player) {
@@ -837,6 +859,7 @@ function matchPlayerValues(matchId, player) {
     avoidswith: asText(parseIdList(player.avoidsWith).join('|')),
     // Left out by an app loaded before 30/11: the row keeps the positives it had (see saveMatch).
     positives: player.positives === undefined ? undefined : toCount(player.positives),
+    bench: player.bench === undefined ? undefined : player.bench === true ? true : '',
   };
 }
 
@@ -875,6 +898,7 @@ function readMatches() {
       conceded: toCount(row.conceded),
       errors: toCount(row.errors),
       positives: toCount(row.positives),
+      bench: row.bench === true || String(row.bench).trim().toUpperCase() === 'TRUE',
       role: getRowString(row, 'role'),
       secondaryRole: getRowString(row, 'secondaryRole'),
       rating: toNumberOrNull(row.rating),
@@ -904,6 +928,11 @@ function readMatches() {
       stage: getRowString(row, 'stage'),
       score: toNumberOrNull(row.score),
       socialSatisfactionPct: toNumberOrNull(row.socialsatisfactionpct),
+      kind: getRowString(row, 'kind'),
+      team1TeamId: getRowString(row, 'team1TeamId'),
+      team2TeamId: getRowString(row, 'team2TeamId'),
+      rival: getRowString(row, 'rival'),
+      tournament: getRowString(row, 'tournament'),
       players: playersByMatch[matchId] || [],
     });
   });
