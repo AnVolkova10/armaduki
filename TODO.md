@@ -491,7 +491,7 @@ Va antes de las estadísticas, porque cambia lo que van a contar. Lo que decidi�
 - [x] **Torneo:**
   - «Equipos»: tu equipo «vs» el rival, que se escribe; y «Torneo», su nombre, si tiene.
   - Se anota solo tu lado: jugadorxs, arquerx, goles, positivos y negativos, y el resultado. Tu arquerx fijx se lleva los goles del rival, para las estadísticas de arquerxs.
-  - Junto al resultado, el rival dice «Rival», así nada se mueve mientras escribís su nombre. Su nombre aparece en un recuadro al lado de tu equipo.
+  - Junto al resultado, el rival dice «Rival», así nada se mueve mientras escribís su nombre, ni siquiera el pie cuando el rival es lo último que faltaba. Su nombre aparece en un recuadro al lado de tu equipo.
   - No hay ⇄ ni «Cuánto mide»: para medir hacen falta los dos equipos.
   - Si pasás una mezcla a torneo, lxs del otro lado quedan ocultxs, no se borran: un aviso dice que no se guardan, y volviendo a mezcla aparecen. Si unx de ellxs jugó en tu equipo, lx buscás y lx sumás.
   - En la planilla, `rival` y `tournament`, de texto.
@@ -504,7 +504,7 @@ Va antes de las estadísticas, porque cambia lo que van a contar. Lo que decidi�
   - con la versión 26 la app anda igual, sin tipos ni banco: todo es mezcla.
 - [x] **Un detalle de colores:** un equipo con un color claro y uno oscuro (azul y amarillo, por ejemplo) no tiene un color de letra que se lea sobre los dos. En estas etiquetas el nombre lleva un halo finito del tono contrario, solo en esos casos.
 - [x] Verificado: lint, tipos, 229 tests, build y pruebas en Edge contra una API local que corre `Code.gs` sobre planillas en memoria (nada tocó la planilla real). Con equipos y jugadorxs inventadxs, en compu y teléfono, también a 360 px, en los dos idiomas:
-  - **Una prueba nueva de los tipos:** 53 chequeos en la compu y 58 en el teléfono. Cubren esto:
+  - **Una prueba nueva de los tipos:** 55 chequeos en la compu y 61 en el teléfono. Cubren esto:
     - el amistoso con sus dos equipos y sus planteles;
     - el banco, con las filas quietas y la medida con 5 titulares contra 5;
     - guardarlo, volver a abrirlo y verlo en la lista;
@@ -512,7 +512,8 @@ Va antes de las estadísticas, porque cambia lo que van a contar. Lo que decidi�
     - el torneo: el rival y el torneo se escriben sin que nada se mueva, se guarda solo tu lado y lx arquerx se lleva los goles del rival;
     - el otro lado oculto en un torneo, y unx recuperadx;
     - un backend de antes, sin tipos ni banco;
-    - los nombres largos a 360 px, también con los ratings a la vista.
+    - los nombres largos a 360 px, también con los ratings a la vista;
+    - en la lista, un grupo con nombre largo, como los tuyos (día, hora y lugar), y un torneo del año pasado: el día queda entero y lo que se corta con «…» es el grupo o el torneo. Antes de este arreglo, en el teléfono el día quedaba encima de la etiqueta del tipo.
   - **Las suites de los sprints 3b a 10 siguen pasando.**
 - [ ] **Ángela:** probar (pasos abajo).
 

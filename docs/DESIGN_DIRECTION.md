@@ -110,7 +110,7 @@ Una segunda pantalla, «Partidos» («Matches»), para anotar los partidos como 
 
     Antes, cada fila repetía los nombres y, en un equipo que rotaba, los errores bajaban a una tercera línea: a Ángela le pareció «muy raro».
   - «Cuánto mide»: la tarjeta del resultado, un toque más clara, con el mismo resumen de tres datos, las reglas que rompe ese armado (si rompe alguna, con el bloque del fallback, rojo solo en lo roto) y el análisis completo plegado. Con otro tamaño que 5 contra 5, una línea dice cuántxs tiene cada equipo.
-  - Abajo, siempre a la vista, «Cancelar» y «Guardar partido»; mientras falte algo, una línea gris dice qué.
+  - Abajo, siempre a la vista, «Cancelar» y «Guardar partido»; mientras falte algo, una línea gris dice qué. En un partido nuevo esa línea queda, vacía, cuando ya no falta nada: en el teléfono va en su propia fila, y así el pie no cambia de alto al completar el partido escribiendo (1/12).
   - En un partido guardado, abajo a la izquierda, «Elegir a estxs jugadorxs» (1/12): lxs elige en la lista en lugar de lo que estaba elegido y te lleva ahí, con ellxs arriba y listo para armar. Si alguien ya no está o está inactivx, un aviso dice quién quedó afuera. En el teléfono va en su propia fila, arriba de «Cancelar» y «Guardar partido».
 - **En el resultado,** «Anotar partido» al lado de «Copiar equipos» (en el teléfono, los dos en la primera fila). Guardado ese partido, el botón pasa a «Ver partido», en verde, y lo abre.
 - **Tipos de partido (1/12).** Arriba de todo en el partido, «Tipo»: tres botones como los de «¿Ataja?» en la ficha, «Mezcla», «Amistoso» y «Torneo», con el elegido prendido. Con un backend de antes no aparecen, y todo es mezcla.
@@ -119,7 +119,7 @@ Una segunda pantalla, «Partidos» («Matches»), para anotar los partidos como 
   - **Titulares y suplentes.** Con más de 5 en un lado, ↓ y ↑ antes del ⇄, como en las planillas de fútbol (sale y entra). La fila no se mueve: el nombre, el avatar y el puesto quedan tenues, con «banco» punteado al lado; los contadores y los botones no cambian. Se mide solo a lxs titulares.
   - **«Cuánto mide» en un amistoso:** solo el balance, sin vínculos ni reglas, que son para armar mezclas; el análisis, sin vínculos.
   - **Torneo.** «Equipos» con tu equipo «vs» un campo para el rival, y «Torneo» al lado (abajo, en el teléfono). Un solo lado, el tuyo, sin ⇄. A su derecha (abajo, en el teléfono), un recuadro gris con el nombre del rival y «Del rival se anota solo el nombre y sus goles». Junto al resultado, el rival dice «Rival», con borde y sin color: escribir su nombre no mueve nada. «Cuánto mide» dice que un torneo no se mide.
-  - **En la lista,** «AMISTOSO» o «TORNEO» chiquito y con borde, como «al arco», antes del grupo (y del nombre del torneo). El resultado, con los dos equipos: «[A] 3 a 2 [B]», o «vs» sin resultado. Los dos nombres se reparten el lugar, así uno corto entra entero. En el teléfono, el día con el tipo y el grupo arriba, y los equipos abajo, a todo el ancho.
+  - **En la lista,** «AMISTOSO» o «TORNEO» chiquito y con borde, como «al arco», antes del grupo (y del nombre del torneo). El resultado, con los dos equipos: «[A] 3 a 2 [B]», o «vs» sin resultado. Los dos nombres se reparten el lugar, así uno corto entra entero. En el teléfono, el día con el tipo y el grupo arriba, y los equipos abajo, a todo el ancho. El día siempre queda entero: lo que se corta con «…» es el grupo o el torneo, que suelen ser largos. En la compu, la columna del día crece solo para un día con su año.
 
 ## La app instalada (30/11)
 
