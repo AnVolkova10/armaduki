@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import type {
     AnalysisReport,
     Attributes,
+    BalanceLabel,
     FallbackReport,
     Favors,
     GeneratedTeams,
@@ -274,6 +275,27 @@ function FallbackBlock({ fallback, privacyMode, t }: { fallback: FallbackReport;
     );
 }
 
+// From very uneven to very even: the higher the score, the more to the right (1/12).
+const BALANCE_LEVELS: readonly BalanceLabel[] = ['veryImbalanced', 'imbalanced', 'playable', 'balanced', 'highlyBalanced'];
+
+/**
+ * How even, among the five levels: a short bar with the level of this split lit, so «Uneven» reads
+ * as one step from the bottom and not as the bottom. On a computer each step names its range.
+ */
+function BalanceScale({ level, t }: { level: BalanceLabel; t: Dict }) {
+    return (
+        <dd className="balance-scale" aria-hidden="true">
+            {BALANCE_LEVELS.map((step) => (
+                <span
+                    key={step}
+                    className={`balance-step balance-step--${step}${step === level ? ' is-on' : ''}`}
+                    title={`${t.result.balanceLabel[step]}: ${t.result.balanceRange[step]}`}
+                />
+            ))}
+        </dd>
+    );
+}
+
 /**
  * Three numbers: how even, how social, and the rules. A split built by hand (Sprint 9) passes its
  * `rules`, since it has no fallback: they all hold, or it says how many it breaks.
@@ -320,6 +342,7 @@ export function Summary({
             <div className="summary-cell">
                 <dt>{t.result.balance}</dt>
                 <dd className="summary-value">{t.result.balanceLabel[report.balanceLabel]}</dd>
+                <BalanceScale level={report.balanceLabel} t={t} />
                 <dd className="summary-note">
                     {t.result.score(Math.round(report.score))}
                     {ratingNote && <> · <TeamText text={ratingNote} t={t} /></>}
@@ -583,6 +606,7 @@ export function Analysis({
                     </li>
                 </ul>
                 {noEffect.length > 0 && <p className="score-none">{t.result.scoreNoEffect(noEffect)}</p>}
+                <p className="score-levels">{t.result.balanceLevels}</p>
             </section>
         </div>
     );

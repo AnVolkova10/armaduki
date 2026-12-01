@@ -1301,7 +1301,10 @@ function getBalanceLabel(balanceScore: number): BalanceLabel {
   if (balanceScore >= 70) return 'highlyBalanced';
   if (balanceScore >= 40) return 'balanced';
   if (balanceScore >= 0) return 'playable';
-  return 'imbalanced';
+  // Five levels since 1/12 (Ángela asked how much is too much): the cut at -100 is a first guess,
+  // to check with the results of the matches (Sprint 10).
+  if (balanceScore >= -100) return 'imbalanced';
+  return 'veryImbalanced';
 }
 
 function buildKeeperReport(profile: TeamGKProfile, breakdown: TeamGKScoreBreakdown): TeamKeeperReport {

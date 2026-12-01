@@ -84,7 +84,7 @@ export function MatchesPage() {
                 </div>
             ) : (
                 <div className="matches-loading">
-                    <SheetLoader ariaLabel={t.page.loading} />
+                    <SheetLoader label={t.page.loading} />
                 </div>
             );
     } else if (!matchesSupported) {
@@ -105,7 +105,7 @@ export function MatchesPage() {
     } else if (matchesStatus !== 'loaded' || !matches) {
         content = (
             <div className="matches-loading">
-                <SheetLoader ariaLabel={t.matches.loading} />
+                <SheetLoader label={t.matches.loading} />
             </div>
         );
     } else if (matches.length === 0) {

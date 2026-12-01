@@ -377,7 +377,7 @@ export function PlayersPage() {
 
             {isLoading ? (
                 <div className="loading-shell">
-                    <SheetLoader ariaLabel={t.page.loading} />
+                    <SheetLoader label={t.page.loading} />
                 </div>
             ) : people.length === 0 ? (
                 isLoaded && (

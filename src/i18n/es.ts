@@ -23,6 +23,7 @@ const BALANCE_SENTENCE: Record<BalanceLabel, string> = {
     balanced: 'Los equipos están parejos.',
     playable: 'Se puede jugar, pero un equipo es algo más fuerte.',
     imbalanced: 'Los equipos están desparejos: uno es claramente más fuerte.',
+    veryImbalanced: 'Los equipos están muy desparejos: uno es muy superior.',
 };
 
 const attributes: Record<keyof Attributes, string> = {
@@ -41,6 +42,16 @@ const balance: Record<BalanceLabel, string> = {
     balanced: 'Parejo',
     playable: 'Jugable, pero desparejo',
     imbalanced: 'Desparejo',
+    veryImbalanced: 'Muy desparejo',
+};
+
+// Where each level starts and ends, by the score (1/12).
+const balanceRange: Record<BalanceLabel, string> = {
+    highlyBalanced: '70 o más',
+    balanced: '40 a 69',
+    playable: '0 a 39',
+    imbalanced: '−1 a −100',
+    veryImbalanced: 'menos de −100',
 };
 
 const rules: Record<HardRule, string> = {
@@ -86,7 +97,7 @@ export const es: Dict = {
         clearLinks: 'Borrar links',
         generate: 'Armar equipos',
         dismissError: 'Cerrar aviso',
-        loading: 'Cargando jugadorxs desde Google Sheets',
+        loading: 'Trayendo el plantel…',
         empty: 'Todavía no hay jugadorxs.',
         emptyHint: 'Los datos vienen de Google Sheets. Podés sumar jugadorxs acá o editar la planilla.',
         noMatch: 'Ningunx jugadorx coincide con la búsqueda y los filtros.',
@@ -242,6 +253,9 @@ export const es: Dict = {
         copied: 'Copiado',
         balance: 'Parejo',
         balanceLabel: balance,
+        balanceRange,
+        balanceLevels:
+            'Los niveles: muy parejo, 70 o más; parejo, 40 a 69; jugable, 0 a 39; desparejo, −1 a −100; muy desparejo, menos de −100.',
         score: (score) => `Score ${signed(score)}`,
         ratingDiff: (diff, favors) => `rating +${diff} para ${tok(favors)}`,
         ratingEven: 'rating igual',
@@ -423,7 +437,8 @@ export const es: Dict = {
         newMatch: '+ Nuevo partido',
         logMatch: 'Anotar partido',
         viewMatch: 'Ver partido',
-        loading: 'Cargando partidos desde Google Sheets',
+        loading: 'Trayendo los partidos…',
+        opening: 'Abriendo el partido…',
         empty: 'Todavía no hay partidos.',
         emptyHint: 'Anotá uno con + Nuevo partido, o desde los equipos con Anotar partido.',
         unsupported: 'El backend que está andando todavía no guarda partidos.',

@@ -31,6 +31,7 @@ const BALANCE_SENTENCE: Record<BalanceLabel, string> = {
     balanced: 'The teams are even.',
     playable: "It's playable, but one team is somewhat stronger.",
     imbalanced: 'The teams are uneven: one is clearly stronger.',
+    veryImbalanced: 'The teams are very uneven: one is far stronger.',
 };
 
 const attributes: Record<keyof Attributes, string> = {
@@ -49,6 +50,16 @@ const balance: Record<BalanceLabel, string> = {
     balanced: 'Balanced',
     playable: 'Playable, but uneven',
     imbalanced: 'Uneven',
+    veryImbalanced: 'Very uneven',
+};
+
+// Where each level starts and ends, by the score (1/12).
+const balanceRange: Record<BalanceLabel, string> = {
+    highlyBalanced: '70 or more',
+    balanced: '40 to 69',
+    playable: '0 to 39',
+    imbalanced: '−1 to −100',
+    veryImbalanced: 'below −100',
 };
 
 const rules: Record<HardRule, string> = {
@@ -94,7 +105,7 @@ export const en = {
         clearLinks: 'Clear Links',
         generate: 'Generate Teams',
         dismissError: 'Dismiss error',
-        loading: 'Loading players from Google Sheets',
+        loading: 'Fetching the squad…',
         empty: 'No players yet.',
         emptyHint: 'Data is loaded from Google Sheets. You can add players manually or edit the spreadsheet.',
         noMatch: 'No players match current controls.',
@@ -250,6 +261,9 @@ export const en = {
         copied: 'Copied',
         balance: 'Balance',
         balanceLabel: balance,
+        balanceRange,
+        balanceLevels:
+            'The levels: very even, 70 or more; even, 40 to 69; playable, 0 to 39; uneven, −1 to −100; very uneven, below −100.',
         score: (score: number) => `Score ${signed(score)}`,
         ratingDiff: (diff: number, favors: TeamLabel) => `rating +${diff} for ${tok(favors)}`,
         ratingEven: 'rating even',
@@ -433,7 +447,8 @@ export const en = {
         newMatch: '+ New Match',
         logMatch: 'Log Match',
         viewMatch: 'View Match',
-        loading: 'Loading matches from Google Sheets',
+        loading: 'Fetching the matches…',
+        opening: 'Opening the match…',
         empty: 'No matches yet.',
         emptyHint: 'Log one with + New Match, or from the teams with Log Match.',
         unsupported: 'The backend in use does not save matches yet.',

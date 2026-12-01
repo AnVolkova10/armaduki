@@ -79,7 +79,8 @@ export type GenerationStage = 'STRICT' | 'RELAXED_UNILATERAL' | 'RELAXED_MUTUAL'
 
 export type TeamLabel = 'T1' | 'T2';
 export type Favors = TeamLabel | 'Even';
-export type BalanceLabel = 'highlyBalanced' | 'balanced' | 'playable' | 'imbalanced';
+// Five levels since 1/12: below -100 is very uneven (Ángela asked how much is too much).
+export type BalanceLabel = 'highlyBalanced' | 'balanced' | 'playable' | 'imbalanced' | 'veryImbalanced';
 
 /** A wants or avoids link between two selected players, by nickname. */
 export interface LinkRef {

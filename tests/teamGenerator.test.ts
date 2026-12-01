@@ -519,3 +519,25 @@ test('a split built by hand reports avoids together and the owner on the stronge
   assert.equal(statuses.ownerBias.kept, false);
   assert.deepEqual(statuses.ownerBias.issues, [{ kind: 'ownerOnStronger', nickname: 'P11' }]);
 });
+
+// 1/12: five levels, with «very uneven» below -100, so -10 and -240 no longer read the same.
+test('the balance has five levels: a split far apart is very uneven, a bit apart is uneven', () => {
+  const strong = (id: number) =>
+    player(id, {
+      rating: 9,
+      attributes: { shooting: 'high', control: 'high', passing: 'high', defense: 'high', pace: 'high', vision: 'high', grit: 'high', stamina: 'high' },
+    });
+  const weak = (id: number) =>
+    player(id, {
+      rating: 2,
+      attributes: { shooting: 'low', control: 'low', passing: 'low', defense: 'low', pace: 'low', vision: 'low', grit: 'low', stamina: 'low' },
+    });
+  const farApart = analyzeSplit([1, 2, 3, 4, 5].map(strong), [6, 7, 8, 9, 11].map(weak))!;
+  assert.ok(farApart.report.score < -100, `score ${farApart.report.score}`);
+  assert.equal(farApart.report.balanceLabel, 'veryImbalanced');
+
+  // Rating 7 against 4 on every player: 15 points apart, 100 - 150 = -50: uneven, not very uneven.
+  const aBitApart = analyzeSplit([1, 2, 3, 4, 5].map((id) => player(id, { rating: 7 })), [6, 7, 8, 9, 11].map((id) => player(id, { rating: 4 })))!;
+  assert.ok(aBitApart.report.score < 0 && aBitApart.report.score >= -100, `score ${aBitApart.report.score}`);
+  assert.equal(aBitApart.report.balanceLabel, 'imbalanced');
+});

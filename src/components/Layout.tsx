@@ -13,6 +13,12 @@ export function Layout() {
     const togglePrivacyMode = useAppStore((state) => state.togglePrivacyMode);
     const access = useAppStore((state) => state.access);
     const matchesSupported = useAppStore((state) => state.matchesSupported);
+    // The sheet is being read behind what the device saved last time (1/12): the list is on
+    // screen, so the logo's ball bounces to say it, on any screen and without moving anything.
+    // When the read ends the ball finishes its bounce and lands.
+    const refreshing = useAppStore((state) => state.isReading && state.peopleStatus === 'loaded');
+    const [bouncing, setBouncing] = useState(refreshing);
+    if (refreshing && !bouncing) setBouncing(true);
     const location = useLocation();
     const t = useT();
     // The other screen, by its name (Sprint 9): «Matches» from the players, «Players» from the matches.
@@ -32,7 +38,15 @@ export function Layout() {
             <header className="header">
                 <div className="brand">
                     <h1 className="logo">armaduki</h1>
-                    <img className="brand-ball" src="/ball.svg" alt="" aria-hidden="true" />
+                    <img
+                        className={`brand-ball${bouncing ? ' is-bouncing' : ''}`}
+                        src="/ball.svg"
+                        alt=""
+                        aria-hidden="true"
+                        onAnimationIteration={() => {
+                            if (!refreshing) setBouncing(false);
+                        }}
+                    />
                 </div>
                 <div className="header-end">
                     {matchesSupported && access === 'open' && (

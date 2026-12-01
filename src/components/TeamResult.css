@@ -428,6 +428,36 @@
   color: var(--text-2);
 }
 
+/* How even, among five levels (1/12): five short steps, very uneven on the left and very even on
+   the right, with this split's step lit in its colour; the others stay as quiet lines. */
+.balance-scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  width: min(150px, 100%);
+  margin: 6px 0 4px;
+}
+
+.balance-step {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+
+.balance-step.is-on {
+  background: var(--warn);
+}
+
+.balance-step--highlyBalanced.is-on,
+.balance-step--balanced.is-on {
+  background: var(--ok);
+}
+
+.balance-step--imbalanced.is-on,
+.balance-step--veryImbalanced.is-on {
+  background: var(--red-text);
+}
+
 /* ---------- Actions ---------- */
 
 .result-actions {
@@ -726,7 +756,8 @@
   font-weight: 700;
 }
 
-.score-none {
+.score-none,
+.score-levels {
   margin: 4px 0 0;
   font-size: 0.82rem;
   line-height: 1.4;

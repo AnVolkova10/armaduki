@@ -1,48 +1,117 @@
+/* The ball that bounces (SheetLoader.tsx), like the orange of VolkosFood (1/12). It lands squashed,
+   stretches as it leaves the floor and slows at the top; its shadow on the floor shrinks and fades
+   while it is up. It shows a moment late, so a quick read never flashes it. */
+
 .sheet-loader {
   width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
   padding: 1.75rem 0;
+  text-align: center;
+  animation: sheet-loader-appear 0.3s ease-out 0.15s backwards;
 }
 
 .sheet-loader-ball {
   position: relative;
-  width: 78px;
-  height: 78px;
+  display: block;
+  width: 56px;
+  height: 100px;
 }
 
-.sheet-loader-base,
-.sheet-loader-fill {
-  width: 100%;
-  height: 100%;
-  display: block;
+.sheet-loader-img {
+  position: absolute;
+  left: 0;
+  bottom: 5px;
+  width: 56px;
+  height: 56px;
+  transform-origin: 50% 100%;
   user-select: none;
   -webkit-user-drag: none;
+  animation: sheet-loader-bounce 0.9s infinite;
 }
 
-.sheet-loader-base {
-  opacity: 0.3;
-  filter: grayscale(1) saturate(0) brightness(0.52) contrast(1.08);
-}
-
-.sheet-loader-fill {
+/* On a dark floor the shadow is a soft light spot, as under a lamp. */
+.sheet-loader-shadow {
   position: absolute;
-  inset: 0;
-  clip-path: inset(0 100% 0 0);
-  animation: sheet-loader-paint 5s linear infinite;
+  left: 50%;
+  bottom: 0;
+  width: 46px;
+  height: 10px;
+  margin-left: -23px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0));
+  animation: sheet-loader-shadow 0.9s infinite;
 }
 
-@keyframes sheet-loader-paint {
+.sheet-loader-label {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+@keyframes sheet-loader-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-loader-bounce {
   0% {
-    clip-path: inset(0 100% 0 0);
+    translate: 0 0;
+    scale: 1.12 0.88;
+    animation-timing-function: cubic-bezier(0.25, 0.7, 0.45, 1);
   }
 
-  82% {
-    clip-path: inset(0 0 0 0);
+  14% {
+    translate: 0 -12%;
+    scale: 0.95 1.06;
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
+  }
+
+  50% {
+    translate: 0 -70%;
+    scale: 1 1;
+    animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.45);
+  }
+
+  88% {
+    translate: 0 -10%;
+    scale: 0.96 1.05;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
   }
 
   100% {
-    clip-path: inset(0 0 0 0);
+    translate: 0 0;
+    scale: 1.12 0.88;
+  }
+}
+
+@keyframes sheet-loader-shadow {
+  0%,
+  100% {
+    scale: 1 1;
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.25, 0.7, 0.45, 1);
+  }
+
+  50% {
+    scale: 0.5 0.6;
+    opacity: 0.35;
+    animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.45);
+  }
+}
+
+/* Still, for whoever asks the system for less motion: the ball sits on its shadow. */
+@media (prefers-reduced-motion: reduce) {
+  .sheet-loader,
+  .sheet-loader-img,
+  .sheet-loader-shadow {
+    animation: none;
   }
 }

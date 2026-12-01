@@ -202,7 +202,7 @@ function MatchEditorLoader({ matchId, fromResult, onClose }: { matchId: string; 
         ) : (
             <MatchModal title={title} caption="" onClose={onClose}>
                 <div className="match-body match-body--message">
-                    <SheetLoader ariaLabel={t.page.loading} />
+                    <SheetLoader label={t.page.loading} />
                 </div>
             </MatchModal>
         );
@@ -230,7 +230,7 @@ function MatchEditorLoader({ matchId, fromResult, onClose }: { matchId: string; 
         return (
             <MatchModal title={title} caption="" onClose={onClose}>
                 <div className="match-body match-body--message">
-                    <SheetLoader ariaLabel={t.matches.loading} />
+                    <SheetLoader label={t.matches.opening} />
                 </div>
             </MatchModal>
         );
