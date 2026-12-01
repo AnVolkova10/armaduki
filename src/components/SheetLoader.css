@@ -40,7 +40,7 @@
   height: 10px;
   margin-left: -23px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0));
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0));
   animation: sheet-loader-shadow 0.9s infinite;
 }
 

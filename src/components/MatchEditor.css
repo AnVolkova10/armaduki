@@ -649,13 +649,16 @@
     padding: 14px;
   }
 
-  .match-missing,
-  .match-pick {
+  .match-missing {
     flex: 1 1 100%;
     order: -1;
   }
 
-  .match-pick {
+  /* «Pick these players» takes its own row above Cancel and Save (the form's buttons rule is
+     two classes strong, so this one names three). */
+  .form-actions.match-actions .match-pick {
+    flex: 1 1 100%;
+    order: -1;
     margin-right: 0;
   }
 
