@@ -894,3 +894,22 @@ test('the log of who played each match comes with readAll and stays in the saved
   }
   assert.equal(S().matchLog, null, 'a backend from before: no log, the list keeps the order they were added in');
 });
+
+// 1/12: the players of a saved match, picked at once in the list.
+test('picking a match\'s players replaces the picks, keeps only who is in the list and active, and drops the result', async () => {
+  resetStore();
+  await S().fetchPeople();
+  const [first, second] = S().people.filter((person) => person.active !== false);
+  S().toggleSelection(first.id);
+  S().setGeneratedTeams({ primary: null, secondary: null } as never);
+
+  S().selectPlayers([second.id, 'nobody-has-this-id']);
+
+  assert.deepEqual([...S().selectedIds], [second.id], 'the old pick goes, the unknown id is skipped');
+  assert.equal(S().generatedTeams, null);
+  S().showPickNotice('Left out: Someone.');
+  assert.equal(S().pickNotice, 'Left out: Someone.');
+  S().showPickNotice(null);
+  assert.equal(S().pickNotice, null);
+  S().clearSelection();
+});

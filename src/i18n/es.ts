@@ -480,6 +480,12 @@ export const es: Dict = {
         positivesHint: 'Un pase gol, un buen quite, una buena jugada',
         negatives: 'Negativos',
         negativesHint: 'Culpable de un gol, mala onda',
+        // Elegir a lxs de un partido guardado (1/12).
+        pickThem: 'Elegir a estxs jugadorxs',
+        leftGone: (nickname) => `${nickname} (ya no está en la lista)`,
+        leftInactive: (nickname) => `${nickname} (inactivx)`,
+        leftFull: (nickname) => `${nickname} (ya había 10)`,
+        leftOut: (who) => `Quedaron afuera: ${list(who)}.`,
         less: (what, nickname) => `Uno menos: ${what}, ${nickname}`,
         more: (what, nickname) => `Uno más: ${what}, ${nickname}`,
         scorers: (named, total) => `Goles con nombre: ${named} de ${total}`,

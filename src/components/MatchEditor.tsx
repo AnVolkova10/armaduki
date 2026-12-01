@@ -47,6 +47,8 @@ const LABEL: Record<MatchSide, TeamLabel> = { 1: 'T1', 2: 'T2' };
 const COLOR: Record<MatchSide, 'red' | 'black'> = { 1: 'red', 2: 'black' };
 const ROLE_ORDER: Record<string, number> = { GK: 0, FLEX: 1, DEF: 2, MID: 3, ATT: 4 };
 const SEARCH_LIMIT = 6;
+/** Players in a match, as in the list's counter. */
+const MATCH_SIZE = 10;
 const ROTATE = 'rotate';
 
 /** By position, like the teams in the result; the order of arrival within each. */
@@ -70,6 +72,12 @@ export function MatchEditorHost() {
         if (state?.background) navigate(-1);
         else navigate('/matches', { replace: true });
     };
+    // Its players were just picked (1/12): to the players, with the picks on top. Opened over the
+    // players, back is enough; from the matches, the players take the match's place in the history.
+    const toPlayers = () => {
+        if (state?.background?.pathname === '/') navigate(-1);
+        else navigate('/', { replace: true, state: { picksFirst: true } });
+    };
 
     return (
         <MatchEditorLoader
@@ -77,6 +85,7 @@ export function MatchEditorHost() {
             matchId={route.params.matchId ?? 'new'}
             fromResult={Boolean(state?.fromResult)}
             onClose={close}
+            onPicked={toPlayers}
         />
     );
 }
@@ -158,7 +167,17 @@ function MatchMessage({ title, onClose, children }: { title: string; onClose: ()
 }
 
 /** Waits for what the match needs: the players, the backend's word that it saves matches, and the match. */
-function MatchEditorLoader({ matchId, fromResult, onClose }: { matchId: string; fromResult: boolean; onClose: () => void }) {
+function MatchEditorLoader({
+    matchId,
+    fromResult,
+    onClose,
+    onPicked,
+}: {
+    matchId: string;
+    fromResult: boolean;
+    onClose: () => void;
+    onPicked: () => void;
+}) {
     const t = useT();
     const isFresh = useAppStore((state) => state.isFresh);
     const peopleStatus = useAppStore((state) => state.peopleStatus);
@@ -243,7 +262,7 @@ function MatchEditorLoader({ matchId, fromResult, onClose }: { matchId: string; 
             </MatchMessage>
         );
     }
-    return <MatchEditor initialDraft={draftOf(match)} isNew={false} fromResult={false} onClose={onClose} />;
+    return <MatchEditor initialDraft={draftOf(match)} isNew={false} fromResult={false} onClose={onClose} onPicked={onPicked} />;
 }
 
 function Avatar({ person, nickname }: { person: Person | undefined; nickname: string }) {
@@ -305,11 +324,14 @@ function MatchEditor({
     isNew,
     fromResult,
     onClose,
+    onPicked,
 }: {
     initialDraft: MatchDraft;
     isNew: boolean;
     fromResult: boolean;
     onClose: () => void;
+    /** A saved match can pick its players in the list (1/12); this goes there afterwards. */
+    onPicked?: () => void;
 }) {
     const t = useT();
     const people = useAppStore((state) => state.people);
@@ -317,6 +339,8 @@ function MatchEditor({
     const privacyMode = useAppStore((state) => state.privacyMode);
     const matchPositives = useAppStore((state) => state.matchPositives);
     const saveMatch = useAppStore((state) => state.saveMatch);
+    const selectPlayers = useAppStore((state) => state.selectPlayers);
+    const showPickNotice = useAppStore((state) => state.showPickNotice);
     const [draft, setDraft] = useState<MatchDraft>(initialDraft);
     const [query, setQuery] = useState('');
     const [searchOpen, setSearchOpen] = useState(false);
@@ -401,6 +425,23 @@ function MatchEditor({
     const handleSearchBlur = (event: FocusEvent<HTMLDivElement>) => {
         const next = event.relatedTarget as Node | null;
         if (next && !event.currentTarget.contains(next)) setSearchOpen(false);
+    };
+    // Picks this match's players in the list, instead of what was picked (Ángela, 1/12), to build
+    // teams with them again. Who left the list or is inactive cannot be picked, nor more than 10:
+    // a notice says who stayed out.
+    const handlePick = () => {
+        const picked: string[] = [];
+        const left: string[] = [];
+        for (const player of [...sides[1], ...sides[2]]) {
+            const person = peopleById.get(player.playerId);
+            if (!person) left.push(t.matches.leftGone(player.nickname));
+            else if (person.active === false) left.push(t.matches.leftInactive(person.nickname));
+            else if (picked.length >= MATCH_SIZE) left.push(t.matches.leftFull(person.nickname));
+            else picked.push(person.id);
+        }
+        selectPlayers(picked);
+        showPickNotice(left.length > 0 ? t.matches.leftOut(left) : null);
+        onPicked?.();
     };
     const handleSave = () => {
         if (missing) return;
@@ -666,6 +707,11 @@ function MatchEditor({
 
             <footer className="form-actions match-actions">
                 {missing && <span className="match-missing">{missing}</span>}
+                {!isNew && onPicked && !missing && (
+                    <ActionButton type="button" variant="neutral" className="match-pick" onClick={handlePick}>
+                        {t.matches.pickThem}
+                    </ActionButton>
+                )}
                 <ActionButton type="button" variant="neutral" onClick={onClose}>
                     {t.common.cancel}
                 </ActionButton>

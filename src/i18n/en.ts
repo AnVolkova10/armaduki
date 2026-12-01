@@ -490,6 +490,12 @@ export const en = {
         positivesHint: 'A goal pass, a good tackle, a good play',
         negatives: 'Negatives',
         negativesHint: 'To blame for a goal, a bad attitude',
+        // Picking the players of a saved match (1/12).
+        pickThem: 'Pick these players',
+        leftGone: (nickname: string) => `${nickname} (no longer in the list)`,
+        leftInactive: (nickname: string) => `${nickname} (inactive)`,
+        leftFull: (nickname: string) => `${nickname} (there were 10 already)`,
+        leftOut: (who: string[]) => `Left out: ${list(who)}.`,
         less: (what: string, nickname: string) => `One less: ${what}, ${nickname}`,
         more: (what: string, nickname: string) => `One more: ${what}, ${nickname}`,
         scorers: (named: number, total: number) => `Goals with a name: ${named} of ${total}`,

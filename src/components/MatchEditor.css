@@ -588,6 +588,11 @@
   color: var(--text-3);
 }
 
+/* «Pick these players» (1/12), on the left, apart from Cancel and Save. */
+.match-pick {
+  margin-right: auto;
+}
+
 /* ---------- Narrower: the sides one under the other ---------- */
 
 @media (max-width: 860px) {
@@ -644,9 +649,14 @@
     padding: 14px;
   }
 
-  .match-missing {
+  .match-missing,
+  .match-pick {
     flex: 1 1 100%;
     order: -1;
+  }
+
+  .match-pick {
+    margin-right: 0;
   }
 
   .match-actions {

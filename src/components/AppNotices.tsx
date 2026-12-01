@@ -14,6 +14,8 @@ export function AppNotices() {
     const dismissSyncErrors = useAppStore((state) => state.dismissSyncErrors);
     const dataWarning = useAppStore((state) => state.dataWarning);
     const dismissDataWarning = useAppStore((state) => state.dismissDataWarning);
+    const pickNotice = useAppStore((state) => state.pickNotice);
+    const showPickNotice = useAppStore((state) => state.showPickNotice);
     const t = useT();
 
     const hasUnsavedChanges = pendingSyncCount > 0 || syncErrors.length > 0;
@@ -31,12 +33,29 @@ export function AppNotices() {
         return () => window.removeEventListener('beforeunload', handleBeforeUnload);
     }, [hasUnsavedChanges]);
 
-    if (!dataWarning && syncErrors.length === 0) return null;
+    if (!dataWarning && !pickNotice && syncErrors.length === 0) return null;
 
     const latestError = syncErrors[syncErrors.length - 1];
 
     return (
         <div className="app-notices">
+            {/* Who of a saved match could not be picked (1/12). */}
+            {pickNotice && (
+                <div className="app-notice app-notice--warning app-notice--pick" role="status">
+                    <p className="app-notice-text">{pickNotice}</p>
+                    <div className="app-notice-actions">
+                        <button
+                            type="button"
+                            className="app-notice-btn app-notice-btn--icon"
+                            onClick={() => showPickNotice(null)}
+                            aria-label={t.notices.dismissWarning}
+                        >
+                            &times;
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {dataWarning && (
                 <div className="app-notice app-notice--warning" role="status">
                     <p className="app-notice-text">{dataWarning}</p>

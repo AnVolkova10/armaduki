@@ -649,6 +649,11 @@ interface AppStore {
   // Actions - Selection
   toggleSelection: (id: string) => void;
   clearSelection: () => void;
+  /** Picks these players at once, instead of the picks there were (1/12): who is in the list and active. */
+  selectPlayers: (ids: string[]) => void;
+  /** Who could not be picked from a match, said until it is dismissed (null takes it away). */
+  pickNotice: string | null;
+  showPickNotice: (text: string | null) => void;
 
   // Actions - Team generation
   setGeneratedTeams: (teams: GeneratedTeams | null) => void;
@@ -716,6 +721,7 @@ const useAppStore = create<AppStore>()((set, get) => {
       peopleStatus: 'idle',
       error: null,
       dataWarning: null,
+      pickNotice: null,
     });
   };
 
@@ -1001,6 +1007,7 @@ const useAppStore = create<AppStore>()((set, get) => {
     isTeamsCatalogLoading: false,
     error: null,
     dataWarning: null,
+    pickNotice: null,
     teamsCatalogError: null,
     teamsCatalogLoaded: hasSavedCopy,
     pendingSyncCount: 0,
@@ -1195,6 +1202,15 @@ const useAppStore = create<AppStore>()((set, get) => {
     }),
 
     clearSelection: () => set({ selectedIds: new Set(), generatedTeams: null }),
+
+    // The players of a saved match, picked at once (1/12): they replace the picks, and a result
+    // made with the old ones goes. Only who is still in the list and active can be picked.
+    selectPlayers: (ids) => set((state) => {
+      const active = new Set(state.people.filter((person) => person.active !== false).map((person) => person.id));
+      return { selectedIds: new Set(ids.filter((id) => active.has(id))), generatedTeams: null };
+    }),
+
+    showPickNotice: (text) => set({ pickNotice: text }),
 
     setGeneratedTeams: (teams) => set({ generatedTeams: teams }),
 
