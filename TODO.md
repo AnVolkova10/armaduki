@@ -515,6 +515,7 @@ Va antes de las estadísticas, porque cambia lo que van a contar. Lo que decidi�
     - los nombres largos a 360 px, también con los ratings a la vista;
     - en la lista, un grupo con nombre largo, como los tuyos (día, hora y lugar), y un torneo del año pasado: el día queda entero y lo que se corta con «…» es el grupo o el torneo. Antes de este arreglo, en el teléfono el día quedaba encima de la etiqueta del tipo.
   - **Las suites de los sprints 3b a 10 siguen pasando.**
+- [x] Backend publicado con `npm run backend:release` (1/12): producción pasó de la versión 26 a la 27, y las pruebas del pase dieron bien antes y después. Una lectura de control, antes y después, dio lo mismo: 2 partidos y 20 filas de jugadorxs, todos leídos como mezcla y nadie en el banco. Ahora avisa que guarda los tipos (`matchKinds`). Los 10 equipos tienen plantel activo, así que «Sumar el plantel» tiene a quién sumar en todos. La versión 26 queda para volver atrás.
 - [ ] **Ángela:** probar (pasos abajo).
 
 Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila):
