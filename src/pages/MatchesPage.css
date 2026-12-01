@@ -51,7 +51,8 @@
   flex: 1 1 auto;
   min-width: 0;
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr) auto;
+  /* The day's column grows only for a day with its year («MON 24/11/2025»), which is wider. */
+  grid-template-columns: minmax(120px, auto) minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
   min-height: 56px;
@@ -267,11 +268,17 @@
   }
 
   /* A friendly or a tournament: the day with its kind and group, and the teams under them, with
-     the whole width for their names. */
+     the whole width for their names. The day keeps its width; a long group or tournament name is
+     what gets cut with «…» (a group's name says the day, the time and where). */
   .match-row-open--teams {
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
       'day where'
       'outcome outcome';
+  }
+
+  .match-row-open--teams .match-row-where {
+    text-align: right;
   }
 
   .match-row-open--teams .match-row-outcome {

@@ -38,7 +38,8 @@ export function sideLooksOf(
 ): Record<MatchSide, SideLook> {
     const look = (side: MatchSide, teamId: string): SideLook => {
         const team = match.kind === 'mix' || !teamId ? undefined : teams.get(teamId);
-        return team ? { name: team.name, style: teamColorStyle(team) } : { name: t.common.team(side === 1 ? 'T1' : 'T2') };
+        // A team with no name in the sheet goes by its id, as in the menus.
+        return team ? { name: team.name || team.teamId, style: teamColorStyle(team) } : { name: t.common.team(side === 1 ? 'T1' : 'T2') };
     };
     return {
         1: look(1, match.team1TeamId),

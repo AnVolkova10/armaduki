@@ -219,11 +219,14 @@
   max-width: 150px;
 }
 
-/* With teams, each side gets half, so a long name never takes the short one's room, and the two
-   boxes stay together in the middle: «CLUB A 3  2 CLUB B». */
-.match-score--teams .match-score-side {
-  flex: 1 1 0;
-  justify-content: flex-end;
+/* With teams on a narrow screen, where the result has the whole width, each side gets half: a long
+   name never takes the short one's room, and the two boxes stay together in the middle:
+   «CLUB A 3  2 CLUB B». On a computer each name keeps its own width, up to its cap. */
+@media (max-width: 860px) {
+  .match-score--teams .match-score-side {
+    flex: 1 1 0;
+    justify-content: flex-end;
+  }
 }
 
 /* NEGRO's box goes first, so the two numbers sit together: ROJO 7  4 NEGRO. */
@@ -740,6 +743,7 @@
 .match-missing {
   margin-right: auto;
   font-size: 0.84rem;
+  line-height: 1.4;
   color: var(--text-3);
 }
 
@@ -814,6 +818,7 @@
   .match-missing {
     flex: 1 1 100%;
     order: -1;
+    min-height: 1.4em;
   }
 
   /* «Pick these players» takes its own row above Cancel and Save (the form's buttons rule is

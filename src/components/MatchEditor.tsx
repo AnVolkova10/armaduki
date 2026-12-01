@@ -930,7 +930,9 @@ function MatchEditor({
             </SideNamesContext.Provider>
 
             <footer className="form-actions match-actions">
-                {missing && <span className="match-missing">{missing}</span>}
+                {/* A new match keeps this line, empty once nothing is missing: on the phone it has a row
+                    of its own, which would go away as the rival's name is typed. */}
+                {(missing || isNew) && <span className="match-missing">{missing}</span>}
                 {!isNew && onPicked && !missing && (
                     <ActionButton type="button" variant="neutral" className="match-pick" onClick={handlePick}>
                         {t.matches.pickThem}
