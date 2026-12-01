@@ -349,7 +349,7 @@ Prueba del ajuste (26/11, en https://armaduki.vercel.app):
 3. En el teléfono, lo mismo: mientras buscás, los resultados tapan los equipos, y al sumar a alguien se cierran.
 4. Si el lugar vacío del partido nuevo te molesta, decime y lo cambio para que arranque a su medida y crezca solo hacia abajo.
 
-## Antes del Sprint 10 - Arreglos (hechos, falta tu prueba)
+## Antes del Sprint 10 - Arreglos (hechos)
 
 Dos los anotó Ángela en Notion el 27/11, después de probar el Sprint 9; los otros dos los pidió el 30/11, mirando el partido. Solo los positivos tocan el backend.
 
@@ -397,7 +397,7 @@ Dos los anotó Ángela en Notion el 27/11, después de probar el Sprint 9; los o
   - cada jugadorx tiene sus positivos, en 0.
 
   Con la versión 24 la app anda igual, sin positivos.
-- [ ] **Ángela:** probar los arreglos (pasos abajo). La instalación solo se puede ver en tu teléfono: desde la compu se probó que Edge la acepta como app y que cada ícono está.
+- [x] **Ángela:** probó los arreglos (1/12): «todo ok».
 
 Prueba (en https://armaduki.vercel.app):
 
@@ -414,6 +414,57 @@ Prueba (en https://armaduki.vercel.app):
    - Como no tiene botón de recargar, después de cada cambio que suba cerrala y abrila de nuevo.
 4. **En un iPhone** (Compartir → «Agregar a inicio»): probablemente te pida la clave otra vez, porque la app instalada guarda sus datos aparte de Safari.
 5. Si algo no te cierra, decime qué.
+
+## Antes del Sprint 10 - Cinco cosas de Notion (hechas, falta tu prueba)
+
+Las anotó Ángela en Notion y las pidió el 1/12, antes de las estadísticas. Lo charlamos ese día: le dio el «dale» a las propuestas y decidió cómo es el orden.
+
+- [x] **Un loader mejor**, como el de la naranja de VolkosFood pero con la pelota de armaduki:
+  - la pelota pica en el piso, se aplasta al caer, se estira al subir y su sombra se achica mientras está arriba;
+  - debajo, una frase corta: «Trayendo el plantel…», «Trayendo los partidos…» o «Abriendo el partido…»;
+  - aparece un instante tarde, así una lectura rápida no lo muestra.
+- [x] **Niveles del score:** cuánto es mucho (¿−10 está bien y −240 no?). Son cinco, con el corte en −100 (Ángela, 1/12):
+  - muy parejo: 70 o más;
+  - parejo: 40 a 69;
+  - jugable: 0 a 39;
+  - desparejo: −1 a −100;
+  - muy desparejo: menos de −100.
+
+  Debajo del nivel, una barrita de cinco pasos, de muy desparejo a muy parejo, con el de ese armado prendido en su color. En la compu, cada paso dice su rango al pasar el mouse. El análisis completo dice dónde empieza y termina cada nivel. Los cortes se ajustan con los resultados (Sprint 10). Como referencia: −10 es lo mismo que 11 puntos de rating de diferencia, y −240, que 34.
+- [x] **El loader al abrir en el celular:** al abrir no se veía que cargaba, y recién se notaba cuando aparecía «Partidos». La app muestra lo que guardó la última vez y decía «Actualizando…» abajo de todo, donde en el teléfono no se ve. Ahora, mientras se actualiza, la pelota del logo pica, en cualquier pantalla y sin correr nada. Cuando termina, aterriza y se queda quieta.
+- [x] **El orden «Más juegan»**, el de entrada. Lo que decidió Ángela (1/12):
+  - **Todos los partidos cuentan:** cada partido pesa la mitad por cada mes que pasa. Así arriba quedan lxs que vienen seguido últimamente; alguien que jugó mucho pero dejó de venir baja de a poco, y si vuelve, sube.
+  - **Con un grupo elegido** en el menú «Grupo» de la lista, cuentan solo los partidos de ese grupo.
+  - **Lxs que nunca jugaron** van al final, en el orden de creación, como estaban.
+  - **Con lxs 10 elegidxs**, suben como siempre, y cada parte sigue este orden.
+  - **De dónde sale:** cada lectura trae quién jugó cada partido, con su día y su grupo (el backend necesita la versión 26). El dispositivo lo guarda con su copia, así la lista abre en este orden antes de que conteste la planilla.
+  - **El orden de antes** se llama ahora «Creación» («Added» en inglés).
+- [x] **Elegir a lxs de un partido guardado:**
+  - abajo del partido, «Elegir a estxs jugadorxs» lxs elige en la lista, en lugar de lo que estaba elegido;
+  - te lleva ahí con ellxs arriba, listo para «Armar equipos»; un resultado armado con lxs de antes se va;
+  - lxs borradxs o inactivxs no se pueden elegir, ni más de 10: un aviso dice quiénes quedaron afuera, hasta que lo cerrás;
+  - en el teléfono, el botón va en su propia fila, arriba de «Cancelar» y «Guardar partido».
+- [x] Verificado: lint, tipos, 215 tests, build y pruebas en Edge contra una API local que corre `Code.gs` sobre planillas en memoria, con partidos inventados de distintas fechas y grupos (nada tocó la planilla real), en compu y teléfono, también a 360 px, en los dos idiomas:
+  - **Una prueba nueva de las cinco cosas:** 29 chequeos en la compu y 30 en el teléfono. Cubren esto:
+    - el loader con su frase;
+    - el logo que pica mientras se actualiza y aterriza al terminar;
+    - la lista guardada, que ya abre en orden y no se mueve cuando contesta la planilla;
+    - el orden por partidos y por grupo, y lxs que nunca jugaron al final;
+    - los cinco niveles con su barra, y un partido muy desparejo;
+    - elegir desde la lista de partidos y desde «Ver partido», con el aviso de quiénes quedaron afuera;
+    - el pie del partido, que entra a 360 px.
+  - **Las suites de los sprints 3b a 9 siguen pasando,** con los nombres nuevos del menú «Orden».
+- [ ] Publicar el backend (versión 26) con `npm run backend:release`.
+- [ ] **Ángela:** probar las cinco (pasos abajo).
+
+Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila):
+
+1. **El logo:** al abrir, la pelota del logo pica hasta que termina de actualizar; ahí aterriza y aparece «Partidos».
+2. **El orden:** la lista abre en «Orden: Más juegan», con lxs del partido del martes arriba. Probá «Grupo»: con un grupo, el orden mira solo sus partidos. «Creación» es el orden de antes.
+3. **Los niveles:** armá equipos. Debajo de «Parejo» (o el nivel que salga) está la barrita; en «Análisis completo», al final de la cuenta, dice dónde empieza y termina cada nivel.
+4. **Elegir:** abrí «Partidos», tocá el partido del martes y «Elegir a estxs jugadorxs». Te lleva a la lista con lxs 10 arriba, listo para armar. Si alguien está inactivx, un aviso lo dice.
+5. **El loader nuevo** aparece cuando algo tarda: por ejemplo, al abrir «Partidos». Es la pelota picando con su frase.
+6. Si algo no te cierra, decime qué.
 
 ## Sprint 10 - Estadísticas
 

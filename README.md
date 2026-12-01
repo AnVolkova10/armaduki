@@ -7,10 +7,11 @@ Team generator for 5v5 matches with social constraints, role balancing, and Goog
 - One screen for everything: manage players (name, nickname, role, rating, attributes, wants, avoids, avatar) with the edit and delete icons on each card, and tap cards to pick exactly 10 for a match.
 - Generate 2 balanced teams using tactical + social rules.
 - Access key: when the backend has one, a device without it sees a penalty instead of the app. Typing the key takes the shot: the right key scores and the app opens, a wrong key is saved by the keeper, and no answer hits the post.
-- Show analysis with balance metrics and social satisfaction.
+- Show analysis with balance metrics and social satisfaction. The balance has five levels (very even 70 or more, even 40 to 69, playable 0 to 39, uneven down to -100, very uneven below), with a short bar of five steps.
+- The list opens with whoever plays most (all matches count, each one weighing half for every month gone; with a group chosen, only its matches; whoever never played last, in the order they were added).
 - Copy team output in one click.
 - Installable as an app (`public/manifest.webmanifest`, icons in `public/icons/`): on a phone it opens full screen, with the ball as its icon. No service worker: it always loads the latest version.
-- Matches as they were played (Sprint 9): a second screen, «Matches», lists them with the day, the group and the result. A match is logged from the generated teams («Log Match») or built by hand (someone else made the teams, or they changed): the day, the group, the result, who kept goal and, per player, goals and positive and negative points at Ángela's judgement (both hidden with privacy mode). A fixed keeper is saved with the other side's goals, for the keepers' statistics. There is no place: the group's name says the day, the time and where. Any two teams of 5 get the same analysis as a generated result, with the rules they break.
+- Matches as they were played (Sprint 9): a second screen, «Matches», lists them with the day, the group and the result. A match is logged from the generated teams («Log Match») or built by hand (someone else made the teams, or they changed): the day, the group, the result, who kept goal and, per player, goals and positive and negative points at Ángela's judgement (both hidden with privacy mode). A fixed keeper is saved with the other side's goals, for the keepers' statistics. There is no place: the group's name says the day, the time and where. Any two teams of 5 get the same analysis as a generated result, with the rules they break. A saved match can pick its players in the list («Pick these players»), to build teams with them again.
 
 ## Core generation rules
 
