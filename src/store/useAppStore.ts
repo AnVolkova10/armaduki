@@ -22,7 +22,7 @@ import { normalizeBirthDate } from '../utils/birthDate';
 import { uniqueCatalogId } from '../utils/catalogIds';
 import { parseLinkHistory, recordNewLinks } from '../utils/linkHistory';
 import { formatDay, parseMatches, serializeMatch, sortMatches } from '../utils/matches';
-import { parseMatchLog } from '../utils/playedOrder';
+import { logWithMatch, logWithoutMatch, parseMatchLog } from '../utils/playedOrder';
 import {
   parseAttributes,
   validateGKWillingness,
@@ -605,7 +605,7 @@ interface AppStore {
   loggedMatch: { result: GeneratedTeams; matchId: string } | null;
   /** The highest player id ever used, as far as the backend and this visit know (-1: none). */
   highestPlayerId: number;
-  /** Who played each match (1/12), for the order «Plays most». Null with a backend that does not send it. */
+  /** Who played each match (1/12), for the order «Matches». Null with a backend that does not send it. */
   matchLog: MatchLogEntry[] | null;
 
   // Access (see Access) and whether the sheet answered in this visit. While isFresh is false
@@ -962,6 +962,16 @@ const useAppStore = create<AppStore>()((set, get) => {
     return inflightLoad;
   };
 
+  // A match saved or deleted here also goes into the log kept with the device's copy (1/12): so
+  // the next time the app opens, the list is already in its order «Matches», and the sheet's
+  // answer moves nothing. The list on screen keeps its order meanwhile. A copy without a log (a
+  // backend from before) has nothing to keep in step.
+  const keepSavedLog = (change: (log: unknown[]) => unknown[]) => {
+    const saved = readSavedRead();
+    if (!saved || !Array.isArray(saved.matchLog)) return;
+    saveRead({ ...saved, matchLog: change(saved.matchLog) });
+  };
+
   // A copy of the last read, if this device has one: the app opens with it and refreshes behind.
   const savedRead = readSavedRead();
   const savedPeople = savedRead ? parsePeopleRows(savedRead.players).people : [];
@@ -997,7 +1007,7 @@ const useAppStore = create<AppStore>()((set, get) => {
     matchesError: null,
     loggedMatch: null,
     highestPlayerId: -1,
-    // The order «Plays most» works from the saved copy, so the list opens in it.
+    // The order «Matches» works from the saved copy, so the list opens in it.
     matchLog: savedRead ? parseMatchLog(savedRead.matchLog) : null,
     // A device with no key and nothing saved waits at the gate for the first answer.
     access: hasSavedCopy || accessKey ? 'open' : 'asking',
@@ -1255,6 +1265,7 @@ const useAppStore = create<AppStore>()((set, get) => {
     saveMatch: async (match, options = {}) => {
       matchesVersion++;
       latestMatch.set(match.matchId, match);
+      keepSavedLog((log) => logWithMatch(log, match));
       set((state) => ({
         matches: state.matches
           ? sortMatches([...state.matches.filter((existing) => existing.matchId !== match.matchId), match])
@@ -1281,6 +1292,7 @@ const useAppStore = create<AppStore>()((set, get) => {
       const existing = latestMatch.get(matchId) ?? get().matches?.find((match) => match.matchId === matchId);
       matchesVersion++;
       latestMatch.set(matchId, null);
+      keepSavedLog((log) => logWithoutMatch(log, matchId));
       set((state) => ({
         matches: state.matches ? state.matches.filter((match) => match.matchId !== matchId) : state.matches,
         loggedMatch: state.loggedMatch?.matchId === matchId ? null : state.loggedMatch,

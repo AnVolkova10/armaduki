@@ -143,8 +143,8 @@ export const en = {
         group: 'Group',
         sort: 'Sort',
         all: 'All',
-        // «Plays most» (1/12) is the order on opening; «Added», the order they were added in.
-        sortPlayed: 'Plays most',
+        // «Matches» (1/12) is the order on opening, by the matches each one plays; «Added», the order they were added in. Short, so it fits a third of a 360 px phone.
+        sortPlayed: 'Matches',
         sortDefault: 'Added',
         sortSelected: 'Selected',
         sortScore: 'Score',
@@ -265,7 +265,8 @@ export const en = {
         balanceLabel: balance,
         balanceRange,
         balanceLevels:
-            'The levels: very even, 70 or more; even, 40 to 69; playable, 0 to 39; uneven, −1 to −100; very uneven, below −100.',
+            'The level looks only at how even the teams are: it leaves out one-way wants and who covers DEF and ATT. The levels: very even, 70 or more; even, 40 to 69; playable, 0 to 39; uneven, −1 to −100; very uneven, below −100.',
+        balanceWithout: (score: number, label: BalanceLabel): string => `Without them, this split has ${signed(score)}: ${balance[label].toLowerCase()}.`,
         score: (score: number) => `Score ${signed(score)}`,
         ratingDiff: (diff: number, favors: TeamLabel) => `rating +${diff} for ${tok(favors)}`,
         ratingEven: 'rating even',

@@ -874,7 +874,7 @@ test('no unexpected console errors', () => {
   assert.deepEqual(unexpected, []);
 });
 
-// 1/12: readAll brings who played each match, for the order «Plays most», and the device keeps it
+// 1/12: readAll brings who played each match, for the order «Matches», and the device keeps it
 // with its copy, so the list opens in that order before the sheet answers.
 test('the log of who played each match comes with readAll and stays in the saved copy', async () => {
   resetStore();
@@ -912,4 +912,25 @@ test('picking a match\'s players replaces the picks, keeps only who is in the li
   S().showPickNotice(null);
   assert.equal(S().pickNotice, null);
   S().clearSelection();
+});
+
+// 1/12: a match saved or deleted here goes into the log of the device's copy, so the next opening
+// is already in the order «Matches» and the sheet's answer moves nothing.
+test('saving and deleting a match keep the log of the saved copy in step', async () => {
+  resetStore();
+  await S().fetchPeople();
+  const savedLog = () => (JSON.parse(storage.get(COPY_STORAGE) ?? 'null') as { matchLog?: { matchId?: string; playerIds: string[] }[] } | null)?.matchLog ?? [];
+  const before = savedLog().length;
+  const onScreen = S().matchLog;
+  const [first, second] = S().people.filter((person) => person.active !== false);
+  const match = buildMatch(addPlayer(addPlayer(newDraft({ matchId: 'm-log-step', createdAt: '2026-12-01T21:00:00.000Z', date: '2026-12-01' }), first, 1), second, 2));
+
+  await S().saveMatch(match);
+  assert.equal(savedLog().length, before + 1);
+  assert.deepEqual(savedLog().at(-1), { matchId: 'm-log-step', date: '2026-12-01', groupId: '', playerIds: [first.id, second.id] });
+  assert.equal(S().matchLog, onScreen, 'the list on screen keeps its order meanwhile');
+
+  await S().deleteMatch('m-log-step');
+  assert.equal(savedLog().length, before);
+  assert.ok(savedLog().every((entry) => entry.matchId !== 'm-log-step'));
 });

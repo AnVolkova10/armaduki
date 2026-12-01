@@ -309,6 +309,8 @@ export interface MatchPlayer {
  * matches, so the list can open with whoever plays most first.
  */
 export interface MatchLogEntry {
+  /** So the saved copy follows a match saved or deleted here; missing from a log of another time. */
+  matchId?: string;
   /** yyyy-MM-dd. */
   date: string;
   groupId: string;

@@ -1,7 +1,7 @@
 import type { MatchLogEntry } from '../types';
 
 /**
- * The order «Plays most» (Ángela, 1/12): every match counts, and a match weighs half for each
+ * The order «Matches» (Ángela, 1/12): every match counts, and a match weighs half for each
  * month that passes. So whoever comes often lately goes first; whoever played a lot but stopped
  * coming goes down little by little, and comes back up when they play again. Whoever never played
  * weighs 0 and keeps the order they were added in.
@@ -25,11 +25,32 @@ export function parseMatchLog(raw: unknown): MatchLogEntry[] | null {
     if (!Array.isArray(raw)) return null;
     return raw.flatMap((entry): MatchLogEntry[] => {
         if (!entry || typeof entry !== 'object') return [];
-        const { date, groupId, playerIds } = entry as Record<string, unknown>;
+        const { matchId, date, groupId, playerIds } = entry as Record<string, unknown>;
         const ids = Array.isArray(playerIds) ? playerIds.map((id) => String(id ?? '').trim()).filter(Boolean) : [];
         if (typeof date !== 'string' || ids.length === 0) return [];
-        return [{ date: date.trim(), groupId: typeof groupId === 'string' ? groupId.trim() : '', playerIds: [...new Set(ids)] }];
+        return [{
+            ...(typeof matchId === 'string' && matchId.trim() ? { matchId: matchId.trim() } : {}),
+            date: date.trim(),
+            groupId: typeof groupId === 'string' ? groupId.trim() : '',
+            playerIds: [...new Set(ids)],
+        }];
     });
+}
+
+/**
+ * The log after a match is saved here: its entry replaced where it was, or added at the end, as
+ * the sheet keeps its rows. So the copy on the device already has it the next time the app opens.
+ */
+export function logWithMatch(log: readonly unknown[], match: { matchId: string; date: string; groupId: string; players: { playerId: string }[] }): unknown[] {
+    const entry = { matchId: match.matchId, date: match.date, groupId: match.groupId, playerIds: [...new Set(match.players.map((player) => player.playerId))] };
+    const at = log.findIndex((item) => Boolean(item) && typeof item === 'object' && (item as { matchId?: unknown }).matchId === match.matchId);
+    if (entry.playerIds.length === 0) return at === -1 ? [...log] : log.filter((_, index) => index !== at);
+    return at === -1 ? [...log, entry] : log.map((item, index) => (index === at ? entry : item));
+}
+
+/** The log after a match is deleted here. */
+export function logWithoutMatch(log: readonly unknown[], matchId: string): unknown[] {
+    return log.filter((item) => !(Boolean(item) && typeof item === 'object' && (item as { matchId?: unknown }).matchId === matchId));
 }
 
 /**

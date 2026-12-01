@@ -30,7 +30,7 @@ interface ListingState {
  * Search, filters and sort for the player list. `controls` already has privacy mode and the
  * catalogs applied (see applyCatalogs). With `matchSize` picks the list sorts itself to
  * "selected" (see sortAfterSelectionChange). `catalogs` should keep its identity between renders.
- * `matchLog` gives the order «Plays most» (1/12); with a group filter, only that group's matches
+ * `matchLog` gives the order «Matches» (1/12); with a group filter, only that group's matches
  * count. `picksFirst` opens the list with the picks on top, as after the tenth pick: the players of
  * a saved match were just picked (1/12).
  */

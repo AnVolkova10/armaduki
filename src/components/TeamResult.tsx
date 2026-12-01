@@ -280,7 +280,8 @@ const BALANCE_LEVELS: readonly BalanceLabel[] = ['veryImbalanced', 'imbalanced',
 
 /**
  * How even, among the five levels: a short bar with the level of this split lit, so «Uneven» reads
- * as one step from the bottom and not as the bottom. On a computer each step names its range.
+ * as one step from the bottom and not as the bottom. On a computer each step says its name. Its
+ * range is in the analysis, with what the level measures: the score next to it can differ.
  */
 function BalanceScale({ level, t }: { level: BalanceLabel; t: Dict }) {
     return (
@@ -289,7 +290,7 @@ function BalanceScale({ level, t }: { level: BalanceLabel; t: Dict }) {
                 <span
                     key={step}
                     className={`balance-step balance-step--${step}${step === level ? ' is-on' : ''}`}
-                    title={`${t.result.balanceLabel[step]}: ${t.result.balanceRange[step]}`}
+                    title={t.result.balanceLabel[step]}
                 />
             ))}
         </dd>
@@ -483,6 +484,8 @@ export function Analysis({
     ];
     // Only what moved the score gets a line; the rest is named in one sentence.
     const counted = terms.filter((term) => term.value !== 0);
+    // What the level is read from: the score without the one-way wants and the cover (1/12).
+    const balanceOnly = Math.round(report.score - (report.formula.wantsPref ?? 0) - (report.formula.coverPref ?? 0));
     const noEffect = terms.filter((term) => term.value === 0).map((term) => t.result.scoreShort[term.short]);
     const brokenOneWay = social.oneWay?.brokenLinks ?? [];
 
@@ -606,7 +609,12 @@ export function Analysis({
                     </li>
                 </ul>
                 {noEffect.length > 0 && <p className="score-none">{t.result.scoreNoEffect(noEffect)}</p>}
-                <p className="score-levels">{t.result.balanceLevels}</p>
+                {/* The level leaves out the one-way wants and the cover, which the score takes off: when
+                    they took something off, it says the number the level was read from. */}
+                <p className="score-levels">
+                    {t.result.balanceLevels}
+                    {balanceOnly !== Math.round(report.score) && <> {t.result.balanceWithout(balanceOnly, report.balanceLabel)}</>}
+                </p>
             </section>
         </div>
     );

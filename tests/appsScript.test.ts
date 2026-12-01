@@ -811,7 +811,7 @@ test('a player who played a match keeps their id taken, even if their row is del
 
 // 1/12: readAll says who played each match, on which day and with which group, so the list can
 // open with whoever plays most first. Only that: the whole matches wait for «Matches».
-type MatchLogEntry = { date: string; groupId: string; playerIds: string[] };
+type MatchLogEntry = { matchId: string; date: string; groupId: string; playerIds: string[] };
 
 test('readAll brings the log of who played each match, and nothing else of them', () => {
   const env = loadAppsScript([createSheet('Players', [HEADERS, ana, bea])]);
@@ -822,8 +822,8 @@ test('readAll brings the log of who played each match, and nothing else of them'
   const all = get(env, 'readAll') as ReadAll & { matchLog?: MatchLogEntry[]; matches?: unknown };
 
   assert.deepEqual(all.matchLog, [
-    { date: '2026-10-13', groupId: '2026-11', playerIds: ['1', '2', '3', '4'] },
-    { date: '2026-10-20', groupId: '', playerIds: ['2', '7'] },
+    { matchId: 'm20261013-ab12', date: '2026-10-13', groupId: '2026-11', playerIds: ['1', '2', '3', '4'] },
+    { matchId: 'later', date: '2026-10-20', groupId: '', playerIds: ['2', '7'] },
   ]);
   assert.equal(all.matches, undefined, 'the matches themselves are still read on their own');
 });
@@ -841,7 +841,7 @@ test('the log reads a day typed by hand as that day, gives an older match its sa
   const { matchLog } = get(env, 'readAll') as ReadAll & { matchLog?: MatchLogEntry[] };
 
   assert.deepEqual(matchLog, [
-    { date: '2026-10-13', groupId: 'martes', playerIds: ['1', '2'] },
-    { date: '2026-09-01', groupId: '', playerIds: ['3', '4'] },
+    { matchId: 'typed', date: '2026-10-13', groupId: 'martes', playerIds: ['1', '2'] },
+    { matchId: 'v1', date: '2026-09-01', groupId: '', playerIds: ['3', '4'] },
   ]);
 });

@@ -135,8 +135,8 @@ export const es: Dict = {
         group: 'Grupo',
         sort: 'Orden',
         all: 'Todos',
-        // «Más juegan» (1/12) is the order on opening; «Creación», the order they were added in.
-        sortPlayed: 'Más juegan',
+        // «Partidos» (1/12) is the order on opening, by the matches each one plays; «Creación», the order they were added in. Short, so it fits a third of a 360 px phone.
+        sortPlayed: 'Partidos',
         sortDefault: 'Creación',
         sortSelected: 'Elegidxs',
         sortScore: 'Score',
@@ -257,7 +257,8 @@ export const es: Dict = {
         balanceLabel: balance,
         balanceRange,
         balanceLevels:
-            'Los niveles: muy parejo, 70 o más; parejo, 40 a 69; jugable, 0 a 39; desparejo, −1 a −100; muy desparejo, menos de −100.',
+            'El nivel mira solo qué tan parejos son los equipos: no cuenta los wants de un solo lado ni quién cubre DEF y ATT. Los niveles: muy parejo, 70 o más; parejo, 40 a 69; jugable, 0 a 39; desparejo, −1 a −100; muy desparejo, menos de −100.',
+        balanceWithout: (score: number, label: BalanceLabel) => `Sin eso, este armado tiene ${signed(score)}: ${balance[label].toLowerCase()}.`,
         score: (score) => `Score ${signed(score)}`,
         ratingDiff: (diff, favors) => `rating +${diff} para ${tok(favors)}`,
         ratingEven: 'rating igual',

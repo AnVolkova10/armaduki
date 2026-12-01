@@ -486,6 +486,8 @@ function readMatchLog() {
     const playerIds = parseIdList(getRowString(row, 'selectedIds'));
     if (playerIds.length === 0) return;
     log.push({
+      // So the app can keep its saved copy in step when it saves or deletes that match.
+      matchId: getRowString(row, 'matchId'),
       date: getRowString(row, 'date') || getRowString(row, 'createdAt').slice(0, 10),
       groupId: getRowString(row, 'groupId'),
       playerIds: playerIds,

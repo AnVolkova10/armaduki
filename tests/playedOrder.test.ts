@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseMatchLog, playedWeights } from '../src/utils/playedOrder.ts';
+import { logWithMatch, logWithoutMatch, parseMatchLog, playedWeights } from '../src/utils/playedOrder.ts';
 
-// The order «Plays most» (Ángela, 1/12): every match counts, and a match weighs half for each month
+// The order «Matches» (Ángela, 1/12): every match counts, and a match weighs half for each month
 // that passes. With a group, only that group's matches.
 
 const near = (actual: number | undefined, expected: number) => assert.ok(Math.abs((actual ?? 0) - expected) < 0.01, `${actual} ≈ ${expected}`);
@@ -68,4 +68,21 @@ test('the log as readAll sends it: entries without a day or players are left out
       { date: '2026-11-24', groupId: '', playerIds: ['5'] },
     ],
   );
+});
+
+// The copy on the device follows a match saved or deleted here, so the next opening is already in order.
+test('the saved log follows a match saved or deleted here: replaced where it was, added at the end, or taken out', () => {
+  const log = [
+    { matchId: 'a', date: '2026-11-10', groupId: 'martes', playerIds: ['1', '2'] },
+    { matchId: 'b', date: '2026-11-17', groupId: 'martes', playerIds: ['3'] },
+  ];
+  const edited = logWithMatch(log, { matchId: 'a', date: '2026-11-10', groupId: 'jueves', players: [{ playerId: '1' }, { playerId: '4' }] });
+  assert.deepEqual(edited, [
+    { matchId: 'a', date: '2026-11-10', groupId: 'jueves', playerIds: ['1', '4'] },
+    { matchId: 'b', date: '2026-11-17', groupId: 'martes', playerIds: ['3'] },
+  ]);
+  const added = logWithMatch(log, { matchId: 'c', date: '2026-11-24', groupId: '', players: [{ playerId: '5' }] });
+  assert.deepEqual(added.map((entry) => (entry as { matchId: string }).matchId), ['a', 'b', 'c']);
+  assert.deepEqual(logWithoutMatch(log, 'a'), [log[1]]);
+  assert.deepEqual(parseMatchLog(added)?.[2], { matchId: 'c', date: '2026-11-24', groupId: '', playerIds: ['5'] }, 'the id goes through the parse');
 });
