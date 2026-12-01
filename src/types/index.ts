@@ -267,6 +267,13 @@ export type MatchSide = 1 | 2;
 /** app: the teams the app made, unchanged; edited: made by the app and changed; manual: by hand. */
 export type MatchOrigin = 'app' | 'edited' | 'manual';
 
+/**
+ * What kind of match it was (1/12). mix: the usual 5 against 5, mixed by the app or by hand;
+ * friendly: a team against another, both from the Teams tab; tournament: our team against a rival
+ * that is only a name, and only our side is noted.
+ */
+export type MatchKind = 'mix' | 'friendly' | 'tournament';
+
 /** How a player was when the match was saved. An old match is measured with this. */
 export interface MatchSnapshot {
   role: Role;
@@ -301,6 +308,11 @@ export interface MatchPlayer {
    * Private like the negative ones.
    */
   positives: number;
+  /**
+   * On the bench when the match was saved (1/12). Only the starters are measured, so moving
+   * players up and down shows how even each line-up was; no history of the changes is kept.
+   */
+  bench: boolean;
   snapshot: MatchSnapshot;
 }
 
@@ -326,6 +338,17 @@ export interface Match {
   date: string;
   groupId: string;
   place: string;
+  /** A match from before the kinds (1/12) is a mix. */
+  kind: MatchKind;
+  /**
+   * The teams of the Teams tab on each side: both in a friendly, only ours (side 1) in a
+   * tournament, none in a mix.
+   */
+  team1TeamId: string;
+  team2TeamId: string;
+  /** A tournament's rival and the tournament's name, as written. Empty otherwise. */
+  rival: string;
+  tournament: string;
   /** Both null while the match has no result yet. */
   team1Goals: number | null;
   team2Goals: number | null;

@@ -484,6 +484,11 @@ function readPositivesSupport(payload: ReadAllPayload): boolean {
   return Array.isArray(payload.capabilities) && payload.capabilities.includes('positives');
 }
 
+/** Whether this backend keeps the kind of a match and the bench (1/12): with an older one, every match is a mix. */
+function readKindsSupport(payload: ReadAllPayload): boolean {
+  return Array.isArray(payload.capabilities) && payload.capabilities.includes('matchKinds');
+}
+
 function readHighestPlayerId(payload: ReadAllPayload): number {
   const value = payload.highestPlayerId;
   return typeof value === 'number' && Number.isInteger(value) ? value : -1;
@@ -597,6 +602,11 @@ interface AppStore {
   matchesSupported: boolean;
   /** The backend keeps positive points too (30/11). False with an older one: no «Positives» column. */
   matchPositives: boolean;
+  /**
+   * The backend keeps a match's kind (mix, friendly, tournament) and who was on the bench (1/12).
+   * False with an older one: no kinds and no bench, every match is a mix.
+   */
+  matchKinds: boolean;
   /** Null until the first read of this visit. Newest first. */
   matches: Match[] | null;
   matchesStatus: LoadStatus;
@@ -700,6 +710,7 @@ const useAppStore = create<AppStore>()((set, get) => {
     set({
       matchesSupported: false,
       matchPositives: false,
+      matchKinds: false,
       matches: null,
       matchesStatus: 'idle',
       matchesError: null,
@@ -895,6 +906,7 @@ const useAppStore = create<AppStore>()((set, get) => {
             linkHistory: readLinkHistoryAnswer(rawData),
             matchesSupported: readMatchesSupport(rawData),
             matchPositives: readPositivesSupport(rawData),
+            matchKinds: readKindsSupport(rawData),
             matchLog: parseMatchLog(rawData.matchLog),
             // Never lower than what this visit already used (a delete made before this read).
             highestPlayerId: Math.max(state.highestPlayerId, readHighestPlayerId(rawData)),
@@ -935,6 +947,7 @@ const useAppStore = create<AppStore>()((set, get) => {
           linkHistory: null,
           matchesSupported: false,
           matchPositives: false,
+          matchKinds: false,
           matchLog: null,
         });
         return 'ok';
@@ -1002,6 +1015,7 @@ const useAppStore = create<AppStore>()((set, get) => {
     // Matches wait for a fresh read to say the backend saves them.
     matchesSupported: false,
     matchPositives: false,
+    matchKinds: false,
     matches: null,
     matchesStatus: 'idle',
     matchesError: null,

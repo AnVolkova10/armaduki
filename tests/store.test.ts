@@ -65,6 +65,8 @@ let answerReadAllWithoutHistory = false;
 let answerReadAllWithoutMatches = false;
 /** Answers readAll with matches but no positives, like the backend of Sprint 9 (version 24). */
 let answerReadAllWithoutPositives = false;
+/** Answers readAll with matches and positives but no kinds of match, like the backend of 1/12 (version 26). */
+let answerReadAllWithoutKinds = false;
 
 globalThis.fetch = (async (input: string | URL | Request, init: RequestInit = {}) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
@@ -96,7 +98,12 @@ globalThis.fetch = (async (input: string | URL | Request, init: RequestInit = {}
     }
     if (answerReadAllWithoutPositives && action === 'readAll') {
       const all = JSON.parse(backend.doGet({ parameter: Object.fromEntries(url.searchParams) }).content);
-      all.capabilities = (all.capabilities as string[]).filter((name) => name !== 'positives');
+      all.capabilities = (all.capabilities as string[]).filter((name) => name !== 'positives' && name !== 'matchKinds');
+      return new Response(JSON.stringify(all));
+    }
+    if (answerReadAllWithoutKinds && action === 'readAll') {
+      const all = JSON.parse(backend.doGet({ parameter: Object.fromEntries(url.searchParams) }).content);
+      all.capabilities = (all.capabilities as string[]).filter((name) => name !== 'matchKinds');
       return new Response(JSON.stringify(all));
     }
     if (answerReadAllWithoutHistory && action === 'readAll') {
@@ -539,6 +546,7 @@ test('readAll says the backend saves matches, but does not read them; an older b
 
   assert.equal(S().matchesSupported, true);
   assert.equal(S().matchPositives, true, 'and keeps positive points (30/11)');
+  assert.equal(S().matchKinds, true, 'and kinds of match, with the bench (1/12)');
   assert.deepEqual(gets, ['readAll'], 'matches wait until «Matches» opens');
   assert.equal(S().matches, null);
   assert.ok(S().highestPlayerId >= 8, 'the highest id, Eli (8), or above');
@@ -550,7 +558,24 @@ test('readAll says the backend saves matches, but does not read them; an older b
   } finally {
     answerReadAllWithoutPositives = false;
   }
-  assert.deepEqual([S().matchesSupported, S().matchPositives], [true, false], 'the backend of Sprint 9: matches, no positives');
+  assert.deepEqual(
+    [S().matchesSupported, S().matchPositives, S().matchKinds],
+    [true, false, false],
+    'the backend of Sprint 9: matches, no positives, no kinds',
+  );
+
+  resetStore();
+  answerReadAllWithoutKinds = true;
+  try {
+    await S().fetchPeople();
+  } finally {
+    answerReadAllWithoutKinds = false;
+  }
+  assert.deepEqual(
+    [S().matchesSupported, S().matchPositives, S().matchKinds],
+    [true, true, false],
+    'the backend of 1/12 (version 26): every match is a mix',
+  );
 
   resetStore();
   answerReadAllWithoutMatches = true;
@@ -561,6 +586,7 @@ test('readAll says the backend saves matches, but does not read them; an older b
   }
   assert.equal(S().matchesSupported, false);
   assert.equal(S().matchPositives, false);
+  assert.equal(S().matchKinds, false);
   assert.equal(S().highestPlayerId, -1);
 
   resetStore();

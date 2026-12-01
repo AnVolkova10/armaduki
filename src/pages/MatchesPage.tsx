@@ -5,10 +5,12 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Icon } from '../components/Icon';
 import type { MatchRouteState } from '../components/MatchEditor';
 import { SheetLoader } from '../components/SheetLoader';
+import { SideTag } from '../components/SideNames';
+import { sideLooksOf, type SideLook } from '../components/sideNamesContext';
 import { useRosterLoad } from '../hooks/useRosterLoad';
 import { useT, type Dict } from '../i18n';
 import useAppStore from '../store/useAppStore';
-import type { Match, TeamLabel } from '../types';
+import type { Match, MatchSide, TeamLabel } from '../types';
 import { formatDay, outcomeOf } from '../utils/matches';
 import './MatchesPage.css';
 
@@ -42,8 +44,26 @@ function Outcome({ match, t }: { match: Match; t: Dict }) {
 }
 
 /**
+ * The result of a friendly or a tournament (1/12): each side by its name, the goals between them.
+ * Without a result yet, «vs».
+ */
+function TeamsOutcome({ match, looks, t }: { match: Match; looks: Record<MatchSide, SideLook>; t: Dict }) {
+    const { team1Goals, team2Goals } = match;
+    return (
+        <span className="match-outcome match-outcome--teams">
+            <SideTag look={looks[1]} color="red" className="team-tag--small" />{' '}
+            <span className="match-outcome-score">
+                {team1Goals === null || team2Goals === null ? t.matches.versus : t.matches.score(team1Goals, team2Goals)}
+            </span>{' '}
+            <SideTag look={looks[2]} color="black" className="team-tag--small" />
+        </span>
+    );
+}
+
+/**
  * The matches as they were played (Sprint 9), newest first: the day, the group and the result.
- * Tapping one opens it over the list; «+ New Match» starts one by hand.
+ * Tapping one opens it over the list; «+ New Match» starts one by hand. A friendly or a tournament
+ * (1/12) says so by its group, and its result names the teams.
  */
 export function MatchesPage() {
     useRosterLoad();
@@ -61,6 +81,7 @@ export function MatchesPage() {
     const fetchMatches = useAppStore((state) => state.fetchMatches);
     const deleteMatch = useAppStore((state) => state.deleteMatch);
     const groupsCatalog = useAppStore((state) => state.groupsCatalog);
+    const teamsCatalog = useAppStore((state) => state.teamsCatalog);
     const [toDelete, setToDelete] = useState<Match | null>(null);
 
     const ready = isFresh && matchesSupported;
@@ -69,6 +90,7 @@ export function MatchesPage() {
     }, [ready, matchesStatus, fetchMatches]);
 
     const groupNames = useMemo(() => new Map((groupsCatalog ?? []).map((group) => [group.groupId, group.name])), [groupsCatalog]);
+    const teamsById = useMemo(() => new Map(teamsCatalog.map((team) => [team.teamId, team])), [teamsCatalog]);
     const open = (path: string) => navigate(path, { state: { background: location } satisfies MatchRouteState });
     const dayOf = (match: Match) => formatDay(match.date, t.matches.weekdays);
 
@@ -121,14 +143,26 @@ export function MatchesPage() {
                 <ul className="match-list">
                     {matches.map((match) => {
                         // The group says where. An old match with no group shows the place it was saved with.
-                        const where = groupNames.get(match.groupId) || match.place;
+                        // A tournament's name goes first.
+                        const where = [match.kind === 'tournament' ? match.tournament : '', groupNames.get(match.groupId) || match.place]
+                            .filter(Boolean)
+                            .join(' · ');
+                        const looks = match.kind === 'mix' ? null : sideLooksOf(match, teamsById, t);
                         return (
-                            <li key={match.matchId} className="match-row" data-match={match.matchId}>
-                                <button type="button" className="match-row-open" onClick={() => open(`/matches/${match.matchId}`)}>
+                            <li key={match.matchId} className="match-row" data-match={match.matchId} data-kind={match.kind}>
+                                <button
+                                    type="button"
+                                    className={`match-row-open${looks ? ' match-row-open--teams' : ''}`}
+                                    onClick={() => open(`/matches/${match.matchId}`)}
+                                >
                                     <span className="match-row-day">{dayOf(match)}</span>
-                                    <span className="match-row-where">{where}</span>
+                                    <span className="match-row-where">
+                                        {looks && <span className="match-kind-tag">{t.matches.kinds[match.kind]}</span>}
+                                        {looks && where ? ' ' : ''}
+                                        {where}
+                                    </span>
                                     <span className="match-row-outcome">
-                                        <Outcome match={match} t={t} />
+                                        {looks ? <TeamsOutcome match={match} looks={looks} t={t} /> : <Outcome match={match} t={t} />}
                                     </span>
                                 </button>
                                 <button

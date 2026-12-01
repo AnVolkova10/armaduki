@@ -6,6 +6,7 @@ import { ageOn, birthDateParts, readBirthDateInput, type BirthDateParts } from '
 import { sameCatalogName } from '../utils/catalogIds';
 import { linkScores, matchesLinkSearch, orderLinkCandidates, type LinkKind } from '../utils/linkHistory';
 import { getSuggestedRating } from '../utils/ratingSuggestion';
+import { teamColorStyle } from '../utils/teamColors';
 import { ActionButton } from './ActionButton';
 import { Icon } from './Icon';
 import './PersonForm.css';
@@ -45,8 +46,6 @@ const DEFAULT_ATTRIBUTES: Attributes = {
     stamina: 'mid',
 };
 
-const DEFAULT_TEAM_COLOR_1 = '#3a3a3a';
-const DEFAULT_TEAM_COLOR_2 = '#111111';
 // A new team starts with the ball's red and black, until its own colours are picked.
 const NEW_TEAM_COLOR_1 = '#dc2626';
 const NEW_TEAM_COLOR_2 = '#000000';
@@ -75,20 +74,6 @@ function compressAvatar(img: HTMLImageElement): string | null {
     }
 
     return null;
-}
-
-function getHexLuminance(hex: string): number | null {
-    const value = hex.trim().replace(/^#/, '');
-    if (!/^[a-f\d]{3}$|^[a-f\d]{6}$/i.test(value)) return null;
-
-    const expanded = value.length === 3
-        ? value.split('').map((char) => char + char).join('')
-        : value;
-    const red = parseInt(expanded.slice(0, 2), 16);
-    const green = parseInt(expanded.slice(2, 4), 16);
-    const blue = parseInt(expanded.slice(4, 6), 16);
-
-    return ((red * 0.299) + (green * 0.587) + (blue * 0.114)) / 255;
 }
 
 /**
@@ -454,21 +439,7 @@ export function PersonForm({ person, onSave, onCancel }: PersonFormProps) {
     };
 
     // Team colours come from the sheet. The text over them is dark or light, whichever reads.
-    const getTeamColors = (team: TeamCatalog): React.CSSProperties => {
-        const color1 = team.color1 || DEFAULT_TEAM_COLOR_1;
-        const color2 = team.color2 || team.color1 || DEFAULT_TEAM_COLOR_2;
-        const luminanceValues = [getHexLuminance(color1), getHexLuminance(color2)]
-            .filter((value): value is number => value !== null);
-        const averageLuminance = luminanceValues.length > 0
-            ? luminanceValues.reduce((sum, value) => sum + value, 0) / luminanceValues.length
-            : 0;
-
-        return {
-            '--team-color-1': color1,
-            '--team-color-2': color2,
-            '--team-text-color': averageLuminance > 0.58 ? '#111111' : '#ffffff',
-        } as React.CSSProperties;
-    };
+    const getTeamColors = (team: TeamCatalog): React.CSSProperties => teamColorStyle(team);
 
     // Three bars, like phone signal: one, two or three lit.
     const renderAttributeRow = (key: keyof Attributes) => {

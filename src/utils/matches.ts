@@ -1,10 +1,12 @@
 // Matches as they were played (Sprint 9): building one by hand or from the app's teams, the
-// keepers, the result and its counters, and what goes to the sheet and comes back. Plain
+// keepers, the result and its counters, and what goes to the sheet and comes back. Since 1/12 a
+// match is a mix, a friendly or a tournament, and its players are starters or on the bench. Plain
 // TypeScript, so `npm test` loads it in Node.
 import { analyzeSplit } from '../services/teamGenerator.ts';
 import type {
   GenerationStage,
   Match,
+  MatchKind,
   MatchOrigin,
   MatchPlayer,
   MatchSide,
@@ -22,6 +24,7 @@ import {
 } from './playerFields.ts';
 
 export const SIDES: readonly MatchSide[] = [1, 2];
+export const KINDS: readonly MatchKind[] = ['mix', 'friendly', 'tournament'];
 const MAX_GOALS = 99;
 
 export function otherSide(side: MatchSide): MatchSide {
@@ -82,8 +85,19 @@ export function snapshotOf(person: Person): MatchSnapshot {
   };
 }
 
+/** A player comes into a match as a starter. */
 export function matchPlayerOf(person: Person, team: MatchSide): MatchPlayer {
-  return { playerId: person.id, nickname: person.nickname, team, goals: 0, conceded: 0, errors: 0, positives: 0, snapshot: snapshotOf(person) };
+  return {
+    playerId: person.id,
+    nickname: person.nickname,
+    team,
+    goals: 0,
+    conceded: 0,
+    errors: 0,
+    positives: 0,
+    bench: false,
+    snapshot: snapshotOf(person),
+  };
 }
 
 /** A player of a match as the analysis needs them: as they were that day. */
@@ -107,6 +121,25 @@ export function personOf(player: MatchPlayer): Person {
 
 export function playersOn(players: readonly MatchPlayer[], side: MatchSide): MatchPlayer[] {
   return players.filter((player) => player.team === side);
+}
+
+/** The sides a kind notes: a tournament only ours (1); the rival is only a name and its goals. */
+export function sidesOf(kind: MatchKind): readonly MatchSide[] {
+  return kind === 'tournament' ? [1] : SIDES;
+}
+
+/** The players a kind notes: in a tournament, whoever was put on the other side stays out. */
+export function notedPlayers(draft: Pick<MatchDraft, 'kind' | 'players'>): MatchPlayer[] {
+  return draft.kind === 'tournament' ? playersOn(draft.players, 1) : [...draft.players];
+}
+
+/**
+ * The active players of a team of the Teams tab: whoever has it among their teams (the main
+ * one is always among them). For «Add the squad» in a friendly or a tournament (1/12).
+ */
+export function squadOf(people: readonly Person[], teamId: string): Person[] {
+  if (!teamId) return [];
+  return people.filter((person) => person.active !== false && (person.teams.includes(teamId) || person.primaryTeam === teamId));
 }
 
 // ---------------------------------------------------------------------------
@@ -140,6 +173,16 @@ export interface MatchDraft {
   /** Built by hand, or the app's split (then `appSplit` says which one). */
   origin: MatchOrigin;
   appSplit: AppSplit | null;
+  /**
+   * What kind of match (1/12). Switching keeps everything: the teams, the rival and, in a
+   * tournament, the players of the other side, only hidden; the save leaves out what the kind
+   * does not note.
+   */
+  kind: MatchKind;
+  team1TeamId: string;
+  team2TeamId: string;
+  rival: string;
+  tournament: string;
 }
 
 /** A new match: empty, or with the app's two teams (from the result). */
@@ -170,6 +213,11 @@ export function newDraft({
     appSplit: fromApp
       ? { team1Ids: fromApp.team1.map((person) => person.id), team2Ids: fromApp.team2.map((person) => person.id), stage: fromApp.stage }
       : null,
+    kind: 'mix',
+    team1TeamId: '',
+    team2TeamId: '',
+    rival: '',
+    tournament: '',
   };
 }
 
@@ -195,6 +243,11 @@ export function draftOf(match: Match): MatchDraft {
             stage: match.stage,
           }
         : null,
+    kind: match.kind,
+    team1TeamId: match.team1TeamId,
+    team2TeamId: match.team2TeamId,
+    rival: match.rival,
+    tournament: match.tournament,
   };
 }
 
@@ -212,8 +265,7 @@ export function keeperIdOf(choice: KeeperChoice, sidePlayers: readonly MatchPlay
 }
 
 export function addPlayer(draft: MatchDraft, person: Person, side: MatchSide): MatchDraft {
-  if (draft.players.some((player) => player.playerId === person.id)) return draft;
-  return { ...draft, players: [...draft.players, matchPlayerOf(person, side)] };
+  return addPlayers(draft, [person], side);
 }
 
 /** One tap: to the other side, with their counters. */
@@ -226,6 +278,40 @@ export function movePlayer(draft: MatchDraft, playerId: string): MatchDraft {
 
 export function removePlayer(draft: MatchDraft, playerId: string): MatchDraft {
   return { ...draft, players: draft.players.filter((player) => player.playerId !== playerId) };
+}
+
+/**
+ * One or several at once (a team's squad), as starters on that side; whoever is already in stays as
+ * is. In a tournament, someone left hidden on the other side comes over, with their counts.
+ */
+export function addPlayers(draft: MatchDraft, people: readonly Person[], side: MatchSide): MatchDraft {
+  const noted = new Set(notedPlayers(draft).map((player) => player.playerId));
+  const hidden = new Set(draft.players.map((player) => player.playerId).filter((id) => !noted.has(id)));
+  const added: MatchPlayer[] = [];
+  const comeOver = new Set<string>();
+  for (const person of people) {
+    if (noted.has(person.id)) continue;
+    noted.add(person.id);
+    if (hidden.has(person.id)) comeOver.add(person.id);
+    else added.push(matchPlayerOf(person, side));
+  }
+  if (added.length === 0 && comeOver.size === 0) return draft;
+  return {
+    ...draft,
+    players: [
+      ...draft.players.map((player) => (comeOver.has(player.playerId) ? { ...player, team: side, bench: false } : player)),
+      ...added,
+    ],
+  };
+}
+
+/** To the bench or back among the starters, in the same place: only the starters are measured. */
+export function setBench(draft: MatchDraft, playerId: string, bench: boolean): MatchDraft {
+  if (!draft.players.some((player) => player.playerId === playerId && player.bench !== bench)) return draft;
+  return {
+    ...draft,
+    players: draft.players.map((player) => (player.playerId === playerId ? { ...player, bench } : player)),
+  };
 }
 
 export type Counter = 'goals' | 'conceded' | 'errors' | 'positives';
@@ -255,9 +341,39 @@ export function hasResult(draft: Pick<MatchDraft, 'team1Goals' | 'team2Goals'>):
   return resultOf(draft)[1] !== null;
 }
 
-/** The analysis of the two sides as they are now, with each player as they were that day. */
-export function analyzeDraft(players: readonly MatchPlayer[]): SplitAnalysis | null {
-  return analyzeSplit(playersOn(players, 1).map(personOf), playersOn(players, 2).map(personOf));
+/**
+ * How even the starters of the two sides are, each one as they were that day: only with 5 against
+ * 5 (null otherwise). Whoever is on the bench does not count, so moving players up and down shows
+ * how even each line-up was. A tournament is not measured: of the rival, only the name is noted.
+ */
+export function analyzeDraft(players: readonly MatchPlayer[], kind: MatchKind = 'mix'): SplitAnalysis | null {
+  if (kind === 'tournament') return null;
+  const starters = players.filter((player) => !player.bench);
+  return analyzeSplit(playersOn(starters, 1).map(personOf), playersOn(starters, 2).map(personOf));
+}
+
+/** The starters of a side, for the note under «How even it is» when it is not 5 against 5. */
+export function startersOn(players: readonly MatchPlayer[], side: MatchSide): number {
+  return players.filter((player) => player.team === side && !player.bench).length;
+}
+
+/** What a match still needs before it can be saved: the first one, in the order of the form. */
+export type MissingPart = 'teams' | 'sameTeam' | 'ourTeam' | 'rival' | 'players' | 'ourPlayers' | 'date';
+
+export function missingOf(draft: MatchDraft): MissingPart | null {
+  const count = (side: MatchSide) => playersOn(draft.players, side).length;
+  if (draft.kind === 'friendly') {
+    if (!draft.team1TeamId || !draft.team2TeamId) return 'teams';
+    if (draft.team1TeamId === draft.team2TeamId) return 'sameTeam';
+  }
+  if (draft.kind === 'tournament') {
+    if (!draft.team1TeamId) return 'ourTeam';
+    if (!draft.rival.trim()) return 'rival';
+    if (count(1) === 0) return 'ourPlayers';
+  } else if (count(1) === 0 || count(2) === 0) {
+    return 'players';
+  }
+  return parseDay(draft.date) ? null : 'date';
 }
 
 function sameIds(players: readonly MatchPlayer[], ids: readonly string[]): boolean {
@@ -280,13 +396,16 @@ export function originOf(draft: Pick<MatchDraft, 'players' | 'origin' | 'appSpli
  * one keeps their own count. Links are trimmed to the players of the match.
  */
 export function buildMatch(draft: MatchDraft, now: Date = new Date()): Match {
+  const { kind } = draft;
   const result = resultOf(draft);
+  // A tournament notes only our side; the rival's goals still go to our keeper's count.
+  const noted = notedPlayers(draft);
   const keeperIds = {
-    1: keeperIdOf(draft.keepers[1], playersOn(draft.players, 1)),
-    2: keeperIdOf(draft.keepers[2], playersOn(draft.players, 2)),
+    1: keeperIdOf(draft.keepers[1], playersOn(noted, 1)),
+    2: keeperIdOf(draft.keepers[2], playersOn(noted, 2)),
   } as Record<MatchSide, string>;
-  const inMatch = new Set(draft.players.map((player) => player.playerId));
-  const players = draft.players.map((player): MatchPlayer => {
+  const inMatch = new Set(noted.map((player) => player.playerId));
+  const players = noted.map((player): MatchPlayer => {
     const keeperId = keeperIds[player.team];
     const conceded = keeperId ? (player.playerId === keeperId ? (result[otherSide(player.team)] ?? 0) : 0) : player.conceded;
     return {
@@ -299,8 +418,8 @@ export function buildMatch(draft: MatchDraft, now: Date = new Date()): Match {
       },
     };
   });
-  const analysis = analyzeDraft(players);
-  const { origin, stage } = originOf(draft);
+  const analysis = analyzeDraft(players, kind);
+  const { origin, stage } = originOf({ ...draft, players });
   return {
     matchId: draft.matchId,
     createdAt: draft.createdAt,
@@ -308,6 +427,12 @@ export function buildMatch(draft: MatchDraft, now: Date = new Date()): Match {
     date: draft.date,
     groupId: draft.groupId,
     place: draft.place.trim(),
+    // Only what the kind notes: a mix has no teams, and only a tournament has a rival.
+    kind,
+    team1TeamId: kind === 'mix' ? '' : draft.team1TeamId,
+    team2TeamId: kind === 'friendly' ? draft.team2TeamId : '',
+    rival: kind === 'tournament' ? draft.rival.trim() : '',
+    tournament: kind === 'tournament' ? draft.tournament.trim() : '',
     team1Goals: result[1],
     team2Goals: result[2],
     team1KeeperId: keeperIds[1],
@@ -415,6 +540,8 @@ function parseMatchPlayer(raw: unknown): MatchPlayer | null {
     errors: count(row.errors),
     // Missing with a backend from before 30/11: 0.
     positives: count(row.positives),
+    // TRUE in the sheet; missing with a backend from before 1/12: a starter.
+    bench: row.bench === true || text(row.bench).toUpperCase() === 'TRUE',
     snapshot: {
       role,
       secondaryRole,
@@ -457,6 +584,12 @@ function parseMatch(raw: unknown): Match | null {
     date: text(row.date),
     groupId: text(row.groupId),
     place: text(row.place),
+    // Empty, or missing with a backend from before 1/12: a mix.
+    kind: KINDS.find((value) => value === text(row.kind)) ?? 'mix',
+    team1TeamId: text(row.team1TeamId),
+    team2TeamId: text(row.team2TeamId),
+    rival: text(row.rival),
+    tournament: text(row.tournament),
     team1Goals,
     team2Goals,
     team1KeeperId: text(row.team1KeeperId),

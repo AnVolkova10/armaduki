@@ -71,6 +71,77 @@
   justify-self: center;
 }
 
+/* ---------- The kind of match (1/12): a mix, a friendly or a tournament ----------
+   Three buttons like the keeper's in the player form, the one chosen lit. A friendly then picks
+   its two teams, and a tournament ours, the rival and the tournament, in the row under them. */
+
+.match-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.match-kind-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color var(--t-press) ease, color var(--t-press) ease, background var(--t-press) ease;
+}
+
+.match-kind-btn:hover {
+  border-color: var(--text-3);
+  color: var(--text);
+}
+
+.match-kind-btn.active,
+.match-kind-btn.active:hover {
+  border-color: var(--text);
+  color: var(--text);
+  background: var(--surface-3);
+}
+
+.match-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 620px);
+  gap: 12px 20px;
+  align-items: end;
+}
+
+.match-setup--tournament {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+/* One team, «vs», the other (or the rival): the two halves the same width, whatever is picked. */
+.match-versus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.match-versus-word {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.match-team-select .dropdown-select-label {
+  display: block;
+}
+
 /* ---------- The day, the group and the result, in one row ---------- */
 
 .match-details {
@@ -125,15 +196,34 @@
 }
 
 .match-score {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 14px;
 }
 
+/* A team's name by its box is cut with «…» before it pushes the boxes apart (1/12). */
 .match-score-side {
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+.match-score-input {
+  flex: 0 0 auto;
+}
+
+.match-score .team-tag--team,
+.match-score .team-tag--rival {
+  max-width: 150px;
+}
+
+/* With teams, each side gets half, so a long name never takes the short one's room, and the two
+   boxes stay together in the middle: «CLUB A 3  2 CLUB B». */
+.match-score--teams .match-score-side {
+  flex: 1 1 0;
+  justify-content: flex-end;
 }
 
 /* NEGRO's box goes first, so the two numbers sit together: ROJO 7  4 NEGRO. */
@@ -285,6 +375,20 @@
   color: var(--team-black);
 }
 
+/* A friendly's team as a button (1/12): on its two colours, its name cut with «…» when long. */
+.match-add-btn--team {
+  max-width: 108px;
+  background: linear-gradient(135deg, var(--team-color-1) 0 50%, var(--team-color-2) 50% 100%);
+  color: var(--team-text-color);
+}
+
+.match-add-btn--team .match-add-name {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .match-search-empty {
   margin: 0;
   padding: 8px 10px;
@@ -323,6 +427,11 @@
 .match-team--black {
   --team-bg: var(--team-black);
   border-top: 3px solid var(--team-black-line);
+}
+
+/* A tournament's rival (1/12): only a name and its goals, so a quiet box with no players. */
+.match-team--rival {
+  border-top: 3px solid var(--line-strong);
 }
 
 .match-team-head {
@@ -395,6 +504,29 @@
   text-transform: uppercase;
   color: var(--text-2);
   white-space: nowrap;
+}
+
+/* On the bench (1/12): the row stays where it is, its name dimmed, with a tag; the counts and the
+   buttons keep their strength, since a substitute also scores. */
+.match-player-bench {
+  flex: 0 0 auto;
+  padding: 2px 5px 1px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 3px;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.match-player.is-bench .match-player-avatar,
+.match-player.is-bench .match-player-name,
+.match-player.is-bench .role {
+  opacity: 0.5;
 }
 
 .match-player-end {
@@ -544,6 +676,29 @@
   padding-top: 4px;
 }
 
+/* «Add the squad» (1/12): a quiet dashed button at the foot of a friendly's or a tournament's side. */
+.match-squad {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: 4px 12px 10px;
+  padding: 0 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--t-press) ease, color var(--t-press) ease;
+}
+
+.match-squad:hover {
+  border-color: var(--text-3);
+  color: var(--text);
+}
+
 /* ---------- How even it is: the result's card, summary and analysis ---------- */
 
 .match-measure {
@@ -610,6 +765,13 @@
 }
 
 @media (max-width: 640px) {
+  /* A tournament: ours and the rival on one line, the tournament's name under them. */
+  .match-setup--tournament {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
   /* The sheet already fills the screen. */
   .modal--match {
     height: auto;
@@ -669,6 +831,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .match-add-btn,
+  .match-kind-btn,
+  .match-squad,
   .counter-btn,
   .icon-btn {
     transition: none;

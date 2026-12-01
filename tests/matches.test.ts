@@ -8,12 +8,15 @@ import assert from 'node:assert/strict';
 import type { Match, Person } from '../src/types/index.ts';
 import {
   addPlayer,
+  addPlayers,
+  analyzeDraft,
   buildMatch,
   cleanGoalsInput,
   draftOf,
   formatDay,
   keeperIdOf,
   localDay,
+  missingOf,
   movePlayer,
   newDraft,
   newMatchId,
@@ -25,9 +28,12 @@ import {
   resultOf,
   scorerGap,
   serializeMatch,
+  setBench,
   setCounter,
   snapshotOf,
   sortMatches,
+  squadOf,
+  startersOn,
   type MatchDraft,
 } from '../src/utils/matches.ts';
 
@@ -270,4 +276,134 @@ test('the list: newest day first, then the last saved; the outcome in three case
   assert.deepEqual(outcomeOf({ team1Goals: 2, team2Goals: 5 }), { kind: 'won', side: 2, winner: 5, loser: 2 });
   assert.deepEqual(outcomeOf({ team1Goals: 0, team2Goals: 0 }), { kind: 'draw', goals: 0 });
   assert.deepEqual(outcomeOf({ team1Goals: null, team2Goals: null }), { kind: 'none' });
+});
+
+// ---------------------------------------------------------------------------
+// Kinds of match and the bench (1/12). Made-up teams: «Club A» (tA), «Club B» (tB), «Club C» (tC).
+// ---------------------------------------------------------------------------
+
+const clubA = [...rojo.map((p) => ({ ...p, teams: ['tA'] })), person(11, 'Kari', { teams: ['tA', 'tC'], primaryTeam: 'tA' })];
+const clubB = negro.map((p) => ({ ...p, teams: ['tB'] }));
+const away = person(12, 'Lu', { teams: ['tA'], active: false });
+const squadPeople = [...clubA, ...clubB, away, person(13, 'Mora', { teams: ['tC'], primaryTeam: 'tC' })];
+const friendly = (): MatchDraft => {
+  const empty = newDraft({ matchId: 'm-f', createdAt: '2026-12-01T21:00:00.000Z', date: '2026-12-01' });
+  const draft: MatchDraft = { ...empty, kind: 'friendly', team1TeamId: 'tA', team2TeamId: 'tB' };
+  return addPlayers(addPlayers(draft, squadOf(squadPeople, 'tA'), 1), squadOf(squadPeople, 'tB'), 2);
+};
+
+test("a team's squad: whoever has it among their teams, active; added as starters, each once", () => {
+  assert.deepEqual(squadOf(squadPeople, 'tA').map((p) => p.nickname), ['Ana', 'Bea', 'Caro', 'Dani', 'Eli', 'Kari'], 'Lu is inactive');
+  assert.deepEqual(squadOf(squadPeople, 'tC').map((p) => p.nickname), ['Kari', 'Mora']);
+  assert.deepEqual(squadOf(squadPeople, ''), [], 'no team, no squad');
+
+  const draft = friendly();
+  assert.deepEqual([playersOn(draft.players, 1).length, playersOn(draft.players, 2).length], [6, 5]);
+  assert.ok(draft.players.every((player) => !player.bench), 'everyone comes in as a starter');
+  assert.equal(addPlayers(draft, squadOf(squadPeople, 'tA'), 2), draft, 'all in already: nothing changes');
+  const withMora = addPlayers(friendly(), squadOf(squadPeople, 'tC'), 2);
+  assert.deepEqual(
+    playersOn(withMora.players, 2).map((p) => p.nickname),
+    ['Fio', 'Gabi', 'Hana', 'Isa', 'Juli', 'Mora'],
+    'Kari stays on her side',
+  );
+});
+
+test('only the starters are measured: 6 against 5 is not, one to the bench and it is', () => {
+  let draft = friendly();
+  assert.equal(analyzeDraft(draft.players, draft.kind), null, '6 against 5');
+  assert.deepEqual([startersOn(draft.players, 1), startersOn(draft.players, 2)], [6, 5]);
+
+  draft = setBench(draft, '11', true);
+  const measured = analyzeDraft(draft.players, draft.kind);
+  assert.ok(measured, 'Kari on the bench: 5 against 5');
+  assert.ok(!measured.team1.players.some((p) => p.id === '11'), 'and she is not in it');
+  assert.equal(startersOn(draft.players, 1), 5);
+
+  const swapped = setBench(setBench(draft, '11', false), '5', true);
+  assert.equal(typeof analyzeDraft(swapped.players, swapped.kind)?.score, 'number', 'another line-up, measured too');
+  assert.equal(setBench(draft, '11', true), draft, 'already there: nothing changes');
+  assert.equal(byNick(setBench(draft, '11', false), 'Kari').bench, false);
+});
+
+test('a friendly saves its two teams and who was on the bench, measured on its starters', () => {
+  const draft = setCounter(setBench(withResult(friendly(), '3', '2'), '11', true), '11', 'goals', 1);
+  const match = buildMatch({ ...draft, rival: 'left over', tournament: 'left over' }, NOW);
+  assert.deepEqual([match.kind, match.team1TeamId, match.team2TeamId, match.rival, match.tournament], ['friendly', 'tA', 'tB', '', '']);
+  assert.equal(match.players.length, 11);
+  const kari = match.players.find((p) => p.playerId === '11')!;
+  assert.deepEqual([kari.bench, kari.goals], [true, 1], 'on the bench, and a substitute scores too');
+  assert.equal(typeof match.score, 'number', 'the starters, 5 against 5');
+
+  const asMix = buildMatch({ ...draft, kind: 'mix' }, NOW);
+  assert.deepEqual([asMix.kind, asMix.team1TeamId, asMix.team2TeamId], ['mix', '', ''], 'back to a mix: no teams');
+});
+
+test("a tournament notes only our side: the rival's goals go to our keeper, and it is not measured", () => {
+  const mix = withResult(setCounter(fromApp(), '8', 'goals', 2), '2', '3');
+  const draft: MatchDraft = { ...mix, kind: 'tournament', team1TeamId: 'tA', team2TeamId: 'tB', rival: '  Rivals FC ', tournament: ' Spring Cup ' };
+  const match = buildMatch(draft, NOW);
+  assert.deepEqual(match.players.map((p) => p.nickname), ['Ana', 'Bea', 'Caro', 'Dani', 'Eli'], 'the other side stays out');
+  assert.deepEqual(
+    [match.kind, match.team1TeamId, match.team2TeamId, match.rival, match.tournament],
+    ['tournament', 'tA', '', 'Rivals FC', 'Spring Cup'],
+  );
+  assert.deepEqual([match.team1Goals, match.team2Goals, match.team1KeeperId, match.team2KeeperId], [2, 3, '1', '']);
+  assert.equal(match.players.find((p) => p.playerId === '1')!.conceded, 3, "our keeper let in the rival's goals");
+  assert.deepEqual([match.score, match.socialSatisfactionPct], [null, null]);
+  assert.equal(analyzeDraft(draft.players, draft.kind), null);
+
+  assert.equal(draft.players.length, 10, 'the draft keeps them, hidden: back to a mix, they are there');
+  const comeOver = addPlayer(draft, negro[2], 1);
+  assert.deepEqual(
+    [byNick(comeOver, 'Hana').team, byNick(comeOver, 'Hana').goals, comeOver.players.length],
+    [1, 2, 10],
+    'found again: to our side, with her goals',
+  );
+  assert.equal(addPlayer(draft, rojo[0], 1), draft, 'already on our side: nothing changes');
+  assert.equal(playersOn(addPlayers(draft, negro, 1).players, 1).length, 10, 'a squad brings over whoever was hidden on the other side');
+});
+
+test('what a match still needs, in the order of the form', () => {
+  const empty = newDraft({ matchId: 'm-n', createdAt: '', date: '2026-12-01' });
+  assert.equal(missingOf(empty), 'players');
+  assert.equal(missingOf(addPlayer(empty, rojo[0], 1)), 'players', 'one side is not a match');
+  assert.equal(missingOf(fromApp()), null);
+  assert.equal(missingOf({ ...fromApp(), date: '' }), 'date');
+
+  const f = friendly();
+  assert.equal(missingOf({ ...f, team2TeamId: '' }), 'teams');
+  assert.equal(missingOf({ ...f, team2TeamId: 'tA' }), 'sameTeam');
+  assert.equal(missingOf(f), null);
+
+  const tour: MatchDraft = { ...empty, kind: 'tournament' };
+  assert.equal(missingOf(tour), 'ourTeam');
+  assert.equal(missingOf({ ...tour, team1TeamId: 'tA' }), 'rival');
+  assert.equal(missingOf({ ...tour, team1TeamId: 'tA', rival: '   ' }), 'rival', 'spaces are no name');
+  assert.equal(missingOf({ ...tour, team1TeamId: 'tA', rival: 'X' }), 'ourPlayers');
+  assert.equal(
+    missingOf(addPlayer({ ...tour, team1TeamId: 'tA', rival: 'X' }, rojo[0], 1)),
+    null,
+    "nobody on the rival's side, and no tournament name: fine",
+  );
+});
+
+test('kinds and the bench go to the sheet and come back; an older row is a mix of starters', () => {
+  const friendlyMatch = buildMatch(setBench(withResult(friendly(), '1', '1'), '11', true), NOW);
+  const tournament = buildMatch({ ...fromApp(), kind: 'tournament', team1TeamId: 'tA', rival: 'Rivals FC', tournament: '' }, NOW);
+  assert.deepEqual(parseMatches({ matches: [serializeMatch(friendlyMatch), serializeMatch(tournament)] }), [friendlyMatch, tournament]);
+  const sent = serializeMatch(friendlyMatch).players as Record<string, unknown>[];
+  assert.ok(sent.every((player) => typeof player.bench === 'boolean'), 'every player always carries bench, so a save never leaves it out');
+
+  const [old, odd] = parseMatches({
+    matches: [
+      { matchId: 'old', date: '2026-11-17', players: [{ playerId: '1', nickname: 'Ana', team: 1 }] },
+      { matchId: 'odd', kind: 'robot', players: [{ playerId: '1', bench: 'TRUE' }, { playerId: '2', bench: '' }, { playerId: '3', bench: true }] },
+    ],
+  });
+  assert.deepEqual([old.kind, old.team1TeamId, old.team2TeamId, old.rival, old.tournament, old.players[0].bench], ['mix', '', '', '', '', false]);
+  assert.equal(odd.kind, 'mix', 'an unknown kind is a mix');
+  assert.deepEqual(odd.players.map((player) => player.bench), [true, false, true]);
+  assert.equal(draftOf(friendlyMatch).kind, 'friendly');
+  assert.deepEqual([draftOf(tournament).team1TeamId, draftOf(tournament).rival], ['tA', 'Rivals FC']);
 });

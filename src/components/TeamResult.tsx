@@ -18,6 +18,8 @@ import useAppStore from '../store/useAppStore';
 import { calculateTeamPower } from '../services/teamGenerator';
 import { Icon } from './Icon';
 import { NoteTip } from './NoteTip';
+import { SideWord } from './SideNames';
+import { useSideName } from './sideNamesContext';
 import './TeamResult.css';
 
 interface TeamResultProps {
@@ -82,11 +84,8 @@ export function TeamText({ text, t }: { text: string; t: Dict }) {
             {text.split(/(\{T[12]\})/).map((part, index) => {
                 if (part !== '{T1}' && part !== '{T2}') return part;
                 const label: TeamLabel = part === '{T1}' ? 'T1' : 'T2';
-                return (
-                    <span key={index} className={`team-word team-word--${label === 'T1' ? 'red' : 'black'}`}>
-                        {t.common.team(label)}
-                    </span>
-                );
+                // ROJO or NEGRO, or a friendly's team (SideNamesContext, 1/12).
+                return <SideWord key={index} label={label} t={t} />;
             })}
         </>
     );
@@ -306,11 +305,14 @@ export function Summary({
     privacyMode,
     t,
     rules,
+    balanceOnly = false,
 }: {
     report: AnalysisReport;
     privacyMode: boolean;
     t: Dict;
     rules?: RuleStatus[];
+    /** Only how even (1/12, a friendly): the links and the rules are for building mixes. */
+    balanceOnly?: boolean;
 }) {
     const { social, fallback } = report;
     const brokenRules = rules
@@ -339,7 +341,7 @@ export function Summary({
           : t.result.ratingDiff(report.rating.diff, report.rating.favors);
 
     return (
-        <dl className="result-summary">
+        <dl className={`result-summary${balanceOnly ? ' result-summary--balance' : ''}`}>
             <div className="summary-cell">
                 <dt>{t.result.balance}</dt>
                 <dd className="summary-value">{t.result.balanceLabel[report.balanceLabel]}</dd>
@@ -349,24 +351,29 @@ export function Summary({
                     {ratingNote && <> · <TeamText text={ratingNote} t={t} /></>}
                 </dd>
             </div>
-            <div className="summary-cell">
-                <dt>{t.result.social}</dt>
-                <dd className="summary-value">{social.pct}%</dd>
-                <dd className="summary-note">
-                    {linkNotes.length > 0 ? linkNotes.join(' · ') : privacyMode ? t.result.noWants : t.result.noLinks}
-                </dd>
-            </div>
-            <div className={`summary-cell ${anyBroken ? 'summary-cell--broken' : 'summary-cell--ok'}`}>
-                <dt>{t.result.rules}</dt>
-                <dd className="summary-value">{anyBroken ? t.result.brokenCount(brokenRules) : t.result.allKept}</dd>
-                <dd className="summary-note">{rulesNote}</dd>
-            </div>
+            {!balanceOnly && (
+                <>
+                    <div className="summary-cell">
+                        <dt>{t.result.social}</dt>
+                        <dd className="summary-value">{social.pct}%</dd>
+                        <dd className="summary-note">
+                            {linkNotes.length > 0 ? linkNotes.join(' · ') : privacyMode ? t.result.noWants : t.result.noLinks}
+                        </dd>
+                    </div>
+                    <div className={`summary-cell ${anyBroken ? 'summary-cell--broken' : 'summary-cell--ok'}`}>
+                        <dt>{t.result.rules}</dt>
+                        <dd className="summary-value">{anyBroken ? t.result.brokenCount(brokenRules) : t.result.allKept}</dd>
+                        <dd className="summary-note">{rulesNote}</dd>
+                    </div>
+                </>
+            )}
         </dl>
     );
 }
 
 /** One line of the comparison: the bar leans to the side it favours, as far as the gap is wide. */
 function TapeRow({ name, diff, favors, scale, t }: { name: string; diff: number; favors: Favors; scale: number; t: Dict }) {
+    const sideName = useSideName(t);
     const width = `${Math.min(100, (diff / scale) * 100)}%`;
 
     return (
@@ -380,7 +387,7 @@ function TapeRow({ name, diff, favors, scale, t }: { name: string; diff: number;
                     {favors === 'T2' && <span className="tape-fill" style={{ width }} />}
                 </span>
             </span>
-            <span className="visually-hidden">{favors === 'Even' ? t.result.even : t.common.team(favors)}</span>
+            <span className="visually-hidden">{favors === 'Even' ? t.result.even : sideName(favors)}</span>
         </div>
     );
 }
@@ -418,10 +425,13 @@ export function Analysis({
     option,
     privacyMode,
     t,
+    balanceOnly = false,
 }: {
     option: Pick<GeneratedTeamOption, 'report' | 'team1' | 'team2'>;
     privacyMode: boolean;
     t: Dict;
+    /** A friendly (1/12): no links, which are for building mixes, like the summary. */
+    balanceOnly?: boolean;
 }) {
     const { report } = option;
     const { formula, keepers, att, social } = report;
@@ -485,7 +495,7 @@ export function Analysis({
     // Only what moved the score gets a line; the rest is named in one sentence.
     const counted = terms.filter((term) => term.value !== 0);
     // What the level is read from: the score without the one-way wants and the cover (1/12).
-    const balanceOnly = Math.round(report.score - (report.formula.wantsPref ?? 0) - (report.formula.coverPref ?? 0));
+    const levelScore = Math.round(report.score - (report.formula.wantsPref ?? 0) - (report.formula.coverPref ?? 0));
     const noEffect = terms.filter((term) => term.value === 0).map((term) => t.result.scoreShort[term.short]);
     const brokenOneWay = social.oneWay?.brokenLinks ?? [];
 
@@ -519,34 +529,36 @@ export function Analysis({
                             <strong>{t.result.lead.cover}.</strong> <TeamText text={coverSentence} t={t} />
                         </li>
                     )}
-                    <li>
-                        <strong>{t.result.lead.links}.</strong>{' '}
-                        {privacyMode
-                            ? t.result.wantsSentence(social.wantsMet, social.wantsTotal)
-                            : t.result.linksSentence(social.wantsMet, social.wantsTotal, social.avoidsMet, social.avoidsTotal)}
-                        {(social.metWants.length > 0 || (!privacyMode && social.metAvoids.length > 0)) && (
-                            <div className="link-groups">
-                                {social.metWants.length > 0 && (
-                                    <div className="link-group">
-                                        <span className="link-group-name">{t.result.wantsTogether}</span>
-                                        <LinkList links={social.metWants} kind="want" />
-                                    </div>
-                                )}
-                                {!privacyMode && social.metAvoids.length > 0 && (
-                                    <div className="link-group">
-                                        <span className="link-group-name">{t.result.avoidsApart}</span>
-                                        <LinkList links={social.metAvoids} kind="avoid" />
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                        {social.oneWay && brokenOneWay.length > 0 && (
-                            <div className="link-groups">
-                                <p className="link-note">{t.result.oneWaySplit(social.oneWay.penaltyEach)}</p>
-                                <LinkList links={brokenOneWay} kind="want" />
-                            </div>
-                        )}
-                    </li>
+                    {!balanceOnly && (
+                        <li>
+                            <strong>{t.result.lead.links}.</strong>{' '}
+                            {privacyMode
+                                ? t.result.wantsSentence(social.wantsMet, social.wantsTotal)
+                                : t.result.linksSentence(social.wantsMet, social.wantsTotal, social.avoidsMet, social.avoidsTotal)}
+                            {(social.metWants.length > 0 || (!privacyMode && social.metAvoids.length > 0)) && (
+                                <div className="link-groups">
+                                    {social.metWants.length > 0 && (
+                                        <div className="link-group">
+                                            <span className="link-group-name">{t.result.wantsTogether}</span>
+                                            <LinkList links={social.metWants} kind="want" />
+                                        </div>
+                                    )}
+                                    {!privacyMode && social.metAvoids.length > 0 && (
+                                        <div className="link-group">
+                                            <span className="link-group-name">{t.result.avoidsApart}</span>
+                                            <LinkList links={social.metAvoids} kind="avoid" />
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                            {social.oneWay && brokenOneWay.length > 0 && (
+                                <div className="link-groups">
+                                    <p className="link-note">{t.result.oneWaySplit(social.oneWay.penaltyEach)}</p>
+                                    <LinkList links={brokenOneWay} kind="want" />
+                                </div>
+                            )}
+                        </li>
+                    )}
                 </ul>
             </section>
 
@@ -559,8 +571,8 @@ export function Analysis({
                     <div className="tape-head" aria-hidden="true">
                         <span />
                         <span className="tape-sides">
-                            <span className="team-word team-word--red">{t.common.team('T1')}</span>
-                            <span className="team-word team-word--black">{t.common.team('T2')}</span>
+                            <SideWord label="T1" t={t} />
+                            <SideWord label="T2" t={t} />
                         </span>
                     </div>
                     <TapeRow
@@ -613,7 +625,7 @@ export function Analysis({
                     they took something off, it says the number the level was read from. */}
                 <p className="score-levels">
                     {t.result.balanceLevels}
-                    {balanceOnly !== Math.round(report.score) && <> {t.result.balanceWithout(balanceOnly, report.balanceLabel)}</>}
+                    {levelScore !== Math.round(report.score) && <> {t.result.balanceWithout(levelScore, report.balanceLabel)}</>}
                 </p>
             </section>
         </div>

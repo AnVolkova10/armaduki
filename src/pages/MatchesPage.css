@@ -104,6 +104,46 @@
   color: var(--text-3);
 }
 
+/* A friendly's or a tournament's result (1/12): both sides by name. The two names share the room
+   evenly: a short one shows whole, and a long one takes what is left, cut with «…». */
+.match-outcome--teams {
+  min-width: 0;
+  max-width: min(100%, 360px);
+}
+
+.match-outcome--teams .team-tag {
+  flex: 1 1 0;
+  max-width: max-content;
+}
+
+.match-outcome-score {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.match-row-open--teams .match-row-outcome {
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Friendly or tournament, by the group: a small outlined word, like the keeper's tag. */
+.match-kind-tag {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 2px 5px 1px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: 0.08em;
+  color: var(--text-2);
+}
+
 .team-tag.team-tag--small {
   min-height: 20px;
   padding: 1px 6px 0;
@@ -224,6 +264,18 @@
 
   .match-row-where:empty {
     display: none;
+  }
+
+  /* A friendly or a tournament: the day with its kind and group, and the teams under them, with
+     the whole width for their names. */
+  .match-row-open--teams {
+    grid-template-areas:
+      'day where'
+      'outcome outcome';
+  }
+
+  .match-row-open--teams .match-row-outcome {
+    justify-content: flex-start;
   }
 
   .match-row-delete {

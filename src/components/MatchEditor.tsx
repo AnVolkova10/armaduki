@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEve
 import { matchPath, useLocation, useNavigate, type Location } from 'react-router-dom';
 import { useT, type Dict } from '../i18n';
 import useAppStore from '../store/useAppStore';
-import type { MatchPlayer, MatchSide, Person, TeamLabel } from '../types';
+import type { MatchKind, MatchPlayer, MatchSide, Person } from '../types';
 import { matchesLinkSearch } from '../utils/linkHistory';
 import {
     addPlayer,
+    addPlayers,
     analyzeDraft,
     buildMatch,
     cleanGoalsInput,
@@ -13,25 +14,34 @@ import {
     formatDay,
     hasResult,
     keeperIdOf,
+    KINDS,
     localDay,
+    missingOf,
     movePlayer,
     newDraft,
     newMatchId,
+    notedPlayers,
     originOf,
-    parseDay,
     playersOn,
     removePlayer,
     scorerGap,
+    setBench,
     setCounter,
     SIDES,
+    sidesOf,
+    squadOf,
+    startersOn,
     type Counter as CounterName,
     type KeeperChoice,
     type MatchDraft,
+    type MissingPart,
 } from '../utils/matches';
 import { ActionButton } from './ActionButton';
 import { DropdownMenuSelect } from './DropdownMenuSelect';
 import { Icon } from './Icon';
 import { SheetLoader } from './SheetLoader';
+import { SideTag } from './SideNames';
+import { SideNamesContext, sideLooksOf, type SideNames } from './sideNamesContext';
 import { Analysis, RulesBlock, Summary, TeamText } from './TeamResult';
 import './MatchEditor.css';
 
@@ -43,7 +53,6 @@ export interface MatchRouteState {
     fromResult?: boolean;
 }
 
-const LABEL: Record<MatchSide, TeamLabel> = { 1: 'T1', 2: 'T2' };
 const COLOR: Record<MatchSide, 'red' | 'black'> = { 1: 'red', 2: 'black' };
 const ROLE_ORDER: Record<string, number> = { GK: 0, FLEX: 1, DEF: 2, MID: 3, ATT: 4 };
 const SEARCH_LIMIT = 6;
@@ -314,10 +323,15 @@ function Counter({
 }
 
 /**
- * A match being built or changed by hand: the day, the group and the result; the two sides, with
- * who keeps goal and each one's counts once there is a result; and how even it is. No place: the
- * group's name already says the day, the time and where (Ángela, 27/11). An old match keeps the
- * place it had, unseen.
+ * A match being built or changed by hand: its kind (1/12), the day, the group and the result; the
+ * sides, with who keeps goal, who was on the bench, and each one's counts once there is a result;
+ * and how even the starters are. No place: the group's name already says the day, the time and
+ * where (Ángela, 27/11). An old match keeps the place it had, unseen.
+ *
+ * A mix is ROJO against NEGRO. A friendly is a team of the Teams tab against another, and each
+ * one can bring its squad. A tournament is our team against a rival that is only a name: only our
+ * side is noted, and it is not measured. With a backend from before 1/12 there are no kinds and no
+ * bench: every match is a mix.
  */
 function MatchEditor({
     initialDraft,
@@ -336,8 +350,10 @@ function MatchEditor({
     const t = useT();
     const people = useAppStore((state) => state.people);
     const groupsCatalog = useAppStore((state) => state.groupsCatalog);
+    const teamsCatalog = useAppStore((state) => state.teamsCatalog);
     const privacyMode = useAppStore((state) => state.privacyMode);
     const matchPositives = useAppStore((state) => state.matchPositives);
+    const matchKinds = useAppStore((state) => state.matchKinds);
     const saveMatch = useAppStore((state) => state.saveMatch);
     const selectPlayers = useAppStore((state) => state.selectPlayers);
     const showPickNotice = useAppStore((state) => state.showPickNotice);
@@ -362,8 +378,26 @@ function MatchEditor({
 
     const peopleById = useMemo(() => new Map(people.map((person) => [person.id, person])), [people]);
     const groups = useMemo(() => groupsCatalog ?? [], [groupsCatalog]);
-    const analysis = useMemo(() => analyzeDraft(draft.players), [draft.players]);
-    const sides: Record<MatchSide, MatchPlayer[]> = { 1: playersOn(draft.players, 1), 2: playersOn(draft.players, 2) };
+    const teamsById = useMemo(() => new Map(teamsCatalog.map((team) => [team.teamId, team])), [teamsCatalog]);
+    // The teams to pick, by name, each once.
+    const teamChoices = useMemo(
+        () =>
+            [...teamsById.values()]
+                .filter((team) => team.teamId)
+                .sort((a, b) => (a.name || a.teamId).localeCompare(b.name || b.teamId, undefined, { sensitivity: 'base' })),
+        [teamsById],
+    );
+    const { kind } = draft;
+    const shownSides = sidesOf(kind);
+    // What the save keeps: in a tournament, whoever is still on the other side stays out, hidden.
+    const noted = notedPlayers(draft);
+    const hiddenCount = draft.players.length - noted.length;
+    const analysis = useMemo(() => analyzeDraft(draft.players, draft.kind), [draft.players, draft.kind]);
+    // The sides' tags and names. The rival is «Rival» here, by the score: its name, as it is typed,
+    // would widen the result and move the rest.
+    const looks = sideLooksOf({ ...draft, rival: '' }, teamsById, t);
+    const sideNames: SideNames = { T1: looks[1], T2: looks[2] };
+    const sides: Record<MatchSide, MatchPlayer[]> = { 1: playersOn(noted, 1), 2: playersOn(noted, 2) };
     const keeperIds: Record<MatchSide, string> = {
         1: keeperIdOf(draft.keepers[1], sides[1]),
         2: keeperIdOf(draft.keepers[2], sides[2]),
@@ -381,11 +415,22 @@ function MatchEditor({
         conceded: '',
     };
     const countHint: Partial<Record<CounterName, string>> = { positives: t.matches.positivesHint, errors: t.matches.negativesHint };
-    const origin = draft.players.length > 0 ? t.matches.origin[originOf(draft).origin] : undefined;
-    const missing = sides[1].length === 0 || sides[2].length === 0 ? t.matches.needsPlayers : !parseDay(draft.date) ? t.matches.needsDate : null;
+    // Where the teams came from only means something in a mix: a friendly's are the teams.
+    const origin = kind === 'mix' && noted.length > 0 ? t.matches.origin[originOf(draft).origin] : undefined;
+    const missingText: Record<MissingPart, string> = {
+        teams: t.matches.needsTeams,
+        sameTeam: t.matches.needsOtherTeam,
+        ourTeam: t.matches.needsOurTeam,
+        rival: t.matches.needsRival,
+        players: t.matches.needsPlayers,
+        ourPlayers: t.matches.needsOurPlayers,
+        date: t.matches.needsDate,
+    };
+    const missingPart = missingOf(draft);
+    const missing = missingPart ? missingText[missingPart] : null;
 
     // Search: nickname or name, without accents; whoever is not in the match yet, the active ones first.
-    const inMatch = new Set(draft.players.map((player) => player.playerId));
+    const inMatch = new Set(noted.map((player) => player.playerId));
     const found = query.trim() ? people.filter((person) => matchesLinkSearch(person, query)) : [];
     const results = found
         .filter((person) => !inMatch.has(person.id))
@@ -393,7 +438,11 @@ function MatchEditor({
         .slice(0, SEARCH_LIMIT);
     const showResults = searchOpen && query.trim() !== '';
 
+    const teamOf = (side: MatchSide) => (kind === 'mix' ? '' : side === 1 ? draft.team1TeamId : kind === 'friendly' ? draft.team2TeamId : '');
     const setGroup = (groupId: string) => setDraft((current) => ({ ...current, groupId }));
+    const setKind = (value: MatchKind) => setDraft((current) => ({ ...current, kind: value }));
+    const setTeam = (side: MatchSide, teamId: string) =>
+        setDraft((current) => (side === 1 ? { ...current, team1TeamId: teamId } : { ...current, team2TeamId: teamId }));
     const setKeeper = (side: MatchSide, value: string) =>
         setDraft((current) => {
             const choice: KeeperChoice = value === ROTATE ? { kind: 'rotate' } : { kind: 'player', playerId: value };
@@ -404,6 +453,12 @@ function MatchEditor({
         setDraft((current) => {
             const player = current.players.find((candidate) => candidate.playerId === playerId);
             return player ? setCounter(current, playerId, counter, player[counter] + delta) : current;
+        });
+    // The same: on where they are when the tap lands.
+    const toggleBench = (playerId: string) =>
+        setDraft((current) => {
+            const player = current.players.find((candidate) => candidate.playerId === playerId);
+            return player ? setBench(current, playerId, !player.bench) : current;
         });
     const add = (person: Person, side: MatchSide) => {
         setDraft((current) => addPlayer(current, person, side));
@@ -449,261 +504,430 @@ function MatchEditor({
         onClose();
     };
 
+    // A team of the Teams tab for a side. In a friendly, the other side's team is not offered.
+    const teamPicker = (side: MatchSide) => {
+        const value = side === 1 ? draft.team1TeamId : draft.team2TeamId;
+        const other = kind === 'friendly' ? (side === 1 ? draft.team2TeamId : draft.team1TeamId) : '';
+        return (
+            <DropdownMenuSelect
+                value={value}
+                options={[
+                    { label: t.matches.pickTeam, value: '' },
+                    ...teamChoices
+                        .filter((team) => team.teamId === value || team.teamId !== other)
+                        .map((team) => ({
+                            label: team.name || team.teamId,
+                            value: team.teamId,
+                            colors: [
+                                team.color1 || 'var(--team-default-1)',
+                                team.color2 || team.color1 || 'var(--team-default-2)',
+                            ] as const,
+                        })),
+                ]}
+                onChange={(teamId) => setTeam(side, teamId)}
+                ariaLabel={kind === 'tournament' ? t.matches.ourTeam : t.matches.teamPick(side)}
+                className="match-team-select"
+            />
+        );
+    };
+
     const title = isNew ? t.matches.newTitle : formatDay(draft.date, t.matches.weekdays);
+    const benchCount = noted.filter((player) => player.bench).length;
 
     return (
         <MatchModal title={title} caption={origin ?? ''} onClose={onClose}>
-            <div className="match-body">
-                <div className="match-details">
-                    <label className="match-field">
-                        <span className="form-label">{t.matches.date}</span>
-                        <input
-                            type="date"
-                            className="match-input match-date"
-                            value={draft.date}
-                            onChange={(event) => {
-                                const date = event.target.value;
-                                setDraft((current) => ({ ...current, date }));
-                            }}
-                        />
-                    </label>
-                    <div className="match-field">
-                        <span className="form-label">{t.matches.group}</span>
-                        <DropdownMenuSelect
-                            value={draft.groupId}
-                            options={[
-                                { label: t.matches.noGroup, value: '' },
-                                ...groups.map((group) => ({ label: group.name, value: group.groupId })),
-                            ]}
-                            onChange={setGroup}
-                            ariaLabel={t.matches.group}
-                            className="match-group-select"
-                        />
-                    </div>
-                    <div className="match-result">
-                        <span className="form-label">{t.matches.result}</span>
-                        <div className="match-score">
-                            {SIDES.map((side) => (
-                                <span key={side} className={`match-score-side match-score-side--${COLOR[side]}`}>
-                                    <span className={`team-tag team-tag--${COLOR[side]}`}>{t.common.team(LABEL[side])}</span>
-                                    <input
-                                        type="text"
-                                        inputMode="numeric"
-                                        pattern="[0-9]*"
-                                        autoComplete="off"
-                                        className="match-score-input"
-                                        aria-label={t.matches.goalsOf(LABEL[side])}
-                                        placeholder="–"
-                                        value={side === 1 ? draft.team1Goals : draft.team2Goals}
-                                        onChange={(event) => {
-                                            const goals = cleanGoalsInput(event.target.value);
-                                            setDraft((current) =>
-                                                side === 1 ? { ...current, team1Goals: goals } : { ...current, team2Goals: goals },
-                                            );
-                                        }}
-                                    />
-                                </span>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-
-                <div className="match-add" ref={addRef} onKeyDown={handleSearchKey} onBlur={handleSearchBlur}>
-                    <label className="form-label" htmlFor="match-search">
-                        {t.matches.addPlayers}
-                    </label>
-                    <div className="match-search">
-                        <Icon name="search" size={16} />
-                        <input
-                            id="match-search"
-                            ref={searchRef}
-                            type="text"
-                            className="match-input match-search-input"
-                            autoComplete="off"
-                            placeholder={t.matches.search}
-                            value={query}
-                            onChange={(event) => {
-                                setQuery(event.target.value);
-                                setSearchOpen(true);
-                            }}
-                            onFocus={() => setSearchOpen(true)}
-                            onClick={() => setSearchOpen(true)}
-                        />
-                    </div>
-                    {/* Over the sides, like a menu: the match keeps its size while she searches. */}
-                    {showResults && (
-                        <div className="match-search-pop">
-                            {results.length > 0 ? (
-                                <ul className="match-search-results">
-                                    {results.map((person) => (
-                                        <li key={person.id} className={`match-search-result ${person.active === false ? 'is-inactive' : ''}`}>
-                                            <span className="match-search-name">
-                                                {person.nickname}
-                                                {person.name && <small>{person.name}</small>}
-                                            </span>
-                                            <span className={`role ${person.role.toLowerCase()}`}>{person.role}</span>
-                                            {SIDES.map((side) => (
-                                                <button
-                                                    key={side}
-                                                    type="button"
-                                                    className={`match-add-btn match-add-btn--${COLOR[side]}`}
-                                                    aria-label={`${t.matches.addTo(LABEL[side])}: ${person.nickname}`}
-                                                    onClick={() => add(person, side)}
-                                                >
-                                                    {t.common.team(LABEL[side])}
-                                                </button>
-                                            ))}
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : (
-                                <p className="match-search-empty">{found.length > 0 ? t.matches.allIn : t.matches.noOneFound}</p>
-                            )}
+            <SideNamesContext.Provider value={sideNames}>
+                <div className="match-body">
+                    {matchKinds && (
+                        <div className="match-field match-kind">
+                            <span className="form-label" id="match-kind-label">
+                                {t.matches.kind}
+                            </span>
+                            <div className="match-kinds" role="radiogroup" aria-labelledby="match-kind-label">
+                                {KINDS.map((value) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={kind === value}
+                                        className={`match-kind-btn ${kind === value ? 'active' : ''}`}
+                                        onClick={() => setKind(value)}
+                                    >
+                                        {t.matches.kinds[value]}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     )}
-                </div>
 
-                <div className="match-teams">
-                    {SIDES.map((side) => {
-                        const sidePlayers = byPosition(sides[side]);
-                        const keeperId = keeperIds[side];
-                        const gap = scorerGap(draft, side);
-                        return (
-                            <section
-                                key={side}
-                                className={`match-team match-team--${COLOR[side]}`}
-                                aria-label={t.common.team(LABEL[side])}
-                                style={{ '--count-cols': countColumns.length } as CSSProperties}
-                            >
-                                <header className="match-team-head">
-                                    <span className={`team-tag team-tag--${COLOR[side]}`}>{t.common.team(LABEL[side])}</span>
-                                    {sidePlayers.length > 0 && (
-                                        <DropdownMenuSelect
-                                            value={keeperId || ROTATE}
-                                            options={[
-                                                { label: t.matches.rotate, value: ROTATE },
-                                                ...sidePlayers.map((player) => ({ label: player.nickname, value: player.playerId })),
-                                            ]}
-                                            onChange={(value) => setKeeper(side, value)}
-                                            ariaLabel={`${t.matches.keeper}: ${t.common.team(LABEL[side])}`}
-                                            caption={t.matches.keeper}
-                                            className="match-keeper"
+                    {/* A friendly: which team against which. A tournament: ours against whom, and
+                        which tournament. */}
+                    {kind !== 'mix' && (
+                        <div className={`match-setup match-setup--${kind}`}>
+                            <div className="match-field">
+                                <span className="form-label">{t.matches.teams}</span>
+                                <div className="match-versus">
+                                    {teamPicker(1)}
+                                    <span className="match-versus-word" aria-hidden="true">
+                                        {t.matches.versus}
+                                    </span>
+                                    {kind === 'friendly' ? (
+                                        teamPicker(2)
+                                    ) : (
+                                        <input
+                                            type="text"
+                                            className="match-input match-rival"
+                                            autoComplete="off"
+                                            maxLength={60}
+                                            aria-label={t.matches.rival}
+                                            placeholder={t.matches.rivalPlaceholder}
+                                            value={draft.rival}
+                                            onChange={(event) => {
+                                                const rival = event.target.value;
+                                                setDraft((current) => ({ ...current, rival }));
+                                            }}
                                         />
                                     )}
-                                </header>
-                                {/* With a result, the names of the counts once, over their columns, like a scoresheet.
-                                    On a computer, hovering a name shows what it counts. */}
-                                {resultTyped && sidePlayers.length > 0 && (
-                                    <div className="match-counts-head" aria-hidden="true">
-                                        {countColumns.map((name) => (
-                                            <span key={name} title={countHint[name]}>
-                                                {countLabel[name]}
-                                            </span>
+                                </div>
+                            </div>
+                            {kind === 'tournament' && (
+                                <label className="match-field">
+                                    <span className="form-label">{t.matches.tournamentName}</span>
+                                    <input
+                                        type="text"
+                                        className="match-input match-tournament"
+                                        autoComplete="off"
+                                        maxLength={60}
+                                        placeholder={t.matches.tournamentPlaceholder}
+                                        value={draft.tournament}
+                                        onChange={(event) => {
+                                            const tournament = event.target.value;
+                                            setDraft((current) => ({ ...current, tournament }));
+                                        }}
+                                    />
+                                </label>
+                            )}
+                        </div>
+                    )}
+
+                    <div className="match-details">
+                        <label className="match-field">
+                            <span className="form-label">{t.matches.date}</span>
+                            <input
+                                type="date"
+                                className="match-input match-date"
+                                value={draft.date}
+                                onChange={(event) => {
+                                    const date = event.target.value;
+                                    setDraft((current) => ({ ...current, date }));
+                                }}
+                            />
+                        </label>
+                        <div className="match-field">
+                            <span className="form-label">{t.matches.group}</span>
+                            <DropdownMenuSelect
+                                value={draft.groupId}
+                                options={[
+                                    { label: t.matches.noGroup, value: '' },
+                                    ...groups.map((group) => ({ label: group.name, value: group.groupId })),
+                                ]}
+                                onChange={setGroup}
+                                ariaLabel={t.matches.group}
+                                className="match-group-select"
+                            />
+                        </div>
+                        <div className="match-result">
+                            <span className="form-label">{t.matches.result}</span>
+                            <div className={`match-score${kind === 'mix' ? '' : ' match-score--teams'}`}>
+                                {SIDES.map((side) => (
+                                    <span key={side} className={`match-score-side match-score-side--${COLOR[side]}`}>
+                                        <SideTag look={looks[side]} color={COLOR[side]} />
+                                        <input
+                                            type="text"
+                                            inputMode="numeric"
+                                            pattern="[0-9]*"
+                                            autoComplete="off"
+                                            className="match-score-input"
+                                            aria-label={t.matches.goalsOf(looks[side].name)}
+                                            placeholder="–"
+                                            value={side === 1 ? draft.team1Goals : draft.team2Goals}
+                                            onChange={(event) => {
+                                                const goals = cleanGoalsInput(event.target.value);
+                                                setDraft((current) =>
+                                                    side === 1 ? { ...current, team1Goals: goals } : { ...current, team2Goals: goals },
+                                                );
+                                            }}
+                                        />
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="match-add" ref={addRef} onKeyDown={handleSearchKey} onBlur={handleSearchBlur}>
+                        <label className="form-label" htmlFor="match-search">
+                            {t.matches.addPlayers}
+                        </label>
+                        <div className="match-search">
+                            <Icon name="search" size={16} />
+                            <input
+                                id="match-search"
+                                ref={searchRef}
+                                type="text"
+                                className="match-input match-search-input"
+                                autoComplete="off"
+                                placeholder={t.matches.search}
+                                value={query}
+                                onChange={(event) => {
+                                    setQuery(event.target.value);
+                                    setSearchOpen(true);
+                                }}
+                                onFocus={() => setSearchOpen(true)}
+                                onClick={() => setSearchOpen(true)}
+                            />
+                        </div>
+                        {/* Over the sides, like a menu: the match keeps its size while she searches. */}
+                        {showResults && (
+                            <div className="match-search-pop">
+                                {results.length > 0 ? (
+                                    <ul className="match-search-results">
+                                        {results.map((person) => (
+                                            <li key={person.id} className={`match-search-result ${person.active === false ? 'is-inactive' : ''}`}>
+                                                <span className="match-search-name">
+                                                    {person.nickname}
+                                                    {person.name && <small>{person.name}</small>}
+                                                </span>
+                                                <span className={`role ${person.role.toLowerCase()}`}>{person.role}</span>
+                                                {shownSides.map((side) => {
+                                                    const look = looks[side];
+                                                    return (
+                                                        <button
+                                                            key={side}
+                                                            type="button"
+                                                            className={`match-add-btn ${look.style ? 'match-add-btn--team' : `match-add-btn--${COLOR[side]}`}`}
+                                                            style={look.style}
+                                                            title={look.style ? look.name : undefined}
+                                                            aria-label={`${t.matches.addTo(look.name)}: ${person.nickname}`}
+                                                            onClick={() => add(person, side)}
+                                                        >
+                                                            <span className="match-add-name">{look.name}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </li>
                                         ))}
+                                    </ul>
+                                ) : (
+                                    <p className="match-search-empty">{found.length > 0 ? t.matches.allIn : t.matches.noOneFound}</p>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className={`match-teams${kind === 'tournament' ? ' match-teams--tournament' : ''}`}>
+                        {shownSides.map((side) => {
+                            const sidePlayers = byPosition(sides[side]);
+                            const keeperId = keeperIds[side];
+                            const gap = scorerGap(draft, side);
+                            // Up and down from the bench (1/12): only when a side has more than five, or
+                            // someone is already down, so a 5 against 5 keeps its rows as they were.
+                            const benchable = matchKinds && (sidePlayers.length > 5 || sidePlayers.some((player) => player.bench));
+                            const teamId = teamOf(side);
+                            const squadLeft = teamId ? squadOf(people, teamId).filter((person) => !inMatch.has(person.id)).length : 0;
+                            return (
+                                <section
+                                    key={side}
+                                    className={`match-team match-team--${COLOR[side]}`}
+                                    aria-label={looks[side].name}
+                                    style={{ '--count-cols': countColumns.length } as CSSProperties}
+                                >
+                                    <header className="match-team-head">
+                                        <SideTag look={looks[side]} color={COLOR[side]} />
+                                        {sidePlayers.length > 0 && (
+                                            <DropdownMenuSelect
+                                                value={keeperId || ROTATE}
+                                                options={[
+                                                    { label: t.matches.rotate, value: ROTATE },
+                                                    ...sidePlayers.map((player) => ({ label: player.nickname, value: player.playerId })),
+                                                ]}
+                                                onChange={(value) => setKeeper(side, value)}
+                                                ariaLabel={`${t.matches.keeper}: ${looks[side].name}`}
+                                                caption={t.matches.keeper}
+                                                className="match-keeper"
+                                            />
+                                        )}
+                                    </header>
+                                    {/* With a result, the names of the counts once, over their columns, like a scoresheet.
+                                        On a computer, hovering a name shows what it counts. */}
+                                    {resultTyped && sidePlayers.length > 0 && (
+                                        <div className="match-counts-head" aria-hidden="true">
+                                            {countColumns.map((name) => (
+                                                <span key={name} title={countHint[name]}>
+                                                    {countLabel[name]}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                    {sidePlayers.length === 0 ? (
+                                        <p className="match-team-empty">{t.matches.nobodyYet}</p>
+                                    ) : (
+                                        <ul className="match-team-players">
+                                            {sidePlayers.map((player) => {
+                                                const { role, secondaryRole, rating } = player.snapshot;
+                                                const inGoal = keeperId === player.playerId;
+                                                const benchLabel = player.bench ? t.matches.toStarters(player.nickname) : t.matches.toBench(player.nickname);
+                                                return (
+                                                    <li
+                                                        key={player.playerId}
+                                                        className={`match-player${player.bench ? ' is-bench' : ''}`}
+                                                        data-player={player.playerId}
+                                                    >
+                                                        <div className="match-player-line">
+                                                            <Avatar person={peopleById.get(player.playerId)} nickname={player.nickname} />
+                                                            <span className="match-player-name">{player.nickname}</span>
+                                                            <span className={`role ${role.toLowerCase()}`}>{role}</span>
+                                                            {secondaryRole && (
+                                                                <span
+                                                                    className={`role role--second ${secondaryRole.toLowerCase()}`}
+                                                                    title={t.card.secondRole(secondaryRole)}
+                                                                    aria-label={t.card.secondRole(secondaryRole)}
+                                                                >
+                                                                    {secondaryRole}
+                                                                </span>
+                                                            )}
+                                                            {inGoal && <span className="match-player-keeper">{t.matches.keeperTag}</span>}
+                                                            {player.bench && <span className="match-player-bench">{t.matches.benchTag}</span>}
+                                                            <span className="match-player-end">
+                                                                {!privacyMode && <span className="match-player-rating">{rating}</span>}
+                                                                {benchable && (
+                                                                    <button
+                                                                        type="button"
+                                                                        className="icon-btn match-player-sub"
+                                                                        aria-label={benchLabel}
+                                                                        title={benchLabel}
+                                                                        onClick={() => toggleBench(player.playerId)}
+                                                                    >
+                                                                        <Icon name={player.bench ? 'arrowUp' : 'arrowDown'} size={16} />
+                                                                    </button>
+                                                                )}
+                                                                {kind !== 'tournament' && (
+                                                                    <button
+                                                                        type="button"
+                                                                        className="icon-btn match-player-move"
+                                                                        aria-label={t.matches.move(player.nickname)}
+                                                                        title={t.matches.move(player.nickname)}
+                                                                        onClick={() => setDraft((current) => movePlayer(current, player.playerId))}
+                                                                    >
+                                                                        <Icon name="arrowsBoth" size={16} />
+                                                                    </button>
+                                                                )}
+                                                                <button
+                                                                    type="button"
+                                                                    className="icon-btn match-player-remove"
+                                                                    aria-label={t.matches.remove(player.nickname)}
+                                                                    title={t.matches.remove(player.nickname)}
+                                                                    onClick={() => setDraft((current) => removePlayer(current, player.playerId))}
+                                                                >
+                                                                    <Icon name="x" size={16} />
+                                                                </button>
+                                                            </span>
+                                                        </div>
+                                                        {/* The counts come with the result: before the match there is nothing to count. */}
+                                                        {resultTyped && (
+                                                            <div className="match-player-counts">
+                                                                {countColumns.map((name) => (
+                                                                    <Counter
+                                                                        key={name}
+                                                                        name={name}
+                                                                        what={countLabel[name]}
+                                                                        value={player[name]}
+                                                                        nickname={player.nickname}
+                                                                        onStep={(delta) => step(player.playerId, name, delta)}
+                                                                        t={t}
+                                                                    />
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    )}
+                                    {/* A team of the Teams tab brings its active players in one tap (1/12). */}
+                                    {squadLeft > 0 && (
+                                        <button
+                                            type="button"
+                                            className="match-squad"
+                                            onClick={() => setDraft((current) => addPlayers(current, squadOf(people, teamId), side))}
+                                        >
+                                            <Icon name="plus" size={14} />
+                                            {t.matches.squad(squadLeft)}
+                                        </button>
+                                    )}
+                                    {gap && gap.named !== gap.total && <p className="match-team-hint">{t.matches.scorers(gap.named, gap.total)}</p>}
+                                </section>
+                            );
+                        })}
+                        {/* The rival of a tournament: only its name and its goals (1/12). */}
+                        {kind === 'tournament' && (
+                            <section className="match-team match-team--rival" aria-label={t.matches.rival}>
+                                <header className="match-team-head">
+                                    <SideTag look={{ name: draft.rival.trim() || t.matches.rival, rival: true }} color="black" />
+                                </header>
+                                <p className="match-team-empty">{t.matches.rivalNote}</p>
+                                {hiddenCount > 0 && <p className="match-team-hint match-hidden">{t.matches.hiddenSide(hiddenCount)}</p>}
+                            </section>
+                        )}
+                    </div>
+
+                    <section className="match-measure">
+                        <h4 className="match-section-title">{t.matches.measureTitle}</h4>
+                        {kind === 'tournament' ? (
+                            <p className="match-measure-note">{t.matches.notMeasured}</p>
+                        ) : analysis ? (
+                            <>
+                                {/* A friendly measures how even its starters are: the links and the hard
+                                    rules are for building mixes. */}
+                                <Summary
+                                    report={analysis.report}
+                                    privacyMode={privacyMode}
+                                    t={t}
+                                    rules={analysis.rules}
+                                    balanceOnly={kind === 'friendly'}
+                                />
+                                {kind !== 'friendly' && <RulesBlock rules={analysis.rules} privacyMode={privacyMode} t={t} />}
+                                <button
+                                    type="button"
+                                    className="result-btn analysis-toggle-btn"
+                                    onClick={() => setShowAnalysis((shown) => !shown)}
+                                    aria-expanded={showAnalysis}
+                                >
+                                    {showAnalysis ? t.result.hideAnalysis : t.result.showAnalysis}
+                                    <span className={`result-btn-caret ${showAnalysis ? 'is-open' : ''}`}>
+                                        <Icon name="chevronDown" size={14} />
+                                    </span>
+                                </button>
+                                {showAnalysis && (
+                                    <div className="result-panel">
+                                        <Analysis option={analysis} privacyMode={privacyMode} t={t} balanceOnly={kind === 'friendly'} />
                                     </div>
                                 )}
-                                {sidePlayers.length === 0 ? (
-                                    <p className="match-team-empty">{t.matches.nobodyYet}</p>
-                                ) : (
-                                    <ul className="match-team-players">
-                                        {sidePlayers.map((player) => {
-                                            const { role, secondaryRole, rating } = player.snapshot;
-                                            const inGoal = keeperId === player.playerId;
-                                            return (
-                                                <li key={player.playerId} className="match-player" data-player={player.playerId}>
-                                                    <div className="match-player-line">
-                                                        <Avatar person={peopleById.get(player.playerId)} nickname={player.nickname} />
-                                                        <span className="match-player-name">{player.nickname}</span>
-                                                        <span className={`role ${role.toLowerCase()}`}>{role}</span>
-                                                        {secondaryRole && (
-                                                            <span
-                                                                className={`role role--second ${secondaryRole.toLowerCase()}`}
-                                                                title={t.card.secondRole(secondaryRole)}
-                                                                aria-label={t.card.secondRole(secondaryRole)}
-                                                            >
-                                                                {secondaryRole}
-                                                            </span>
-                                                        )}
-                                                        {inGoal && <span className="match-player-keeper">{t.matches.keeperTag}</span>}
-                                                        <span className="match-player-end">
-                                                            {!privacyMode && <span className="match-player-rating">{rating}</span>}
-                                                            <button
-                                                                type="button"
-                                                                className="icon-btn match-player-move"
-                                                                aria-label={t.matches.move(player.nickname)}
-                                                                title={t.matches.move(player.nickname)}
-                                                                onClick={() => setDraft((current) => movePlayer(current, player.playerId))}
-                                                            >
-                                                                <Icon name="arrowsBoth" size={16} />
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                className="icon-btn match-player-remove"
-                                                                aria-label={t.matches.remove(player.nickname)}
-                                                                title={t.matches.remove(player.nickname)}
-                                                                onClick={() => setDraft((current) => removePlayer(current, player.playerId))}
-                                                            >
-                                                                <Icon name="x" size={16} />
-                                                            </button>
-                                                        </span>
-                                                    </div>
-                                                    {/* The counts come with the result: before the match there is nothing to count. */}
-                                                    {resultTyped && (
-                                                        <div className="match-player-counts">
-                                                            {countColumns.map((name) => (
-                                                                <Counter
-                                                                    key={name}
-                                                                    name={name}
-                                                                    what={countLabel[name]}
-                                                                    value={player[name]}
-                                                                    nickname={player.nickname}
-                                                                    onStep={(delta) => step(player.playerId, name, delta)}
-                                                                    t={t}
-                                                                />
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                )}
-                                {gap && gap.named !== gap.total && <p className="match-team-hint">{t.matches.scorers(gap.named, gap.total)}</p>}
-                            </section>
-                        );
-                    })}
+                            </>
+                        ) : (
+                            <p className="match-measure-note">
+                                <TeamText
+                                    text={
+                                        benchCount > 0
+                                            ? t.matches.needsFiveStarters(startersOn(noted, 1), startersOn(noted, 2))
+                                            : t.matches.needsFive(sides[1].length, sides[2].length)
+                                    }
+                                    t={t}
+                                />
+                            </p>
+                        )}
+                    </section>
                 </div>
-
-                <section className="match-measure">
-                    <h4 className="match-section-title">{t.matches.measureTitle}</h4>
-                    {analysis ? (
-                        <>
-                            <Summary report={analysis.report} privacyMode={privacyMode} t={t} rules={analysis.rules} />
-                            <RulesBlock rules={analysis.rules} privacyMode={privacyMode} t={t} />
-                            <button
-                                type="button"
-                                className="result-btn analysis-toggle-btn"
-                                onClick={() => setShowAnalysis((shown) => !shown)}
-                                aria-expanded={showAnalysis}
-                            >
-                                {showAnalysis ? t.result.hideAnalysis : t.result.showAnalysis}
-                                <span className={`result-btn-caret ${showAnalysis ? 'is-open' : ''}`}>
-                                    <Icon name="chevronDown" size={14} />
-                                </span>
-                            </button>
-                            {showAnalysis && (
-                                <div className="result-panel">
-                                    <Analysis option={analysis} privacyMode={privacyMode} t={t} />
-                                </div>
-                            )}
-                        </>
-                    ) : (
-                        <p className="match-measure-note">
-                            <TeamText text={t.matches.needsFive(sides[1].length, sides[2].length)} t={t} />
-                        </p>
-                    )}
-                </section>
-            </div>
+            </SideNamesContext.Provider>
 
             <footer className="form-actions match-actions">
                 {missing && <span className="match-missing">{missing}</span>}

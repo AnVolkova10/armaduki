@@ -258,6 +258,48 @@
   margin-left: 0;
 }
 
+/* A friendly's team named in a sentence (1/12): on its two colours, like the card's corner. */
+.team-word--team {
+  padding: 0 0.3em;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--team-color-1) 0 50%, var(--team-color-2) 50% 100%);
+  color: var(--team-text-color);
+}
+
+/* A team's tag (1/12): the same pill on its two colours. A long name is cut with «…» inside it. */
+.team-tag--team,
+.team-tag--rival {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.team-tag-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.team-tag--team {
+  background: linear-gradient(135deg, var(--team-color-1) 0 50%, var(--team-color-2) 50% 100%);
+  color: var(--team-text-color);
+}
+
+/* A team with a light and a dark colour: a thin halo keeps its name readable over both. */
+.team-tag--team,
+.team-word--team,
+.match-add-btn--team {
+  text-shadow:
+    0 0 2px var(--team-text-halo, transparent),
+    0 0 1px var(--team-text-halo, transparent);
+}
+
+/* A tournament's rival: only a name, so only an outline, apart from the teams of the Teams tab. */
+.team-tag--rival {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--text);
+}
+
 .team-word--red {
   color: var(--team-red);
 }
@@ -377,6 +419,11 @@
   margin: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
+}
+
+/* A friendly (1/12): only how even, in one cell. */
+.result-summary--balance {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .summary-cell {
