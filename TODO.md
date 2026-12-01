@@ -21,7 +21,7 @@ Tablero vivo de la app (v2): qué se hizo, qué sigue y en qué orden. La v1 (Fa
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `clasp` (`npm run backend:release`). Producción usa la versión 25 (30/11/2026); la 24 queda para volver atrás.
+- [x] Backend: Google Sheets + Apps Script, publicado con `clasp` (`npm run backend:release`). Producción usa la versión 26 (1/12/2026); la 25 queda para volver atrás.
 - [x] El ID de la planilla vive en las propiedades del script, no en el código; el Script ID, en `apps-script/.clasp.json`, que git ignora.
 - [x] Una sola implementación del backend en producción, más `@HEAD`; las viejas se borraron (18/11). Las versiones quedan en el historial del script.
 - [x] `main` publica en Vercel. El repo es público: ningún ID, clave ni dato de la planilla entra al repo.
@@ -455,7 +455,7 @@ Las anotó Ángela en Notion y las pidió el 1/12, antes de las estadísticas. L
     - elegir desde la lista de partidos y desde «Ver partido», con el aviso de quiénes quedaron afuera;
     - el pie del partido, que entra a 360 px.
   - **Las suites de los sprints 3b a 9 siguen pasando,** con los nombres nuevos del menú «Orden».
-- [ ] Publicar el backend (versión 26) con `npm run backend:release`.
+- [x] Backend publicado con `npm run backend:release` (1/12): producción pasó de la versión 25 a la 26, y las pruebas del pase dieron bien antes y después. Una lectura de control confirmó que avisa que manda el registro de partidos, con una entrada por partido, cada una con su día y su gente, y que los partidos siguen iguales: 2 partidos y 20 filas de jugadorxs, antes y después. Con la versión 25 la app anda igual, con la lista en el orden de creación.
 - [ ] **Ángela:** probar las cinco (pasos abajo).
 
 Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila):
