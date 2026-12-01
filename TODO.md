@@ -467,6 +467,63 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 5. **El loader nuevo** aparece cuando algo tarda: por ejemplo, al abrir «Partidos». Es la pelota picando con su frase.
 6. Si algo no te cierra, decime qué.
 
+## Antes del Sprint 10 - Tipos de partido: mezcla, amistoso y torneo (hecho, falta tu prueba)
+
+Pedido de Ángela (1/12): anotar partidos que no son un 5 contra 5 mezclado.
+- **Amistoso:** dos equipos de la pestaña `Teams`, con gente anotada en la app y cambios durante el partido.
+- **Torneo:** uno de sus equipos contra un rival que no está en la app.
+
+Va antes de las estadísticas, porque cambia lo que van a contar. Lo que decidió Ángela (1/12), y cómo quedó:
+
+- [x] **Tres tipos**, arriba de todo en el partido: «Mezcla», «Amistoso» y «Torneo» («Mix», «Friendly» y «Tournament» en inglés).
+  - «Mezcla» es ROJO contra NEGRO, como hasta ahora. «Anotar partido» arranca como mezcla, y los partidos anotados hasta ahora son mezcla.
+  - En la planilla, `kind` vale `mix`, `friendly` o `tournament`; vacío es mezcla.
+- [x] **Amistoso:**
+  - Debajo del tipo, «Equipos»: un equipo «vs» el otro, de la pestaña `Teams`, con sus colores. El segundo menú no ofrece el que ya está elegido en el primero.
+  - Desde ahí, el resultado, la cabecera de cada lado, los botones del buscador y las frases del análisis dicen el nombre del equipo, sobre sus colores, en lugar de ROJO y NEGRO. Un nombre largo se corta con «…».
+- [x] **«Sumar el plantel»:** al pie de cada lado, por ejemplo «Sumar el plantel (7)». De un toque suma como titulares a lxs activxs que tienen ese equipo en su ficha y no están en el partido. Después se saca con × a quien no vino.
+- [x] **Titulares y suplentes:**
+  - Con más de 5 en un lado, cada fila tiene una flecha, como en las planillas de fútbol: ↓ la manda al banco y ↑ la vuelve a titular. En un 5 contra 5 no aparecen.
+  - La fila no se mueve: queda más tenue y dice «banco». Es más corto que «suplente», así en un teléfono de 360 px le queda lugar al nombre.
+  - Se mide solo a lxs titulares: con 5 contra 5 aparece «Cuánto mide»; si no, una línea dice cuántxs titulares tiene cada lado. Se puede subir y bajar a gusto para mirar cada momento. No hay historial de cambios: queda como quede.
+  - Lxs del banco también tienen sus contadores: unx suplente también hace goles.
+- [x] **Cuánto mide en un amistoso:** el balance y el análisis, sin los vínculos ni las reglas del generador (owner bias, avoids, límites de GK y DEF), que son para armar mezclas. Se puede cambiar si querés verlas.
+- [x] **Torneo:**
+  - «Equipos»: tu equipo «vs» el rival, que se escribe; y «Torneo», su nombre, si tiene.
+  - Se anota solo tu lado: jugadorxs, arquerx, goles, positivos y negativos, y el resultado. Tu arquerx fijx se lleva los goles del rival, para las estadísticas de arquerxs.
+  - Junto al resultado, el rival dice «Rival», así nada se mueve mientras escribís su nombre. Su nombre aparece en un recuadro al lado de tu equipo.
+  - No hay ⇄ ni «Cuánto mide»: para medir hacen falta los dos equipos.
+  - Si pasás una mezcla a torneo, lxs del otro lado quedan ocultxs, no se borran: un aviso dice que no se guardan, y volviendo a mezcla aparecen. Si unx de ellxs jugó en tu equipo, lx buscás y lx sumás.
+  - En la planilla, `rival` y `tournament`, de texto.
+- [x] **La lista:** un amistoso dice «Amistoso» junto al grupo, y el resultado con los dos equipos: «[EQUIPO A] 3 a 2 [EQUIPO B]», o «vs» si todavía no tiene. Un torneo dice «Torneo» con su nombre, y tu equipo contra el rival.
+- [x] **El orden «Partidos»:** cuentan los amistosos y los torneos (de un torneo, tu lado). Así arriba quedan lxs que están activxs y se pueden invitar, y quien se fue de viaje o se lesionó baja de a poco.
+- [x] **La planilla** (backend, versión 27):
+  - `MatchHistory` suma `kind`, `team1TeamId`, `team2TeamId`, `rival` y `tournament`;
+  - `MatchPlayers` suma `bench`;
+  - una app instalada de antes que guarda un partido no le borra el tipo, los equipos ni el banco;
+  - con la versión 26 la app anda igual, sin tipos ni banco: todo es mezcla.
+- [x] **Un detalle de colores:** un equipo con un color claro y uno oscuro (azul y amarillo, por ejemplo) no tiene un color de letra que se lea sobre los dos. En estas etiquetas el nombre lleva un halo finito del tono contrario, solo en esos casos.
+- [x] Verificado: lint, tipos, 229 tests, build y pruebas en Edge contra una API local que corre `Code.gs` sobre planillas en memoria (nada tocó la planilla real). Con equipos y jugadorxs inventadxs, en compu y teléfono, también a 360 px, en los dos idiomas:
+  - **Una prueba nueva de los tipos:** 53 chequeos en la compu y 58 en el teléfono. Cubren esto:
+    - el amistoso con sus dos equipos y sus planteles;
+    - el banco, con las filas quietas y la medida con 5 titulares contra 5;
+    - guardarlo, volver a abrirlo y verlo en la lista;
+    - una mezcla de antes pasada a amistoso, con su resultado y sus goles;
+    - el torneo: el rival y el torneo se escriben sin que nada se mueva, se guarda solo tu lado y lx arquerx se lleva los goles del rival;
+    - el otro lado oculto en un torneo, y unx recuperadx;
+    - un backend de antes, sin tipos ni banco;
+    - los nombres largos a 360 px, también con los ratings a la vista.
+  - **Las suites de los sprints 3b a 10 siguen pasando.**
+- [ ] **Ángela:** probar (pasos abajo).
+
+Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila):
+
+1. **El amistoso de hoy:** si lo anotaste como mezcla, abrilo en «Partidos», tocá «Amistoso» y elegí los dos equipos. Quedan todxs en su lado, con el resultado y los goles. Guardá: en la lista dice «Amistoso» y los dos equipos.
+2. **Uno nuevo:** «+ Nuevo partido», «Amistoso», elegí los equipos y tocá «Sumar el plantel» en cada lado. Sacá con × a quien no vino.
+3. **El banco:** con más de 5 en un lado, mandá gente al banco con ↓ hasta que queden 5 contra 5: aparece «Cuánto mide». Subí y bajá con ↑ y ↓ para comparar.
+4. **Un torneo:** «Torneo», tu equipo, el rival y el nombre del torneo; «Sumar el plantel» y el resultado.
+5. Si algo no te cierra, decime qué.
+
 ## Sprint 10 - Estadísticas
 
 Objetivo: ver cómo van lxs jugadorxs y los grupos con los partidos anotados en el Sprint 9. Los detalles se charlan antes de empezar.
@@ -474,7 +531,7 @@ Objetivo: ver cómo van lxs jugadorxs y los grupos con los partidos anotados en 
 - [ ] Por jugadorx: partidos jugados, ganados, empatados y perdidos, goles, positivos y negativos (estos dos, solo sin privacy mode). Un positivo pesa lo mismo que un gol y un negativo resta uno (Ángela, 30/11).
 - [ ] Arquerxs (Ángela, 30/11): con «Al arco», los partidos como arquerx fijx, los goles en contra y las vallas invictas. Cuando un equipo rotaba no se sabe quién atajó cada gol, así que esos partidos no cuentan para nadie como arquerx.
 - [ ] Lo mismo por grupo y entre dos fechas (sin lugar: el nombre del grupo lo dice, 30/11).
-- [ ] Cruzar lo que medía cada partido con cómo terminó, y comparar los equipos de la app con los armados a mano. Con varios partidos anotados, eso sirve para ajustar los pesos del score y probar la propuesta de rating y atributos (Sprint 2 y «Cosas por cerrar»).
+- [ ] Cruzar lo que medía cada partido con cómo terminó, y comparar los equipos de la app con los armados a mano. Solo con mezclas: en un amistoso los titulares quedan como quedaron al mirar, así que lo que mide no es lo que se jugó (1/12). Con varios partidos anotados, eso sirve para ajustar los pesos del score y probar la propuesta de rating y atributos (Sprint 2 y «Cosas por cerrar»).
 
 ## Sprint 11 - Bonus por mismo equipo
 
