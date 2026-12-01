@@ -741,7 +741,7 @@ test('readAll says this backend saves matches, and gives the highest player id e
   const history = createSheet('RelationshipHistory', [HISTORY_HEADERS, ['20', '2', 1, 0, '']]);
   const env = loadAppsScript([createSheet('Players', [HEADERS, ana, bea])]);
   let all = get(env, 'readAll') as ReadAll;
-  assert.deepEqual(all.capabilities, ['matches', 'positives']);
+  assert.deepEqual(all.capabilities, ['matches', 'positives', 'matchLog']);
   assert.equal(all.highestPlayerId, 2, 'Ana (1) and Bea (2), and Ana wants 2');
 
   assert.equal(post(env, { action: 'add', id: '9', nickname: 'Isa' }), 'Added');
@@ -807,4 +807,41 @@ test('a player who played a match keeps their id taken, even if their row is del
   assert.equal((get(env, 'readAll') as ReadAll).highestPlayerId, 30, 'nobody has 30 in Players');
   saveMatch(env, { ...sample, matchId: 'later', players: [matchPlayer('2', 'Bea', 1)] });
   assert.equal(env.property('HIGHEST_PLAYER_ID'), '30', 'a lower id never lowers it');
+});
+
+// 1/12: readAll says who played each match, on which day and with which group, so the list can
+// open with whoever plays most first. Only that: the whole matches wait for «Matches».
+type MatchLogEntry = { date: string; groupId: string; playerIds: string[] };
+
+test('readAll brings the log of who played each match, and nothing else of them', () => {
+  const env = loadAppsScript([createSheet('Players', [HEADERS, ana, bea])]);
+  assert.deepEqual((get(env, 'readAll') as ReadAll & { matchLog?: MatchLogEntry[] }).matchLog, [], 'no matches yet: an empty log');
+
+  saveMatch(env, sample);
+  saveMatch(env, { ...sample, matchId: 'later', date: '2026-10-20', groupId: '', players: [matchPlayer('2', 'Bea', 1), matchPlayer('7', 'Gabi', 2)] });
+  const all = get(env, 'readAll') as ReadAll & { matchLog?: MatchLogEntry[]; matches?: unknown };
+
+  assert.deepEqual(all.matchLog, [
+    { date: '2026-10-13', groupId: '2026-11', playerIds: ['1', '2', '3', '4'] },
+    { date: '2026-10-20', groupId: '', playerIds: ['2', '7'] },
+  ]);
+  assert.equal(all.matches, undefined, 'the matches themselves are still read on their own');
+});
+
+test('the log reads a day typed by hand as that day, gives an older match its saved day, and skips empty rows', () => {
+  const history = createSheet('MatchHistory', [
+    [...V1_MATCH_HEADERS, ...SPRINT_9_MATCH_HEADERS],
+    ['typed', '', '1|2', '1', '2', '', '', '', false, new Date(Date.UTC(2026, 9, 13, 3)), 'martes', '', 3, 1, '', '', 'manual', ''],
+    ['v1', '2026-09-01T22:00:00.000Z', '3|4', '3', '4', '', 'STRICT', '', false, '', '', '', '', '', '', '', '', ''],
+    ['', '', '5|6', '', '', '', '', '', false, "'2026-11-20", '', '', '', '', '', '', '', ''],
+    ['nobody', '', '', '', '', '', '', '', false, "'2026-11-21", '', '', '', '', '', '', '', ''],
+  ]);
+  const env = loadAppsScript([createSheet('Players', [HEADERS, ana]), history]);
+
+  const { matchLog } = get(env, 'readAll') as ReadAll & { matchLog?: MatchLogEntry[] };
+
+  assert.deepEqual(matchLog, [
+    { date: '2026-10-13', groupId: 'martes', playerIds: ['1', '2'] },
+    { date: '2026-09-01', groupId: '', playerIds: ['3', '4'] },
+  ]);
 });

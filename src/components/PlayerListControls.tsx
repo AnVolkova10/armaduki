@@ -98,6 +98,7 @@ export function PlayerListControls({ controls, onChange, privacyMode, teams, gro
     const sortOptions = useMemo<DropdownMenuOption[]>(
         () =>
             [
+                { value: 'played', label: t.controls.sortPlayed },
                 { value: 'none', label: t.controls.sortDefault },
                 { value: 'selected', label: t.controls.sortSelected },
                 { value: 'score', label: t.controls.sortScore },

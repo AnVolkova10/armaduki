@@ -12,7 +12,11 @@ export type ScoreFilter = 'all' | `${number}`;
  * without one, to see who is left to load (Sprint 7). The prefix keeps an id like "all" apart.
  */
 export type CatalogFilter = 'all' | 'none' | `id:${string}`;
-export type SortMode = 'none' | 'selected' | 'score' | 'position' | 'shirt' | 'team';
+/**
+ * 'played' (1/12) is the order on opening: whoever plays most first, lately weighing more (see
+ * playedOrder.ts). 'none' is the order players were added in, as the sheet has them.
+ */
+export type SortMode = 'played' | 'none' | 'selected' | 'score' | 'position' | 'shirt' | 'team';
 export type SortDirection = 'desc' | 'asc';
 
 /** Search, filters and sort of the player list. */
@@ -32,7 +36,7 @@ export const DEFAULT_LISTING_CONTROLS: ListingControls = {
     score: 'all',
     team: 'all',
     group: 'all',
-    sort: 'none',
+    sort: 'played',
     scoreDirection: 'desc',
 };
 
@@ -70,7 +74,7 @@ export function applyPrivacyMode(controls: ListingControls, privacyMode: boolean
     return {
         ...controls,
         score: 'all',
-        sort: controls.sort === 'score' ? 'none' : controls.sort,
+        sort: controls.sort === 'score' ? DEFAULT_LISTING_CONTROLS.sort : controls.sort,
         scoreDirection: 'desc',
     };
 }
@@ -91,7 +95,7 @@ function offeredFilter(filter: CatalogFilter, catalog: ReadonlyMap<string, strin
 export function applyCatalogs(controls: ListingControls, catalogs: ListingCatalogs): ListingControls {
     const team = offeredFilter(controls.team, catalogs.teams);
     const group = offeredFilter(controls.group, catalogs.groups);
-    const sort = controls.sort === 'team' && catalogs.teams.size === 0 ? 'none' : controls.sort;
+    const sort = controls.sort === 'team' && catalogs.teams.size === 0 ? DEFAULT_LISTING_CONTROLS.sort : controls.sort;
     if (team === controls.team && group === controls.group && sort === controls.sort) return controls;
     return { ...controls, team, group, sort };
 }
@@ -139,12 +143,16 @@ function compareShirts(a: Person, b: Person): number {
  *
  * A role filter also brings whoever has that role as their second position, after the ones who
  * play it as their main one (Sprint 7); only the "selected" sort puts the picks before that.
+ * `played` is how much each one plays (playedWeights): the 'played' sort goes by it, and so do the
+ * picks and the rest under 'selected'. Ties, and whoever never played, keep the order they were
+ * added in.
  */
 export function filterAndSortPeople<T extends Person>(
     people: readonly T[],
     controls: ListingControls,
     selectedIds: ReadonlySet<string>,
     catalogs: ListingCatalogs = NO_CATALOGS,
+    played: ReadonlyMap<string, number> = new Map(),
 ): T[] {
     const query = normalizeSearch(controls.query);
     const targetScore = controls.score === 'all' ? null : Number(controls.score);
@@ -167,10 +175,14 @@ export function filterAndSortPeople<T extends Person>(
     // Main position first, second position after (0 when there is no role filter).
     const byRole = (a: T, b: T) => (role === null ? 0 : Number(a.role !== role) - Number(b.role !== role));
     const byNickname = (a: T, b: T) => a.nickname.localeCompare(b.nickname);
+    // Array.sort keeps the order of equals, so ties stay in the order they were added in.
+    const byPlayed = (a: T, b: T) => (played.get(b.id) ?? 0) - (played.get(a.id) ?? 0);
 
     switch (controls.sort) {
+        case 'played':
+            return filtered.sort((a, b) => byRole(a, b) || byPlayed(a, b));
         case 'selected':
-            return sortSelectedFirst(filtered.sort(byRole), selectedIds);
+            return sortSelectedFirst(filtered.sort((a, b) => byRole(a, b) || byPlayed(a, b)), selectedIds);
         case 'score':
             // Ties always go by nickname A-Z, in both directions.
             return filtered.sort((a, b) =>

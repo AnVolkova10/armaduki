@@ -282,3 +282,27 @@ test('team and group filters count as active, and the inactive filter still work
   assert.deepEqual(of({ group: catalogFilter('segurola') }), ['Rana', 'Inés']);
   assert.deepEqual(of({ group: catalogFilter('segurola'), role: 'inactive' }), ['Eli']);
 });
+
+// ---------------------------------------------------------------------------
+// «Plays most» (1/12): the order on opening, by how much each one plays lately. Ties, and whoever
+// never played, keep the order they were added in.
+// ---------------------------------------------------------------------------
+
+test('«Plays most» opens the list: whoever plays most first, the rest in the order they were added', () => {
+  const played = new Map([['4', 2.5], ['6', 1], ['2', 1]]);
+  const sorted = (patch: Partial<ListingControls>, selected: string[] = []) =>
+    nicknames(filterAndSortPeople(people, controls(patch), new Set(selected), NO_CATALOGS, played));
+
+  assert.equal(DEFAULT_LISTING_CONTROLS.sort, 'played');
+  // Bea 2.5; Inés and Dani tie at 1 and keep their order; then Rana, Ana, Caro, who never played.
+  assert.deepEqual(sorted({}), ['Bea', 'Inés', 'Dani', 'Rana', 'Ana', 'Caro']);
+  assert.deepEqual(sorted({ sort: 'none' }), ['Rana', 'Inés', 'Ana', 'Bea', 'Caro', 'Dani'], 'the order they were added in');
+  assert.deepEqual(sorted({ sort: 'selected' }, ['5', '2']), ['Inés', 'Caro', 'Bea', 'Dani', 'Rana', 'Ana'], 'the picks first, each part by who plays most');
+  assert.deepEqual(sorted({ role: 'MID' }), ['Bea', 'Inés']);
+  assert.deepEqual(list({}), ['Rana', 'Inés', 'Ana', 'Bea', 'Caro', 'Dani'], 'with no matches at all, as they were added');
+});
+
+test('privacy mode and a missing team catalog fall back to «Plays most», the order on opening', () => {
+  assert.equal(applyPrivacyMode(controls({ sort: 'score' }), true).sort, 'played');
+  assert.equal(applyCatalogs(controls({ sort: 'team' }), NO_CATALOGS).sort, 'played');
+});

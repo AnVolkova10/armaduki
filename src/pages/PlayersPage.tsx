@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import useAppStore from '../store/useAppStore';
 import { ActionButton } from '../components/ActionButton';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -59,8 +60,12 @@ export function PlayersPage() {
         isReading,
         teamsCatalog,
         groupsCatalog,
+        matchLog,
     } = useAppStore();
     const t = useT();
+    // Coming from a saved match whose players were just picked (1/12): the picks open on top.
+    const location = useLocation();
+    const picksFirst = Boolean((location.state as { picksFirst?: boolean } | null)?.picksFirst);
     const isLoading = peopleStatus === 'loading';
     const isLoaded = peopleStatus === 'loaded';
     // Opened from the copy saved on this device: picking works at once, editing waits for the sheet.
@@ -92,6 +97,8 @@ export function PlayersPage() {
         privacyMode,
         MATCH_SIZE,
         catalogs,
+        matchLog,
+        picksFirst,
     );
     // The same cards in another order travel to their new place (the picks going to the top).
     useFlipList(gridRef, visiblePeople.map((person) => person.id).join(','));
@@ -122,6 +129,13 @@ export function PlayersPage() {
         document.addEventListener('mousedown', handleDocumentClick);
         return () => document.removeEventListener('mousedown', handleDocumentClick);
     }, [showClearMenu]);
+
+    // The players of a saved match were just picked (1/12): start at the top, by «Generate Teams».
+    useEffect(() => {
+        if (picksFirst) window.scrollTo({ top: 0 });
+        // Only when the page opens.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // With the tenth pick, go back up to "Generate Teams" (the picks go to the top of the list too).
     useEffect(() => {

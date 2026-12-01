@@ -22,7 +22,8 @@ const HIGHEST_PLAYER_ID_PROPERTY = 'HIGHEST_PLAYER_ID';
 // What this backend can do beyond players, teams, groups and the link history. The app shows a
 // feature only when its name is here, so an older backend simply hides it.
 // `positives` (30/11): MatchPlayers keeps each player's positive points.
-const CAPABILITIES = ['matches', 'positives'];
+// `matchLog` (1/12): readAll says who played each match, for the order by who plays most.
+const CAPABILITIES = ['matches', 'positives', 'matchLog'];
 
 // ensureSchema() costs many Spreadsheet calls, so normal requests run it at most once per
 // cache window. Bump the version when headers change; `action=migrateSchema` always runs it.
@@ -464,7 +465,33 @@ function readAll() {
   } catch (err) {
     // The app then counts only the ids it has.
   }
+  try {
+    result.matchLog = readMatchLog();
+  } catch (err) {
+    // The app then lists the players in the order they were added.
+  }
   return result;
+}
+
+// Who played each match, on which day and with which group (1/12): only that, so the list can
+// open with whoever plays most first. The whole matches are still read only when «Matches» opens.
+// A day typed by hand reads as that day; a match from before Sprint 9 has no day, so it takes the
+// day it was saved.
+function readMatchLog() {
+  const sheet = getSpreadsheet().getSheetByName(MATCH_HISTORY_SHEET_NAME);
+  if (!sheet) return [];
+  const log = [];
+  readSheetObjects(sheet).forEach(row => {
+    if (!getRowString(row, 'matchId')) return;
+    const playerIds = parseIdList(getRowString(row, 'selectedIds'));
+    if (playerIds.length === 0) return;
+    log.push({
+      date: getRowString(row, 'date') || getRowString(row, 'createdAt').slice(0, 10),
+      groupId: getRowString(row, 'groupId'),
+      playerIds: playerIds,
+    });
+  });
+  return log;
 }
 
 // "12" is 12; anything that is not a whole number (or missing) is -1.

@@ -304,6 +304,17 @@ export interface MatchPlayer {
   snapshot: MatchSnapshot;
 }
 
+/**
+ * Who played a match, on which day and with which group (1/12): what readAll brings of the
+ * matches, so the list can open with whoever plays most first.
+ */
+export interface MatchLogEntry {
+  /** yyyy-MM-dd. */
+  date: string;
+  groupId: string;
+  playerIds: string[];
+}
+
 export interface Match {
   matchId: string;
   /** ISO timestamps, set by the app. */

@@ -135,7 +135,9 @@ export const es: Dict = {
         group: 'Grupo',
         sort: 'Orden',
         all: 'Todos',
-        sortDefault: 'Normal',
+        // «Más juegan» (1/12) is the order on opening; «Creación», the order they were added in.
+        sortPlayed: 'Más juegan',
+        sortDefault: 'Creación',
         sortSelected: 'Elegidxs',
         sortScore: 'Score',
         sortPosition: 'Puesto',

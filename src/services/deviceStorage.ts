@@ -11,6 +11,8 @@ export interface SavedRead {
   teams: unknown[];
   /** Only from a backend that knows groups (Sprint 6 on). */
   groups?: unknown[];
+  /** Who played each match (1/12), so the list opens in its order before the sheet answers. */
+  matchLog?: unknown[];
 }
 
 export function readAccessKey(): string {
@@ -35,9 +37,14 @@ export function readSavedRead(): SavedRead | null {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(LAST_READ_STORAGE) ?? 'null');
     if (!parsed || typeof parsed !== 'object') return null;
-    const { players, teams, groups } = parsed as Partial<SavedRead>;
+    const { players, teams, groups, matchLog } = parsed as Partial<SavedRead>;
     if (!Array.isArray(players) || players.length === 0) return null;
-    return { players, teams: Array.isArray(teams) ? teams : [], ...(Array.isArray(groups) ? { groups } : {}) };
+    return {
+      players,
+      teams: Array.isArray(teams) ? teams : [],
+      ...(Array.isArray(groups) ? { groups } : {}),
+      ...(Array.isArray(matchLog) ? { matchLog } : {}),
+    };
   } catch {
     return null;
   }

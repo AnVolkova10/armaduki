@@ -14,6 +14,7 @@ import type {
   GroupCatalog,
   LinkHistoryEntry,
   Match,
+  MatchLogEntry,
   Person,
   TeamCatalog,
 } from '../types';
@@ -21,6 +22,7 @@ import { normalizeBirthDate } from '../utils/birthDate';
 import { uniqueCatalogId } from '../utils/catalogIds';
 import { parseLinkHistory, recordNewLinks } from '../utils/linkHistory';
 import { formatDay, parseMatches, serializeMatch, sortMatches } from '../utils/matches';
+import { parseMatchLog } from '../utils/playedOrder';
 import {
   parseAttributes,
   validateGKWillingness,
@@ -465,6 +467,7 @@ interface ReadAllPayload {
   relationshipHistoryError?: unknown;
   capabilities?: unknown;
   highestPlayerId?: unknown;
+  matchLog?: unknown;
 }
 
 function isReadAllPayload(value: unknown): value is ReadAllPayload {
@@ -602,6 +605,8 @@ interface AppStore {
   loggedMatch: { result: GeneratedTeams; matchId: string } | null;
   /** The highest player id ever used, as far as the backend and this visit know (-1: none). */
   highestPlayerId: number;
+  /** Who played each match (1/12), for the order «Plays most». Null with a backend that does not send it. */
+  matchLog: MatchLogEntry[] | null;
 
   // Access (see Access) and whether the sheet answered in this visit. While isFresh is false
   // the screen may show the copy saved on the device: picking works, editing waits.
@@ -705,6 +710,7 @@ const useAppStore = create<AppStore>()((set, get) => {
       groupsCatalog: null,
       groupsCatalogError: null,
       linkHistory: null,
+      matchLog: null,
       selectedIds: new Set(),
       generatedTeams: null,
       peopleStatus: 'idle',
@@ -883,6 +889,7 @@ const useAppStore = create<AppStore>()((set, get) => {
             linkHistory: readLinkHistoryAnswer(rawData),
             matchesSupported: readMatchesSupport(rawData),
             matchPositives: readPositivesSupport(rawData),
+            matchLog: parseMatchLog(rawData.matchLog),
             // Never lower than what this visit already used (a delete made before this read).
             highestPlayerId: Math.max(state.highestPlayerId, readHighestPlayerId(rawData)),
           }));
@@ -890,6 +897,7 @@ const useAppStore = create<AppStore>()((set, get) => {
             players: rawData.players,
             teams: Array.isArray(rawData.teams) ? rawData.teams : [],
             ...(Array.isArray(rawData.groups) ? { groups: rawData.groups } : {}),
+            ...(Array.isArray(rawData.matchLog) ? { matchLog: rawData.matchLog } : {}),
           });
           set((state) => {
             // The fresh read replaces a saved copy: a pick that is gone from the sheet goes away,
@@ -921,6 +929,7 @@ const useAppStore = create<AppStore>()((set, get) => {
           linkHistory: null,
           matchesSupported: false,
           matchPositives: false,
+          matchLog: null,
         });
         return 'ok';
       } catch (fetchError) {
@@ -982,6 +991,8 @@ const useAppStore = create<AppStore>()((set, get) => {
     matchesError: null,
     loggedMatch: null,
     highestPlayerId: -1,
+    // The order «Plays most» works from the saved copy, so the list opens in it.
+    matchLog: savedRead ? parseMatchLog(savedRead.matchLog) : null,
     // A device with no key and nothing saved waits at the gate for the first answer.
     access: hasSavedCopy || accessKey ? 'open' : 'asking',
     isFresh: false,

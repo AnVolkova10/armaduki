@@ -143,7 +143,9 @@ export const en = {
         group: 'Group',
         sort: 'Sort',
         all: 'All',
-        sortDefault: 'Default',
+        // «Plays most» (1/12) is the order on opening; «Added», the order they were added in.
+        sortPlayed: 'Plays most',
+        sortDefault: 'Added',
         sortSelected: 'Selected',
         sortScore: 'Score',
         sortPosition: 'Position',

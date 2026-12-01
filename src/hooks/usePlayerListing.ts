@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { Person } from '../types';
+import type { MatchLogEntry, Person } from '../types';
+import { localDay } from '../utils/matches';
+import { playedWeights } from '../utils/playedOrder';
 import {
     applyCatalogs,
     applyPrivacyMode,
@@ -28,6 +30,9 @@ interface ListingState {
  * Search, filters and sort for the player list. `controls` already has privacy mode and the
  * catalogs applied (see applyCatalogs). With `matchSize` picks the list sorts itself to
  * "selected" (see sortAfterSelectionChange). `catalogs` should keep its identity between renders.
+ * `matchLog` gives the order «Plays most» (1/12); with a group filter, only that group's matches
+ * count. `picksFirst` opens the list with the picks on top, as after the tenth pick: the players of
+ * a saved match were just picked (1/12).
  */
 export function usePlayerListing(
     people: Person[],
@@ -35,10 +40,12 @@ export function usePlayerListing(
     privacyMode: boolean,
     matchSize: number,
     catalogs: ListingCatalogs,
+    matchLog: readonly MatchLogEntry[] | null = null,
+    picksFirst = false,
 ) {
     const [listing, setListing] = useState<ListingState>(() => ({
-        controls: DEFAULT_LISTING_CONTROLS,
-        restoreSort: null,
+        controls: picksFirst && selectedIds.size > 0 ? { ...DEFAULT_LISTING_CONTROLS, sort: 'selected' } : DEFAULT_LISTING_CONTROLS,
+        restoreSort: picksFirst && selectedIds.size > 0 ? DEFAULT_LISTING_CONTROLS.sort : null,
         seenCount: selectedIds.size,
     }));
 
@@ -64,9 +71,13 @@ export function usePlayerListing(
         [chosenControls, privacyMode, catalogs],
     );
 
+    const groupId = controls.group.startsWith('id:') ? controls.group.slice(3) : null;
+    const today = localDay();
+    const played = useMemo(() => playedWeights(matchLog ?? [], groupId, today), [matchLog, groupId, today]);
+
     const visiblePeople = useMemo(
-        () => filterAndSortPeople(people, controls, selectedIds, catalogs),
-        [people, controls, selectedIds, catalogs],
+        () => filterAndSortPeople(people, controls, selectedIds, catalogs, played),
+        [people, controls, selectedIds, catalogs, played],
     );
 
     const updateControls = useCallback((update: ListingControlsUpdate) => {

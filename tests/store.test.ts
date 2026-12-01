@@ -61,7 +61,7 @@ let answerReadAllLikeOldBackend = false;
 let answerReadAllWithoutGroups = false;
 /** Answers readAll without the wants and avoids history, like a backend from before Sprint 8. */
 let answerReadAllWithoutHistory = false;
-/** Answers readAll without capabilities and the id floor, like a backend from before Sprint 9. */
+/** Answers readAll without capabilities, the id floor and the match log, like a backend from before Sprint 9. */
 let answerReadAllWithoutMatches = false;
 /** Answers readAll with matches but no positives, like the backend of Sprint 9 (version 24). */
 let answerReadAllWithoutPositives = false;
@@ -91,6 +91,7 @@ globalThis.fetch = (async (input: string | URL | Request, init: RequestInit = {}
       const all = JSON.parse(backend.doGet({ parameter: Object.fromEntries(url.searchParams) }).content);
       delete all.capabilities;
       delete all.highestPlayerId;
+      delete all.matchLog;
       return new Response(JSON.stringify(all));
     }
     if (answerReadAllWithoutPositives && action === 'readAll') {
@@ -871,4 +872,25 @@ test('no unexpected console errors', () => {
     (line) => !/Sync failed|Error fetching teams catalog: .*Teams is broken|Error fetching (people data|teams catalog): TypeError: Failed to fetch/.test(line),
   );
   assert.deepEqual(unexpected, []);
+});
+
+// 1/12: readAll brings who played each match, for the order «Plays most», and the device keeps it
+// with its copy, so the list opens in that order before the sheet answers.
+test('the log of who played each match comes with readAll and stays in the saved copy', async () => {
+  resetStore();
+  await S().fetchPeople();
+  const log = S().matchLog;
+  assert.ok(Array.isArray(log), 'this backend sends it');
+  assert.ok(log!.every((entry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && entry.playerIds.length > 0));
+  const saved = JSON.parse(storage.get(COPY_STORAGE) ?? 'null') as { matchLog?: unknown[] } | null;
+  assert.deepEqual(saved?.matchLog?.length, log!.length, 'the copy keeps it');
+
+  resetStore();
+  answerReadAllWithoutMatches = true;
+  try {
+    await S().fetchPeople();
+  } finally {
+    answerReadAllWithoutMatches = false;
+  }
+  assert.equal(S().matchLog, null, 'a backend from before: no log, the list keeps the order they were added in');
 });
