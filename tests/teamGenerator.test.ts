@@ -352,13 +352,14 @@ test('fallback with 3 GK reports the cause, the broken rule and the kept ones', 
   const fallback = result.primary.report.fallback;
   assert.ok(fallback);
   assert.deepEqual(fallback.causes, [{ kind: 'tooManyGK', count: 3, maxPerTeam: 1 }]);
-  // No owner (id 10) among the selected, so owner bias is not a rule here.
+  // No owner (id 10) among the selected, so owner bias is not a rule here. The rules come in the
+  // order the fallback keeps them (2/12).
   assert.deepEqual(
     fallback.rules.map((status) => [status.rule, status.kept]),
-    [['avoids', true], ['wants', true], ['roleSpread', true], ['roleLimits', false]],
+    [['roleSpread', true], ['roleLimits', false], ['avoids', true], ['wants', true]],
   );
   const crowded = count(result.primary.team1.players, 'GK') === 2 ? 'T1' : 'T2';
-  assert.deepEqual(fallback.rules.at(-1)?.issues, [{ kind: 'tooManyGK', team: crowded, count: 2, max: 1 }]);
+  assert.deepEqual(fallback.rules.find((status) => status.rule === 'roleLimits')?.issues, [{ kind: 'tooManyGK', team: crowded, count: 2, max: 1 }]);
 });
 
 test('fallback with a wants chain names the players and the pair it split', () => {
@@ -397,12 +398,33 @@ test('fallback without a single cause still says what broke and what was kept', 
   assert.ok(fallback);
   assert.deepEqual(fallback.causes, []);
   assert.match(result.primary.explanation ?? '', /Why: no single cause/);
-  // Wants outrank the GK limit, so the pair stays together and the limit gives way.
-  assert.equal(teamOf(result.primary, '1'), teamOf(result.primary, '6'));
+  // Since 2/12 (Ángela's order) the GK limit is kept before the mutual wants: the pair is split.
+  assert.notEqual(teamOf(result.primary, '1'), teamOf(result.primary, '6'));
   const broken = fallback.rules.filter((status) => !status.kept);
-  assert.deepEqual(broken.map((status) => status.rule), ['roleLimits']);
-  assert.equal(broken[0].issues[0].kind, 'tooManyGK');
-  assert.ok(fallback.rules.find((status) => status.rule === 'wants')?.kept);
+  assert.deepEqual(broken.map((status) => status.rule), ['wants']);
+  assert.equal(broken[0].issues[0].kind, 'wantSplit');
+  assert.ok(fallback.rules.find((status) => status.rule === 'roleLimits')?.kept);
+  assert.match(result.primary.explanation ?? '', /Kept first: owner bias > att\/def spread > gk\/def limits > avoids > mutual wants \(the last gives way first\)\./);
+});
+
+test('a fallback keeps the owner bias and the spread first: an avoid gives way before them (2/12)', () => {
+  // The owner (P10, 9) avoids the weakest ATT (P4, 3), and there are 4 ATT. With P4 on the other
+  // side, her team is the stronger one whenever the ATT go 2 and 2. Before 2/12 the avoid and the
+  // owner bias held and the four ATT went to one side; in Ángela's order, the avoid gives way.
+  const ratings: Record<number, number> = { 1: 5, 2: 6, 3: 8, 4: 3, 5: 6, 6: 6, 7: 4, 8: 5, 9: 5, 10: 9 };
+  const roles: Record<number, Person['role']> = { 1: 'GK', 2: 'ATT', 3: 'ATT', 4: 'ATT', 5: 'ATT', 9: 'DEF' };
+  const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((id) => player(id, { role: roles[id] ?? 'MID', rating: ratings[id] }));
+  byId(pool, 10).avoidsWith = ['4'];
+  const result = generateTeams(pool)!;
+  const fallback = result.primary.report.fallback!;
+
+  assert.equal(result.primary.stage, 'FALLBACK');
+  assert.deepEqual(fallback.rules.filter((status) => !status.kept).map((status) => status.rule), ['avoids']);
+  assert.equal(teamOf(result.primary, '10'), teamOf(result.primary, '4'));
+  assert.deepEqual([count(result.primary.team1.players, 'ATT'), count(result.primary.team2.players, 'ATT')], [2, 2]);
+  const own = teamOf(result.primary, '10') === 1 ? result.primary.team1 : result.primary.team2;
+  const other = own === result.primary.team1 ? result.primary.team2 : result.primary.team1;
+  assert.ok(calculateTeamPower(own.players) <= calculateTeamPower(other.players), 'the owner stays on the weaker side');
 });
 
 test('owner bias shows up among the rules only when the owner is selected', () => {
@@ -415,7 +437,7 @@ test('owner bias shows up among the rules only when the owner is selected', () =
   assert.ok(fallback);
   assert.deepEqual(
     fallback.rules.map((status) => status.rule),
-    ['avoids', 'wants', 'ownerBias', 'roleSpread', 'roleLimits'],
+    ['ownerBias', 'roleSpread', 'roleLimits', 'avoids', 'wants'],
   );
 });
 
@@ -576,7 +598,7 @@ test('a split built by hand says which rules it breaks, on the side where they b
   assert.deepEqual(limits(rest, bothKeepers).issues, [{ kind: 'tooManyGK', team: 'T2', count: 2, max: 1 }]);
   assert.deepEqual(
     rules(bothKeepers, rest).filter((status) => status.kept).map((status) => status.rule),
-    ['avoids', 'wants', 'roleSpread'],
+    ['roleSpread', 'avoids', 'wants'],
     'every other rule that applies is listed as kept',
   );
 });

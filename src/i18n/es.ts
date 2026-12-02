@@ -293,7 +293,8 @@ export const es: Dict = {
         broken: 'Se rompió',
         kept: 'Se mantuvo',
         noSingleCause: 'No hay una sola causa: las reglas chocan cuando se combinan.',
-        relaxOrder: 'Las reglas ceden en este orden',
+        // From the one kept first (2/12): the text said «ceden en este orden», which read backwards.
+        relaxOrder: 'Si chocan, se cuidan en este orden (la última es la primera que cede)',
         rule: rules,
         cause: (cause: FallbackCause): string => {
             switch (cause.kind) {

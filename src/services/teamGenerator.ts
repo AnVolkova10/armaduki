@@ -179,15 +179,20 @@ interface RuleViolations {
 
 /**
  * When no split satisfies every rule, the fallback picks the split that breaks the
- * fewest rules in this priority order, and only then looks at the balance score.
+ * fewest rules in this priority order, and only then looks at the balance score: the first is
+ * kept first, and the last gives way first. Ángela's order since 2/12: the owner bias, the spread
+ * of ATT and DEF, the GK/DEF limits, the avoids, and the mutual wants. Until then it was avoids,
+ * mutual wants, owner bias, spread, limits, and a fallback with an avoid against the owner bias
+ * could leave every ATT on one side.
  */
-const FALLBACK_VIOLATION_PRIORITY: (keyof RuleViolations)[] = [
-  'avoids',
-  'wants',
+export const FALLBACK_RULE_ORDER: readonly (keyof RuleViolations & HardRule)[] = [
   'ownerBias',
   'roleSpread',
   'roleLimits',
+  'avoids',
+  'wants',
 ];
+const FALLBACK_VIOLATION_PRIORITY = FALLBACK_RULE_ORDER;
 
 interface SplitContext {
   owner: Person | undefined;
@@ -1282,7 +1287,8 @@ function getRuleStatuses(players: Person[], evaluation: SplitEvaluation): RuleSt
   collectTeamLimits('T2', team2Players, evaluation.team2GKProfile);
   statuses.push(status('roleLimits', limitIssues.length === 0, limitIssues));
 
-  return statuses;
+  // In the order the fallback keeps them (2/12), so what held and what broke read like that order.
+  return statuses.sort((a, b) => FALLBACK_RULE_ORDER.indexOf(a.rule) - FALLBACK_RULE_ORDER.indexOf(b.rule));
 }
 
 function describeRuleIssue(issue: RuleIssue): string {
@@ -1322,7 +1328,7 @@ function createFallbackSection(players: Person[], fallback: FallbackReport): str
   const selectedGK = getTeamGKProfile(players);
   const lines = [
     '- FALLBACK USED: no split meets every rule, so the split that breaks the fewest rules was picked.',
-    '- Relax order: avoids > wants > owner bias > ATT/DEF spread > GK/DEF limits.',
+    `- Kept first: ${FALLBACK_RULE_ORDER.map((rule) => RULE_TEXT[rule].label.toLowerCase()).join(' > ')} (the last gives way first).`,
     ...(fallback.causes.length > 0
       ? fallback.causes.map((cause) => `- Why: ${describeCause(cause)}`)
       : ['- Why: no single cause; the rules only conflict when combined.']),

@@ -72,25 +72,26 @@ La revisión encontró dos problemas:
 
 ### Ahora
 
-Un solo paso: entre los 126 repartos elige el que rompe menos reglas, en este orden de importancia:
+Un solo paso: entre los 126 repartos elige el que rompe menos reglas, en este orden de importancia (desde el 2/12, el de Ángela):
 
-1. avoids;
-2. wants mutuos;
-3. owner bias;
-4. spread de ATT/DEF;
-5. límites de GK y DEF, y arquerx de emergencia.
+1. owner bias;
+2. spread de ATT/DEF;
+3. límites de GK y DEF, y arquerx de emergencia;
+4. avoids;
+5. wants mutuos.
 
-Si empatan, gana el de mejor score.
+Si empatan, gana el de mejor score. La primera se cuida primero; la última es la primera que cede. En pantalla dice «Si chocan, se cuidan en este orden (la última es la primera que cede)»; hasta el 2/12 decía «Las reglas ceden en este orden», que se leía al revés.
 
-- Si existe un reparto social-hard, sigue siendo el elegido, como antes, pero ahora con la menor cantidad posible de límites rotos: con 3 GK reparte 2/1.
-- Un avoid solo se rompe si no hay ningún reparto que lo respete.
+- Con 3 GK reparte 2/1, y si eso choca con otra regla, cede la que esté más abajo.
+- Un avoid se rompe solo si no hay un reparto que lo respete sin romper el owner bias, el spread o los límites. Un want mutuo, lo mismo, y además antes que un avoid.
+- **Por qué cambió (2/12).** El orden de antes era avoids, wants mutuos, owner bias, spread y límites. Por ejemplo, con 4 ATT y un avoid entre la dueña de la app y una ATT de rating bajo, a veces no hay forma de dejarla en el equipo más débil con las ATT 2 y 2. El fallback cuidaba el avoid y el owner bias y mandaba las cuatro ATT al mismo equipo, y el armado quedaba jugable. Con el orden nuevo cede el avoid: las ATT van 2 y 2, ella queda en el más débil, y el armado sale parejo.
 - El análisis suma un bloque «Fallback» con el motivo (por ejemplo, «3 GK selected» o una cadena de wants mutuos de más de 5) y qué regla se rompió, con nombres. En pantalla (Sprint 5) va arriba del resultado: primero por qué, después qué se rompió y con quién, y qué reglas se mantuvieron. Si no hay una causa única, empieza por lo que se rompió.
 
 Cuando hay solución estricta, el resultado es idéntico al de antes de la revisión: se comparó contra la versión anterior en 6000 grupos al azar.
 
 Desde el Sprint 2 (19/11/2026), los wants de un solo lado no traban: una cadena de 6 de un solo lado ya no lleva al fallback. Sin wants de un solo lado, el resultado es idéntico al de antes del Sprint 2, en estricto y en fallback (comparado en 4500 grupos al azar).
 
-Este orden lo propuso Claude en la revisión y Ángela lo aprobó el 19/11/2026.
+El orden de la revisión lo propuso Claude y Ángela lo aprobó el 19/11/2026; el 2/12 ella lo cambió por el de arriba.
 
 ## Medir equipos armados a mano (Sprint 9)
 

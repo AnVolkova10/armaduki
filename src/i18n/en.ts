@@ -304,7 +304,8 @@ export const en = {
         broken: 'Broken',
         kept: 'Kept',
         noSingleCause: 'No single cause: the rules only clash when combined.',
-        relaxOrder: 'Rules give way in this order',
+        // From the one kept first (2/12): «give way in this order» read backwards.
+        relaxOrder: 'When they clash, they are kept in this order (the last gives way first)',
         rule: rules,
         cause: (cause: FallbackCause): string => {
             switch (cause.kind) {

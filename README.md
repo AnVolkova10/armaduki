@@ -63,9 +63,8 @@ A plain-language walkthrough in Spanish, including how the fallback worked befor
   - on top of that rule, a preference since 2/12: the owner's team about `OWNER_MARGIN` (1) point of Power weaker. Each point short costs `OWNER_MARGIN_POINTS` (20, more than the 10 a point of Power gap costs, or a weaker side would never pay), and never more than the whole margin
   - default owner ID is `10` if env var is missing/empty
 - Fallback (only when no split meets every rule):
-  - picks the split that breaks the fewest rules, in this priority: `avoids` > mutual `wants` > owner bias > ATT/DEF spread > GK/DEF limits (including emergency GK); ties go to the best score
-  - if a split keeps avoids + mutual wants + owner bias + ATT/DEF spread, it is used (the old "social-hard" tier), now also preferring fewer GK/DEF limit breaks
-  - avoids are only broken when no avoid-safe split exists at all (the old snake split could break them needlessly)
+  - picks the split that breaks the fewest rules, in this priority (since 2/12, Ángela's): owner bias > ATT/DEF spread > GK/DEF limits (including emergency GK) > avoids > mutual `wants`; ties go to the best score. The first is kept first; the last gives way first (until 2/12: avoids > mutual wants > owner bias > spread > limits)
+  - an avoid only breaks when no split keeps it without breaking the owner bias, the spread or the limits
   - the analysis adds a `[Fallback]` section: why no strict split exists (3+ GK, 5+ DEF, missing emergency keepers, a mutual wants chain longer than 5, a mutual want against an avoid) and which rules were relaxed, naming the players
 
 ## Stack

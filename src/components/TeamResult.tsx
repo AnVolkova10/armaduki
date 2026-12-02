@@ -17,7 +17,7 @@ import type {
 } from '../types';
 import { useT, type Dict } from '../i18n';
 import useAppStore from '../store/useAppStore';
-import { calculateTeamPower } from '../services/teamGenerator';
+import { calculateTeamPower, FALLBACK_RULE_ORDER } from '../services/teamGenerator';
 import { Icon } from './Icon';
 import { NoteTip } from './NoteTip';
 import { SideWord } from './SideNames';
@@ -29,7 +29,6 @@ interface TeamResultProps {
 }
 
 const ROLE_PRIORITY: Record<string, number> = { GK: 0, FLEX: 1, DEF: 2, MID: 3, ATT: 4 };
-const RELAX_ORDER = ['avoids', 'wants', 'ownerBias', 'roleSpread', 'roleLimits'] as const;
 
 function sortPlayers(players: Person[]): Person[] {
     return [...players].sort((a, b) => (ROLE_PRIORITY[a.role] ?? 99) - (ROLE_PRIORITY[b.role] ?? 99));
@@ -296,7 +295,7 @@ function FallbackBlock({ fallback, privacyMode, t }: { fallback: FallbackReport;
 
             <p className="fallback-order">
                 {t.result.relaxOrder}:{' '}
-                {RELAX_ORDER.filter((rule) => applies.has(rule))
+                {FALLBACK_RULE_ORDER.filter((rule) => applies.has(rule))
                     .map((rule) => t.result.rule[rule])
                     .join(' › ')}
             </p>

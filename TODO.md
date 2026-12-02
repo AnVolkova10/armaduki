@@ -615,13 +615,17 @@ Objetivo: lo que Ángela vio probando el score nuevo. Un want de un solo lado se
   - Se muestra redondeado para abajo, así siempre cae dentro de su nivel.
 - [x] **Cuánto costaba cada want roto.** Al lado de cada want de un solo lado que se separó, el análisis dice cuántos puntos perdía el mejor armado con lxs dos juntxs, y qué tan parejo quedaba. Siempre es más de lo que vale el want, porque si no habría ganado ese armado, aunque quedara casi igual de parejo: pasa cuando juntarlxs rompe otro want. Si ningún armado lxs juntaba sin romper una regla (dos GK, por ejemplo), lo dice.
 - [x] **La otra opción** muestra su score y su nivel. Si es más pareja que la primera, dice qué resigna («Es más parejo, pero separa 1 want de un solo lado»), que es por lo que quedó segunda.
+- [x] **Orden del fallback** (Ángela, 2/12). Cuando ningún armado cumple todas las reglas, se cuidan en este orden: owner bias, reparto de ATT y DEF, límites de GK y DEF, avoids y wants mutuos. La última es la primera que cede. Antes cuidaba primero los avoids, y con un avoid que chocaba con el owner bias mandó cuatro ATT al mismo equipo (jugable). Con el orden nuevo cede el avoid, las ATT van 2 y 2 y el armado sale parejo.
+  - El texto de la app decía «Las reglas ceden en este orden» con la lista de la más cuidada a la menos: se leía al revés. Ahora dice «Si chocan, se cuidan en este orden (la última es la primera que cede)», y lo que se mantuvo y lo que se rompió van en ese mismo orden.
+  - Dos GK que se quieren mutuamente ahora quedan separadas: el límite de GK se cuida antes que los wants mutuos.
 - [x] **Margen del owner bias** (Ángela, 2/12: «un margen mayor está bien»). La regla sigue igual: nunca en el equipo más fuerte. Además, el score prefiere que su equipo tenga cerca de 1 punto de Power menos.
   - Cada punto que falta resta 20, como preferencia: no cambia el score que se ve ni el nivel. En la cuenta aparece como «Margen del owner bias».
   - Con su plantel, su margen pasa de medio punto a 1 en la mediana. Los equipos salen parejos o mejor 99 de cada 100 veces; muy parejos, 79 de cada 100 sin wants (antes 84) y 64 con un want en juego (antes 68).
-- [x] Verificado: lint, tipos, 250 tests y build. Hay 9 tests nuevos:
+- [x] Verificado: lint, tipos, 251 tests y build. Hay 10 tests nuevos:
   - el costo de un want roto, también cuando juntxs quedaba casi igual de parejo pero rompía otro want;
   - un empate, que el análisis dice como empate y no como «costaba 40 (el want vale 40)»;
   - un want que ningún armado podía respetar;
+  - el orden del fallback: con 4 ATT y un avoid de la dueña de la app que choca con el owner bias, cede el avoid y las ATT van 2 y 2;
   - la otra opción que resigna un want;
   - el margen: su peso por encima del de la diferencia de Power, y que gane el armado con margen aunque otro sea un poco más parejo.
 
@@ -637,7 +641,8 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 3. **Un want que convenga separar:** marcá uno de un solo lado entre dos de lxs más fuertes y armá. En «Links», al lado del want separado: cuánto costaba juntarlxs y cómo quedaba. Si lo hacés entre dos GK, dice que no había forma.
 4. **«Ver otra opción»:** su score y su nivel. Si es más pareja que la primera, dice qué resigna.
 5. **Un amistoso** (en «Partidos»): su cuenta no muestra preferencias.
-6. Si algo no te cierra, decime qué.
+6. **El armado con tu avoid y las 4 ATT:** ahora cede el avoid, las ATT van 2 y 2 y vos seguís en el equipo más débil. Abajo del bloque dice «Si chocan, se cuidan en este orden (la última es la primera que cede)», con tu orden.
+7. Si algo no te cierra, decime qué.
 
 ## Sprint 11 - Bonus por mismo equipo
 
@@ -651,7 +656,7 @@ Objetivo: que lxs que juegan juntxs en un equipo real tiendan a caer juntxs, sin
 
 ## Cosas por cerrar
 
-- [x] **Prioridad del fallback del generador.** Queda como está: avoids > wants > owner bias > spread ATT/DEF > límites GK/DEF (19/11). Cuando los wants de un solo lado pasen a preferencia, en el segundo lugar quedan solo los mutuos.
+- [x] **Prioridad del fallback del generador.** Desde el 2/12, el orden de Ángela: owner bias > spread ATT/DEF > límites GK/DEF > avoids > wants mutuos (la primera se cuida primero). Antes: avoids > wants > owner bias > spread ATT/DEF > límites GK/DEF (19/11). Cuando los wants de un solo lado pasen a preferencia, en el segundo lugar quedan solo los mutuos.
 - [x] **Rating y atributos: primer ajuste (Ángela, 2/12).** El rating es la base de la fuerza y los atributos la ajustan un poco (su idea: el rating como multiplicador), con la importancia de siempre; los estilos cuentan una sola vez. Lo que sigue abierto es cuánto: se mira con unos 20 partidos en «¿Acierta la app?». Detalle en `docs/GENERADOR.md`. Lo de antes: **Propuesta:** no tocarlos por ahora. El rating y los atributos miden casi lo mismo, así que el nivel cuenta dos veces. Con resultados de partidos (Sprint 9), probar que los atributos midan solo el estilo (que la velocidad o la defensa no queden todas del mismo lado) y no el nivel. El Power del owner bias no cambia. Decide: Ángela. Default: no tocarlos hasta tener resultados.
   - **2/12:** en los primeros partidos ya pasó que el rating y el Power apuntaran a equipos distintos: en el Power, los atributos pesan más que el rating (entre todo alto y todo bajo hay 21 puntos; entre un 1 y un 10 de rating, 9). Ángela decidió que «más fuerte» sea el Power en toda la app. Cuánto tienen que pesar los atributos frente al rating queda para cuando haya unos 20 partidos: «¿Acierta la app?» puede mostrar entonces quién ganó más seguido, el de más rating o el de más Power. La idea de las estadísticas es justamente mejorar el algoritmo.
 - [x] **Formación ideal.** No se agrega: con los roles de hoy no sería un buen criterio (19/11). Se puede repensar con el segundo puesto del Sprint 6.
