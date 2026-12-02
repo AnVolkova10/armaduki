@@ -1,7 +1,8 @@
 // Castellano rioplatense: voseo, y con x para nombrar personas (jugadorxs, elegidxs), porque en los
 // grupos juegan personas de distintas identidades (25/11). Los roles quedan con sus
 // códigos (GK, DEF, MID, ATT, FLEX), que son los de la planilla.
-import type { Attributes, BalanceLabel, FallbackCause, HardRule, RuleIssue, TeamLabel } from '../types/index.ts';
+import type { Attributes, BalanceLabel, FallbackCause, HardRule, MatchOrigin, RuleIssue, TeamLabel } from '../types/index.ts';
+import type { Result } from '../utils/stats.ts';
 import type { Dict } from './en.ts';
 
 // Los dos equipos se llaman por el color de la pechera (25/11): T1 es ROJO y T2, NEGRO, sin artículo.
@@ -17,6 +18,13 @@ const list = (items: string[]): string =>
 
 /** A whole number with a real minus sign when negative. */
 const signed = (n: number): string => (n < 0 ? `\u2212${-n}` : String(n));
+
+/** "1 partido", "3 partidos". */
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/** "gan\u00f3 2, empat\u00f3 1 y perdi\u00f3 3", sin lo que es 0. */
+const results = (won: number, drawn: number, lost: number): string =>
+    list([won ? `gan\u00f3 ${won}` : '', drawn ? `empat\u00f3 ${drawn}` : '', lost ? `perdi\u00f3 ${lost}` : ''].filter(Boolean));
 
 const BALANCE_SENTENCE: Record<BalanceLabel, string> = {
     highlyBalanced: 'Los equipos están muy parejos.',
@@ -539,6 +547,89 @@ export const es: Dict = {
         deleteTitle: '¿Borrar el partido?',
         deleteMessage: 'Se borra el partido y sus goles de la app y de la planilla.',
         deleteLabel: 'Borrar',
+    },
+
+    stats: {
+        title: 'Estadísticas',
+        dates: 'Fechas',
+        filterByDates: 'Filtrar por fechas',
+        filterByKind: 'Filtrar por tipo',
+        ranges: { all: 'Todo', month: 'Este mes', year: 'Este año', between: 'Entre fechas' },
+        from: 'Desde',
+        to: 'Hasta',
+        kinds: { all: 'Todos', mix: 'Solo mezclas', friendly: 'Solo amistosos', tournament: 'Solo torneos' },
+        span: (matches, players) => `${count(matches, 'partido', 'partidos')} · ${count(players, 'jugadorx', 'jugadorxs')}`,
+        partsLabel: 'Qué ver',
+        parts: { players: 'Jugadorxs', teams: 'Equipos', app: 'La app' },
+        none: 'No hay partidos con resultado en lo que elegiste.',
+
+        sortPlayers: 'Ordenar a lxs jugadorxs',
+        sorts: { won: 'Ganados', played: 'Partidos', goals: 'Goles', aporte: 'Aporte', keeper: 'Al arco' },
+        fewer: (min) => `Con menos de ${min} partidos`,
+        fewerInGoal: (min) => `Con menos de ${min} al arco`,
+        noKeepers: 'Nadie atajó fijx en estos partidos.',
+        line: (played, won, goals) => `${count(played, 'partido', 'partidos')} · ganó ${won} · ${count(goals, 'gol', 'goles')}`,
+        keeperLine: (played, conceded, clean) =>
+            `${played} al arco · le hicieron ${conceded} · ${count(clean, 'invicta', 'invictas')}`,
+        ofPlayed: (part, whole) => `${part} de ${whole}`,
+        perMatch: 'por partido',
+        rate: (value) => value.toFixed(1).replace('.', ','),
+        aporte: (n) => (n > 0 ? `+${n}` : signed(n)),
+        names: (items) => (items.length > 3 ? `${items.slice(0, 3).join(', ')} y ${items.length - 3} más` : list(items)),
+        leadWon: (names, many, won, played) =>
+            many ? `${names} ganaron más: ${won} de ${played} cada unx.` : `${names} ganó más: ${won} de ${played}.`,
+        leadGoals: (names, many, goals, played) =>
+            many ? `${names} hicieron más goles: ${goals} cada unx.` : `${names} hizo más goles: ${goals} en ${count(played, 'partido', 'partidos')}.`,
+        leadAporte: (names, many, aporte, played) =>
+            many ? `${names} aportaron más: ${aporte} cada unx.` : `${names} aportó más: ${aporte} en ${count(played, 'partido', 'partidos')}.`,
+        leadKeeper: (names, many, rate, played, clean) =>
+            many
+                ? `Al arco, a ${names} les hicieron menos: ${rate} por partido en ${played} cada unx.`
+                : `Al arco, a ${names} le hicieron menos: ${rate} por partido en ${played}${clean ? `, con ${count(clean, 'valla invicta', 'vallas invictas')}` : ''}.`,
+
+        record: (played, won, drawn, lost) => `Jugó ${played}: ${results(won, drawn, lost)}.`,
+        streak: (result: Result, times) =>
+            ({ won: `Viene de ganar ${times} seguidos.`, drawn: `Viene de empatar ${times} seguidos.`, lost: `Viene de perder ${times} seguidos.` })[result],
+        goals: (goals) => (goals === 0 ? 'No hizo goles.' : `Hizo ${count(goals, 'gol', 'goles')}.`),
+        points: (positives, negatives, aporte) =>
+            `${count(positives, 'positivo', 'positivos')} y ${count(negatives, 'negativo', 'negativos')}: aporte ${aporte}.`,
+        noPoints: 'Sin positivos ni negativos.',
+        inGoal: (played, conceded, clean) =>
+            `Atajó fijx en ${played}: le hicieron ${conceded}${clean ? `, con ${count(clean, 'valla invicta', 'vallas invictas')}` : ''}.`,
+        partners: (names, many, won, together) =>
+            many
+                ? `Con quienes más ganó: ${names}, ${won} de ${together} juntxs con cada unx.`
+                : `Con quien más ganó: ${names}, ${won} de ${together} juntxs.`,
+        partnersHint: 'En mezclas, con 3 partidos juntxs o más.',
+        matchesTitle: 'Partidos',
+        result: (result: Result, own, other) =>
+            ({ won: `Ganó ${own} a ${other}`, drawn: `Empató ${own} a ${other}`, lost: `Perdió ${own} a ${other}` })[result],
+        goalsIn: (goals) => count(goals, 'gol', 'goles'),
+
+        teamsNone: 'Ningún equipo jugó un amistoso o un torneo en lo que elegiste.',
+        tally: (played, won, drawn, lost) => `${count(played, 'partido', 'partidos')}: ${results(won, drawn, lost)}`,
+        teamGoals: (goalsFor, goalsAgainst) => `${goalsFor} a favor y ${goalsAgainst} en contra`,
+        teamScored: (goalsFor, goalsAgainst) => `Hizo ${count(goalsFor, 'gol', 'goles')} y le hicieron ${goalsAgainst}.`,
+        versusTitle: 'Contra quién',
+        cupsTitle: 'Torneos',
+        noCupName: 'Sin nombre',
+        teamPlayersTitle: 'Sus jugadorxs',
+        teamPlayerLine: (played, goals) => `${count(played, 'partido', 'partidos')} · ${count(goals, 'gol', 'goles')}`,
+        openTeam: (name) => `Ver ${name}`,
+        openPlayer: (nickname) => `Ver a ${nickname}`,
+
+        appTitle: '¿Acierta la app?',
+        appIntro: 'Lo que medía cada mezcla de 5 contra 5, sin nadie en el banco, y cómo terminó. Lo mide el generador de hoy, con lxs jugadorxs como estaban ese día.',
+        appNone: 'No hay mezclas de 5 contra 5 con resultado y sin nadie en el banco en lo que elegiste.',
+        appFew: (mixes) => `Con ${count(mixes, 'mezcla', 'mezclas')} todavía no alcanza para sacar conclusiones: con unas 20 se ve mejor.`,
+        evenNote: (gap) => `Parejo: empate o hasta ${gap} goles de diferencia.`,
+        byOrigin: (origin: MatchOrigin, even, total) =>
+            `${{ app: 'Con equipos de la app', edited: 'Con los de la app cambiados a mano', manual: 'Con equipos armados a mano' }[origin]}, ${even} de ${total} ${total === 1 ? 'terminó parejo' : 'terminaron parejos'}.`,
+        byLevel: (label, even, total) => `Cuando dijo «${label}», ${even} de ${total} ${total === 1 ? 'terminó parejo' : 'terminaron parejos'}.`,
+        stronger: (won, drawn, lost) => `El equipo con más rating ganó ${won}, empató ${drawn} y perdió ${lost}.`,
+        sameRating: (times) => `En ${times}, los dos tenían el mismo rating.`,
+        evenTag: 'parejo',
+        unevenTag: 'no parejo',
     },
 
     store: {

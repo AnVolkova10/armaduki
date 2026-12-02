@@ -1,0 +1,491 @@
+/* The stats (Sprint 10, 2/12): their own screen, with the look of the lists. The filters on top
+   (the group on a row of its own on the phone, since its names are long), what they take in, the
+   three parts, and each part: sentences first, then rows like the matches' list. A player or a team
+   opens in the player form's modal, a sheet on the phone. */
+
+.stats-page .matches-header h2 {
+  min-height: 1em;
+}
+
+/* ---------- Filters ---------- */
+
+.stats-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stats-filters .stats-filter--group {
+  grid-column: 1 / -1;
+}
+
+.stats-between {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stats-date {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+@media (min-width: 760px) {
+  .stats-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .stats-filters .stats-filter {
+    width: 200px;
+  }
+
+  .stats-filters .stats-filter--group {
+    width: 340px;
+  }
+
+  .stats-between {
+    flex-basis: 100%;
+    display: flex;
+  }
+
+  .stats-date {
+    width: 200px;
+  }
+}
+
+.stats-span {
+  font-size: 0.86rem;
+  color: var(--text-3);
+}
+
+/* ---------- The parts ---------- */
+
+.stats-parts {
+  display: grid;
+  grid-template-columns: repeat(var(--parts, 3), minmax(0, 1fr));
+  gap: 4px;
+  max-width: 460px;
+}
+
+.stats-part-btn {
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--t-press) ease, color var(--t-press) ease, background var(--t-press) ease;
+}
+
+.stats-part-btn:hover {
+  border-color: var(--text-3);
+  color: var(--text);
+}
+
+.stats-part-btn.active,
+.stats-part-btn.active:hover {
+  border-color: var(--text);
+  color: var(--text);
+  background: var(--surface-3);
+}
+
+/* ---------- A part ---------- */
+
+.stats-section {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.stats-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Who leads, in words. */
+.stats-leads {
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.stats-note {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.stats-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-3);
+}
+
+.stats-list-head {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.stats-list-head .stats-sort {
+  width: 200px;
+}
+
+/* ---------- Rows ---------- */
+
+.stats-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.stats-row {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t-press) ease;
+}
+
+.stats-row:hover {
+  border-color: var(--line-strong);
+}
+
+.stats-row:active {
+  background: var(--surface-2);
+}
+
+.stats-row--team {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stats-avatar {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.stats-avatar--empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-3);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.stats-row-text {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.stats-row-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.stats-row-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.84rem;
+  color: var(--text-2);
+}
+
+/* A team's line can take two lines: there are few teams, and its numbers read whole. */
+.stats-row--team .stats-row-line {
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.stats-row-tag {
+  display: flex;
+  min-width: 0;
+}
+
+.stats-row-value {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.stats-row-value small {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+
+/* Who has fewer matches than a ranking needs: apart, under it. */
+.stats-fewer {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.stats-fewer-title,
+.stats-detail-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* ---------- A match, in a detail or in «Is the app right?» ---------- */
+
+.stats-matches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+
+.stats-match {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.stats-match:last-child {
+  border-bottom: 0;
+}
+
+.stats-match .team-tag {
+  max-width: 50%;
+}
+
+/* The day keeps one width, so the rest of the rows line up; one with its year is the widest. */
+.stats-match-day {
+  min-width: 104px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.stats-match-result {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stats-match-goals,
+.stats-match-versus,
+.stats-match-level {
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.stats-even {
+  margin-left: auto;
+  font-size: 0.82rem;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.stats-even.is-even {
+  color: var(--ok);
+}
+
+/* ---------- The detail ---------- */
+
+.modal--stats {
+  width: min(600px, 100%);
+}
+
+.stats-modal {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.stats-detail {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 16px 20px 20px;
+}
+
+.stats-detail p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.stats-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stats-detail-head .stats-avatar {
+  width: 48px;
+  height: 48px;
+}
+
+/* A team's tag stays whole by its sentence (the title says its whole name if it is long). */
+.stats-detail-head .team-tag {
+  flex: 0 0 auto;
+  max-width: 50%;
+}
+
+.stats-detail-lead {
+  flex: 1 1 0;
+  min-width: 0;
+  font-weight: 600;
+}
+
+/* What a sentence counts, on its own line under it. */
+.stats-detail p .stats-hint {
+  display: block;
+  margin-top: 2px;
+}
+
+.stats-detail-title {
+  margin-top: 8px;
+}
+
+.stats-mini {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.stats-mini li {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.stats-mini .team-tag {
+  max-width: 60%;
+}
+
+/* A team's players: the face, and the name over its numbers, so a long name never pushes them. */
+.stats-mini--players li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 10px;
+}
+
+.stats-mini--players .stats-avatar {
+  grid-row: span 2;
+  width: 32px;
+  height: 32px;
+  font-size: 0.9rem;
+}
+
+.stats-mini--players .stats-mini-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.stats-mini-name {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.stats-mini-line {
+  font-size: 0.88rem;
+  color: var(--text-2);
+}
+
+@media (max-width: 640px) {
+  .stats-row {
+    gap: 10px;
+    padding: 8px 12px;
+  }
+
+  .stats-list-head .stats-sort {
+    width: 100%;
+  }
+
+  .stats-detail {
+    padding: 14px 16px 20px;
+  }
+
+  .stats-match-day {
+    min-width: 76px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stats-part-btn,
+  .stats-row {
+    transition: none;
+  }
+}

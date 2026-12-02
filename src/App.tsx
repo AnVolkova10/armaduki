@@ -3,6 +3,7 @@ import { Layout } from './components/Layout';
 import { MatchEditorHost, type MatchRouteState } from './components/MatchEditor';
 import { MatchesPage } from './pages/MatchesPage';
 import { PlayersPage } from './pages/PlayersPage';
+import { StatsPage } from './pages/StatsPage';
 import './index.css';
 
 /**
@@ -20,6 +21,7 @@ function AppRoutes() {
         <Route path="/" element={<Layout />}>
           <Route index element={<PlayersPage />} />
           <Route path="matches/*" element={<MatchesPage />} />
+          <Route path="stats" element={<StatsPage />} />
           {/* /match and any old link land on the players. */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

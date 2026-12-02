@@ -12,6 +12,7 @@ import type {
     RuleIssue,
     TeamLabel,
 } from '../types/index.ts';
+import type { DateRange, KindFilter, PlayerSort, Result } from '../utils/stats.ts';
 
 // The two sides are named by the colour of their bibs (25/11): T1 is RED, T2 is BLACK.
 const team = (label: TeamLabel): string => (label === 'T1' ? 'RED' : 'BLACK');
@@ -26,6 +27,13 @@ const list = (items: string[]): string =>
 
 /** A whole number with a real minus sign when negative. */
 const signed = (n: number): string => (n < 0 ? `\u2212${-n}` : String(n));
+
+/** "1 match", "3 matches". */
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/** "won 2, drew 1 and lost 3", leaving out what is 0. */
+const results = (won: number, drawn: number, lost: number): string =>
+    list([won ? `won ${won}` : '', drawn ? `drew ${drawn}` : '', lost ? `lost ${lost}` : ''].filter(Boolean));
 
 const BALANCE_SENTENCE: Record<BalanceLabel, string> = {
     highlyBalanced: 'The teams are very even.',
@@ -552,6 +560,94 @@ export const en = {
         deleteTitle: 'Delete match?',
         deleteMessage: 'This removes the match and its goals from this app and from the sheet.',
         deleteLabel: 'Delete',
+    },
+
+    // The stats (Sprint 10, 2/12): their own screen, from the matches with a result.
+    stats: {
+        title: 'Stats',
+        dates: 'Dates',
+        filterByDates: 'Filter by dates',
+        filterByKind: 'Filter by type',
+        ranges: { all: 'All time', month: 'This month', year: 'This year', between: 'Between dates' } as Record<DateRange, string>,
+        from: 'From',
+        to: 'To',
+        kinds: { all: 'All', mix: 'Mixes only', friendly: 'Friendlies only', tournament: 'Tournaments only' } as Record<KindFilter, string>,
+        span: (matches: number, players: number) => `${count(matches, 'match', 'matches')} · ${count(players, 'player', 'players')}`,
+        partsLabel: 'What to see',
+        parts: { players: 'Players', teams: 'Teams', app: 'The app' },
+        none: 'No match with a result in what you picked.',
+
+        // The players.
+        sortPlayers: 'Sort the players',
+        sorts: { won: 'Won', played: 'Matches', goals: 'Goals', aporte: 'Impact', keeper: 'In goal' } as Record<PlayerSort, string>,
+        fewer: (min: number) => `With fewer than ${min} matches`,
+        fewerInGoal: (min: number) => `With fewer than ${min} in goal`,
+        noKeepers: 'Nobody kept goal fixed in these matches.',
+        line: (played: number, won: number, goals: number) =>
+            `${count(played, 'match', 'matches')} · won ${won} · ${count(goals, 'goal', 'goals')}`,
+        keeperLine: (played: number, conceded: number, clean: number) =>
+            `${played} in goal · let in ${conceded} · ${count(clean, 'clean sheet', 'clean sheets')}`,
+        ofPlayed: (part: number, whole: number) => `${part} of ${whole}`,
+        perMatch: 'a match',
+        rate: (value: number) => value.toFixed(1),
+        aporte: (n: number) => (n > 0 ? `+${n}` : signed(n)),
+        names: (items: string[]) => (items.length > 3 ? `${items.slice(0, 3).join(', ')} and ${items.length - 3} more` : list(items)),
+        leadWon: (names: string, many: boolean, won: number, played: number) =>
+            many ? `${names} won the most: ${won} of ${played} each.` : `${names} won the most: ${won} of ${played}.`,
+        leadGoals: (names: string, many: boolean, goals: number, played: number) =>
+            many ? `${names} scored the most: ${goals} each.` : `${names} scored the most: ${goals} in ${count(played, 'match', 'matches')}.`,
+        leadAporte: (names: string, many: boolean, aporte: string, played: number) =>
+            many ? `${names} had the most impact: ${aporte} each.` : `${names} had the most impact: ${aporte} in ${count(played, 'match', 'matches')}.`,
+        leadKeeper: (names: string, many: boolean, rate: string, played: number, clean: number) =>
+            many
+                ? `In goal, ${names} let in the fewest: ${rate} a match in ${played} each.`
+                : `In goal, ${names} let in the fewest: ${rate} a match in ${played}${clean ? `, with ${count(clean, 'clean sheet', 'clean sheets')}` : ''}.`,
+
+        // One player, or one team.
+        record: (played: number, won: number, drawn: number, lost: number) => `Played ${played}: ${results(won, drawn, lost)}.`,
+        streak: (result: Result, times: number) =>
+            ({ won: `Won the last ${times} in a row.`, drawn: `Drew the last ${times} in a row.`, lost: `Lost the last ${times} in a row.` })[result],
+        goals: (goals: number) => (goals === 0 ? 'No goals.' : `Scored ${count(goals, 'goal', 'goals')}.`),
+        points: (positives: number, negatives: number, aporte: string) =>
+            `${count(positives, 'positive', 'positives')} and ${count(negatives, 'negative', 'negatives')}: impact ${aporte}.`,
+        noPoints: 'No positives or negatives.',
+        inGoal: (played: number, conceded: number, clean: number) =>
+            `In goal, fixed, in ${played}: let in ${conceded}${clean ? `, with ${count(clean, 'clean sheet', 'clean sheets')}` : ''}.`,
+        partners: (names: string, many: boolean, won: number, together: number) =>
+            many ? `Won the most with ${names}: ${won} of ${together} together with each.` : `Won the most with ${names}: ${won} of ${together} together.`,
+        partnersHint: 'In mixes, with 3 matches together or more.',
+        matchesTitle: 'Matches',
+        result: (result: Result, own: number, other: number) =>
+            ({ won: `Won ${own}–${other}`, drawn: `Drew ${own}–${other}`, lost: `Lost ${own}–${other}` })[result],
+        goalsIn: (goals: number) => count(goals, 'goal', 'goals'),
+
+        // The teams.
+        teamsNone: 'No team played a friendly or a tournament in what you picked.',
+        tally: (played: number, won: number, drawn: number, lost: number) =>
+            `${count(played, 'match', 'matches')}: ${results(won, drawn, lost)}`,
+        teamGoals: (goalsFor: number, goalsAgainst: number) => `${goalsFor} for and ${goalsAgainst} against`,
+        teamScored: (goalsFor: number, goalsAgainst: number) => `Scored ${count(goalsFor, 'goal', 'goals')} and let in ${goalsAgainst}.`,
+        versusTitle: 'Against',
+        cupsTitle: 'Tournaments',
+        noCupName: 'No name',
+        teamPlayersTitle: 'Its players',
+        teamPlayerLine: (played: number, goals: number) => `${count(played, 'match', 'matches')} · ${count(goals, 'goal', 'goals')}`,
+        openTeam: (name: string) => `See ${name}`,
+        openPlayer: (nickname: string) => `See ${nickname}`,
+
+        // Is the app right?
+        appTitle: 'Is the app right?',
+        appIntro: 'What each 5 against 5 mix measured, with nobody on the bench, and how it ended. Measured again by today’s generator, with the players as they were that day.',
+        appNone: 'No 5 against 5 mix with a result and nobody on the bench in what you picked.',
+        appFew: (mixes: number) => `With ${count(mixes, 'mix', 'mixes')} it is too soon to tell: about 20 will show it better.`,
+        evenNote: (gap: number) => `Even: a draw, or a gap of up to ${gap} goals.`,
+        byOrigin: (origin: MatchOrigin, even: number, total: number) =>
+            `${{ app: 'With the app’s teams', edited: 'With the app’s teams changed by hand', manual: 'With teams built by hand' }[origin]}, ${even} of ${total} ended even.`,
+        byLevel: (label: string, even: number, total: number) => `When it said “${label}”, ${even} of ${total} ended even.`,
+        stronger: (won: number, drawn: number, lost: number) => `The side with more rating won ${won}, drew ${drawn} and lost ${lost}.`,
+        sameRating: (times: number) => `In ${times}, both had the same rating.`,
+        evenTag: 'even',
+        unevenTag: 'not even',
     },
 
     // Written by the store when something happens, in the language of that moment.
