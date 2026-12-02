@@ -17,7 +17,7 @@ Team generator for 5v5 matches with social constraints, role balancing, and Goog
   - the players: who leads in words, then a list sorted by matches won (by share, with 3 matches or more), matches, goals, impact (goals plus positives minus negatives) or goals let in as a fixed keeper;
   - each player's detail: their record, their streak, their keeper numbers, who they won the most with, and their matches;
   - every team that played a friendly or a tournament, with its rivals, its tournaments and its players;
-  - «Is the app right?»: what each mix and each friendly measured with its starters (5 against 5; the bench does not count), against how it ended. Each match gets a verdict: right, ended uneven (it said even), ended even (it said uneven) or the other side won (it said uneven, and the side with less rating won); tapping one opens it.
+  - «Is the app right?»: what each mix and each friendly measured with its starters (5 against 5; the bench does not count), against how it ended. Each match gets a verdict: right, ended uneven (it said even), ended even (it said uneven) or the other side won (it said uneven, and the weaker side won). The stronger side is the one with more Power, rating and attributes added up, the same measure as the owner bias. Tapping a match opens it.
 
   Privacy mode keeps only what comes from results and goals. It is all worked out in the app (`src/utils/stats.ts`), with no new backend.
 
