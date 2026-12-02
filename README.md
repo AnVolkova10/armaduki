@@ -50,8 +50,8 @@ A plain-language walkthrough in Spanish, including how the fallback worked befor
   - strict mode cannot satisfy max `1` GK per team with 3 GK selected, so fallback is expected
   - the fallback splits them `2/1` (fewest GK limit breaks), unless a higher-priority rule forces otherwise
 - Scoring model:
-  - numeric score uses rating + attribute balance
-  - team `Power` is rating total + weighted attributes, and is used for owner bias
+  - since 2/12 each player's strength is their rating moved a little by their attributes: a high adds 2% of the rating per point of importance (pace and stamina 2, shooting, control, passing and defense 1.5, vision and grit 1), a low takes as much; a team's `Power` is the sum, and it decides the owner bias and «stronger» everywhere
+  - numeric score: 100, minus 10 per point of Power gap, minus each attribute's gap in highs and lows once, by its importance (3.3, 2.5 or 1.7 per high of gap)
   - score also includes soft GK emergency and ATT spread adjustments
   - for teams without a GK role, each `good` emergency keeper adds a small bonus
   - `low` counts as a capable emergency keeper but does not add bonus or penalty

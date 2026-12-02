@@ -23,16 +23,12 @@ Prueba todos los repartos posibles de lxs 10 elegidxs en dos equipos de 5 (son 1
 
 ## El score
 
-Arranca en 100 y resta lo desparejo:
+Arranca en 100 y resta lo desparejo. Así desde el 2/12, el primer ajuste con resultados (abajo, «Lo que cambió el 2/12»):
 
-- **Rating:** −10 por cada punto de diferencia entre la suma de ratings de cada equipo.
-- **Atributos:** cada jugadorx suma por atributo según su nivel (alto / medio / bajo):
-  - físicos, pace y stamina: +2 / 0 / −2;
-  - técnicos, shooting, control, passing y defense: +1,5 / 0 / −1;
-  - mentales, vision y grit: +1 / 0 / −0,5.
-
-  Se resta 5 por cada punto de diferencia, sumando los 8 atributos.
-- **Extra:** −10 por punto de diferencia en pace, −8 en stamina y −5 en defense. Estos tres cuentan dos veces a propósito, para que pesen más.
+- **La importancia de cada atributo**, la misma de la primera versión: pace y stamina 2; shooting, control, passing y defense 1,5; vision y grit 1.
+- **Power (la fuerza):** el rating de cada jugadorx, un poco más o menos según sus atributos (la idea de Ángela: el rating como multiplicador). Cada alto suma el 2% del rating por punto de importancia, y cada bajo resta lo mismo: un alto en pace suma el 4%, en passing el 3%, en vision el 2%. Una de 8 con pace alto vale 8,32. El Power de un equipo es la suma. «Más fuerte» quiere decir esto en toda la app: el owner bias, el Power del resultado, «a favor de» en las estadísticas.
+- **La diferencia de Power:** −10 por cada punto.
+- **Los estilos:** para que cada atributo quede repartido, por cada uno se cuenta la diferencia de altos menos bajos entre los equipos, una sola vez y por su importancia: cada alto (o bajo) de diferencia resta 3,3 en pace y stamina, 2,5 en los técnicos y 1,7 en vision y grit.
 - **Arquerxs:** en un equipo sin GK, +4 por cada `good` y −12 por cada arquerx que falte para llegar a 2.
 - **ATT:** −6 por cada ATT de diferencia. Si hay 5 ATT o más y un equipo tiene más, +6 si ese equipo tiene DEF y −8 si no.
 - **Wants de un solo lado:** −15 por cada uno que queda en equipos distintos (lo mismo que 1,5 puntos de diferencia de rating). El número es la constante `ONE_WAY_WANT_PENALTY`.
@@ -99,8 +95,9 @@ Charladas con Ángela el 19/11/2026. Lo que se hace está en el Sprint 2 del TOD
 - **Wants de un solo lado: hecho (Sprint 2).** Antes pesaban igual que los mutuos, así que una cadena de 6 (A quiere a B, B a C…) obligaba al fallback. Ahora los mutuos siguen estrictos y los de un solo lado restan 15 puntos si se rompen. El 15 se puede ajustar.
 - **Social satisfaction como desempate: hecho (Sprint 2).** Con los wants de un solo lado ya en el score, cambia pocos resultados.
 - **Owner bias: sigue como está,** como regla fuerte y con Power.
-- **Pesos del score: con resultados.** Están elegidos a mano; se ajustan con los resultados de los partidos, que se anotan desde el Sprint 9 y se cruzan en las estadísticas del Sprint 10.
-- **Rating y atributos: propuesta pendiente.** Los ratings coinciden con el sugerido por los atributos, así que el nivel cuenta dos veces: en el rating y en los atributos. La propuesta es esperar los resultados y entonces probar que los atributos midan solo el estilo (que la velocidad o la defensa no queden todas del mismo lado). Sin resultados se pueden comparar fórmulas, pero no saber cuál arma mejores partidos.
+- **Pesos del score: con resultados.** Están elegidos a mano; se ajustan con los resultados de los partidos, que se anotan desde el Sprint 9 y se cruzan en las estadísticas del Sprint 10 («¿Acierta la app?»).
+- **Lo que cambió el 2/12, el primer ajuste con resultados.** En un partido con los ratings casi iguales, un equipo tenía toda la velocidad y el aire y el otro casi toda la técnica: el score lo daba «muy desparejo» a favor del equipo rápido, y lo ganó el otro. Ángela lo había sentido parejo, apenas a favor del que ganó. Pasaba porque pace y stamina contaban tres veces: valían el doble por jugadorx (±2), entraban en la suma de los 8 atributos y restaban otra vez aparte (−10 y −8 por punto; defense, −5 aparte). Y en el Power los atributos pesaban más que el rating (entre todo alto y todo bajo había 21 puntos; entre un 1 y un 10 de rating, 9). Ahora el rating manda y los atributos lo ajustan, y cada estilo cuenta una vez: ese partido da «parejo». Con los tres partidos que había, «¿Acierta la app?» pasó de acertar 1 a acertar los 3; con tan pocos es fácil que cualquier fórmula encaje, así que se sigue mirando con cada partido nuevo. Los cortes de los niveles no cambiaron. El score que guarda cada partido en la planilla es el de cuando se guardó, con la cuenta de ese momento.
+- **Rating y atributos: primer paso hecho (2/12).** El rating es la base de la fuerza y los atributos la ajustan un poco; además reparten los estilos. Cuánto ajustan (el 2% por punto de importancia) y cuánto pesan los estilos quedan para revisar con unos 20 partidos, mirando en «¿Acierta la app?» si acierta más.
 - **Posiciones.** FLEX es comodín: defiende, ataca y a veces ataja. MID juega en el medio, más defensiva que ofensiva. Lo ideal por equipo suele ser GK, DEF, 2 MID y ATT.
   - **Formación ideal: no se agrega (19/11).** Con los roles de hoy no sería un buen criterio. Se puede repensar con el segundo puesto.
   - **Segundo puesto: hecho (Sprint 6).** Las reglas miran solo el puesto principal; el segundo suma la cobertura de DEF y ATT al score (arriba). Quedan para más adelante qué hacer con FLEX y que el generador decida en qué puesto juega cada unx dentro de su equipo (ver «Cosas por cerrar» en el TODO).
