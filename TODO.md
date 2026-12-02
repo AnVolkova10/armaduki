@@ -526,45 +526,47 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 4. **Un torneo:** «Torneo», tu equipo, el rival y el nombre del torneo; «Sumar el plantel» y el resultado.
 5. Si algo no te cierra, decime qué.
 
-## Sprint 10 - Estadísticas
+## Sprint 10 - Estadísticas (hecho, falta tu prueba)
 
 Objetivo: ver cómo van lxs jugadorxs y los equipos con los partidos anotados. Lo charlamos el 26/11, el 1/12 y el 2/12: lo marcado con su nombre lo decidió Ángela, y el resto son los defaults que propuso Claude. Es solo la app: sale de lo que ya guardan los partidos, sin tocar la planilla ni publicar el backend.
 
-- [ ] **Su propia pantalla** (Ángela, 2/12): «Estadísticas» («Stats» en inglés) va al lado de «Jugadorxs» y «Partidos», no adentro de «Partidos», porque son estadísticas de lxs jugadorxs y de los partidos.
-  - En el teléfono no entran tres botones en el header: a 360 px, al lado del idioma queda lugar para uno solo.
-  - **Falta el OK de Ángela.** Default: una fila con las tres pestañas debajo del header, fija con él, en todas las pantallas; en la compu entran en el header. La otra opción es un botón de menú en el header: el header no cambia, pero cambiar de pantalla pide un toque más.
-  - La fila está desde el principio, así nada se corre cuando contesta la planilla.
-- [ ] **Filtros:** grupo, fechas (todo, este mes, este año, o desde/hasta) y tipo (Ángela, 2/12): todos, que es con el que arranca, solo mezclas, solo amistosos o solo torneos. Debajo, lo que abarcan, por ejemplo «9 partidos · 30 jugadorxs».
-- [ ] **Cuentan los tres tipos** (Ángela, 2/12). De un torneo, tu lado. Un amistoso cuenta para lxs jugadorxs de los dos equipos.
-- [ ] **Tres partes**, con los mismos filtros: «Jugadorxs», «Equipos» y «¿Acierta la app?». Se pasa de una a otra debajo de los filtros.
-- [ ] **Arriba, en frases.** Cada una aparece cuando alguien llega a 3 partidos:
+- [x] **Su propia pantalla** (Ángela, 2/12): «Estadísticas» («Stats» en inglés) va al lado de «Jugadorxs» y «Partidos», no adentro de «Partidos», porque son estadísticas de lxs jugadorxs y de los partidos.
+  - Las tres pantallas son pestañas. En el teléfono no entran en el header: a 360 px, al lado del idioma queda lugar para un solo botón. Por eso van en una fila propia debajo del logo, un tercio cada una y fija con el header (Ángela eligió esta opción el 2/12; la otra era un botón de menú). En la compu van en el header, donde estaba «Partidos».
+  - La de la pantalla en la que estás va en blanco, con la línea roja de la pelota debajo.
+  - La fila está desde que abre la app, así nada se corre cuando contesta la planilla. Con un backend que no guarda partidos queda con «Jugadorxs» sola.
+  - El resultado del armado frena debajo del header más alto del teléfono.
+- [x] **Filtros:** grupo, fechas (todo, este mes, este año, o desde/hasta) y tipo (Ángela, 2/12): todos, que es con el que arranca, solo mezclas, solo amistosos o solo torneos. Debajo, lo que abarcan, por ejemplo «9 partidos · 30 jugadorxs».
+- [x] **Cuentan los tres tipos** (Ángela, 2/12). De un torneo, tu lado. Un amistoso cuenta para lxs jugadorxs de los dos equipos.
+- [x] **Tres partes**, con los mismos filtros: «Jugadorxs», «Equipos» y «La app» (que se titula «¿Acierta la app?»). Se pasa de una a otra con tres botones debajo de los filtros.
+- [x] **Arriba, en frases.** Cada una aparece cuando alguien llega a 3 partidos:
   - quién ganó más;
   - quién hizo más goles;
   - quién aportó más: goles más positivos menos negativos, que pesan uno cada uno (Ángela, 30/11);
   - al arco, a quién le hicieron menos goles por partido, con sus vallas invictas. Esta pide 3 partidos como arquerx fijx.
-- [ ] **Lxs jugadorxs, en una lista:** como la de jugadorxs, con la foto, el apodo, una línea corta («7 partidos · ganó 4 · 3 goles») y, a la derecha, el número del orden elegido: Ganados, Partidos, Goles, Aporte o Al arco. Con positivos, negativos y aporte, una tabla no entra en el teléfono.
-- [ ] **El detalle de cada unx**, al tocarlx:
+- [x] **Lxs jugadorxs, en una lista:** como la de jugadorxs, con la foto, el apodo, una línea corta («7 partidos · ganó 4 · 3 goles») y, a la derecha, el número del orden elegido: Ganados, Partidos, Goles, Aporte o Al arco. Con positivos, negativos y aporte, una tabla no entra en el teléfono.
+- [x] **El detalle de cada unx**, al tocarlx:
   - cómo le va en una frase, con su racha;
   - sus partidos;
   - su arco, si atajó fijx;
   - sus positivos y negativos;
-  - con quién más ganó: solo en mezclas, con un mínimo de 3 partidos juntxs (Ángela, 2/12).
-- [ ] **Equipos** (Ángela, 2/12): todos los equipos, no solo uno elegido como «mi equipo», porque Ángela puede seguir a varios: tiene dos, y con amigas quizás se anoten en un torneo con otro.
+  - con quién más ganó: solo en mezclas, con un mínimo de 3 partidos juntxs (Ángela, 2/12);
+  - va en la dirección (`?player=`), así el botón atrás del teléfono lo cierra; si no tiene positivos ni negativos, lo dice así.
+- [x] **Equipos** (Ángela, 2/12): todos los equipos, no solo uno elegido como «mi equipo», porque Ángela puede seguir a varios: tiene dos, y con amigas quizás se anoten en un torneo con otro.
   - Cada equipo de la pestaña `Teams` que jugó un amistoso o un torneo, con más partidos primero: partidos, ganados, empatados y perdidos, y goles a favor y en contra.
   - Al tocarlo: contra quién jugó, en qué torneo, y sus jugadorxs con lo que hicieron jugando para él.
   - Todo sale de lo que jugó cada lado, invitadxs incluidxs, y no de los equipos de la ficha de cada unx.
   - Un equipo del que solo se anotaron uno o dos partidos, contra uno de los de Ángela, muestra esos. A ella le parece bien (2/12).
   - La idea de elegir «mi equipo» quedó afuera, y con ella la de que un torneo nuevo arrancara con ese equipo ya elegido.
-- [ ] **¿Acierta la app?** Cruza lo que medía cada mezcla con cómo terminó: por nivel, según quién armó los equipos (la app o a mano) y si ganó el equipo con más rating.
+- [x] **¿Acierta la app?** Cruza lo que medía cada mezcla con cómo terminó: por nivel, según quién armó los equipos (la app o a mano) y si ganó el equipo con más rating.
   - Lo calcula el generador de hoy con la foto de ese día.
   - Cuentan solo las mezclas de 5 contra 5 sin nadie en el banco: con banco, lo medido es cómo quedó al mirar, no lo que se jugó.
-  - Con pocas, lo muestra partido por partido.
+  - Debajo de las frases, cada mezcla con su nivel y cómo terminó. Con menos de 20, una línea dice que todavía son pocas para sacar conclusiones.
   - Con unas 20 mezclas sirve para ajustar los cortes de los niveles y los pesos del score, y para probar la propuesta de rating y atributos («Cosas por cerrar»). Eso no entra en este sprint.
-- [ ] **Privacy mode** (Ángela, 2/12: la página se puede ver, pero tiene que quedar objetiva):
+- [x] **Privacy mode** (Ángela, 2/12: la página se puede ver, pero tiene que quedar objetiva):
   - se ve lo que sale solo de los resultados y los goles: partidos, ganados, empatados y perdidos, goles, el arco, con quién más ganó y los equipos;
   - se oculta lo que sale del criterio de Ángela: los positivos, los negativos, el aporte (su orden y su frase) y todo «¿Acierta la app?», que sale de los ratings;
   - las frases dicen resultados, nunca una opinión.
-- [ ] **Lo demás** (defaults del 26/11 y el 2/12):
+- [x] **Lo demás** (defaults del 26/11 y el 2/12):
   - cuentan solo los partidos con resultado;
   - «Ganados» va por porcentaje, con un mínimo de 3 partidos; quien tiene menos queda abajo, aparte;
   - un partido parejo es un empate o una diferencia de hasta 2 goles;
@@ -573,6 +575,28 @@ Objetivo: ver cómo van lxs jugadorxs y los equipos con los partidos anotados. L
   - al arco cuenta solo lx arquerx fijx: cuando un equipo rotaba no se sabe quién atajó cada gol, así que no cuenta para nadie (Ángela, 30/11);
   - los goles sin nombre suman al resultado, pero a nadie en particular;
   - alguien borradx aparece con el apodo de ese día, y lxs inactivxs, si jugaron.
+- [x] Verificado: lint, tipos, 237 tests (8 nuevos de las estadísticas, con los números calculados a mano) y build. Pruebas en Edge contra una API local que corre `Code.gs` sobre planillas en memoria (nada tocó la planilla real), con jugadorxs, equipos, grupos, resultados y fechas inventadxs:
+  - **Una prueba nueva de las estadísticas:** 48 chequeos en la compu y 56 en el teléfono. Cubren esto:
+    - las tres pestañas: en el header en la compu y en su fila en el teléfono, ya presentes mientras se lee la planilla, sin que nada se mueva cuando contesta; en el teléfono, el resultado del armado frena debajo del header;
+    - lo que abarcan los filtros, quién va adelante en palabras, cada orden con sus números, y quien tiene menos de 3 partidos, aparte;
+    - el detalle de alguien: su frase, su racha, su arco, con quién más ganó (también empatadxs) y sus partidos. Se abre en la dirección y se cierra con el botón atrás, Escape o la ✕; dos toques rápidos en la ✕ vuelven una sola vez;
+    - los equipos: contra quién (el rival escrito de dos formas es uno), sus torneos y sus jugadorxs, con una invitada;
+    - «La app» deja afuera la mezcla con banco, el amistoso y el partido sin resultado;
+    - privacy mode: no aparece ni un positivo, ni un negativo, ni el aporte, ni «La app», y al apagarlo vuelve lo que estaba;
+    - cada filtro (tipo, grupo, sin grupo, este año, este mes, entre fechas), 360 px con nombres largos, inglés y un backend de antes.
+  - **A escala real** (61 jugadorxs con fotos y apodos largos), en tu ventana, a 390 y a 360 px: las estadísticas y el detalle de alguien entran.
+  - **Las suites de los sprints 3b a 10 siguen pasando**, con las pestañas en lugar del botón «Partidos». Una ahora revisa también que, al abrir con la lista guardada, la primera tarjeta no baje cuando contesta la planilla.
+- [ ] **Ángela:** probar (pasos abajo).
+
+Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila):
+
+1. **Las pestañas:** debajo del logo, «Jugadorxs», «Partidos» y «Estadísticas». Ya están al abrir, y cuando termina de actualizar no se mueve nada.
+2. **Estadísticas:** tocá la pestaña. Arriba, lo que abarcan los filtros; después, quién va adelante, en palabras, y la lista por «Ganados». Con pocos partidos, casi todxs quedan en «Con menos de 3 partidos»: es lo esperado.
+3. **Alguien:** tocá una fila y mirá su frase, sus goles, sus positivos y negativos y sus partidos. El botón atrás del teléfono lo cierra.
+4. **Los equipos:** «Equipos» muestra los que jugaron amistosos o torneos. Tocá uno para ver contra quién jugó y sus jugadorxs.
+5. **Privacy mode** (tres toques en el ojo del pie): desaparecen los positivos, los negativos, el aporte y «La app». Apagalo y vuelven.
+6. **Los filtros:** probá «Tipo: Solo mezclas», un grupo y «Entre fechas».
+7. Si algo no te cierra, decime qué.
 
 ## Sprint 11 - Bonus por mismo equipo
 
