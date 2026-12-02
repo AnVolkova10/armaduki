@@ -31,8 +31,8 @@ function TagText({ text, t }: { text: string; t: Dict }) {
     );
 }
 
-/** The result in words: who won and by how much, a draw, or no result yet. The stats use it too. */
-export function Outcome({ match, t }: { match: Match; t: Dict }) {
+/** The result in words: who won and by how much, a draw, or no result yet. */
+function Outcome({ match, t }: { match: Match; t: Dict }) {
     const outcome = outcomeOf(match);
     if (outcome.kind === 'none') return <span className="match-outcome match-outcome--none">{t.matches.noResult}</span>;
     if (outcome.kind === 'draw') return <span className="match-outcome">{t.matches.draw(outcome.goals)}</span>;

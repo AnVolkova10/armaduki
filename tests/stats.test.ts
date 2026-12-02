@@ -9,7 +9,7 @@ import { analyzeDraft } from '../src/utils/matches.ts';
 import { DEFAULT_ATTRIBUTES } from '../src/utils/playerFields.ts';
 import {
   NO_FILTERS,
-  appChecks,
+  appReview,
   appSummary,
   countedMatches,
   leadersOf,
@@ -239,36 +239,55 @@ test('teams: from the side each one played, guests included, rivals and cups wri
 const FIVE: Role[] = ['GK', 'DEF', 'MID', 'MID', 'ATT'];
 const side = (team: MatchSide, firstId: number, rating: number, extra: Partial<MatchPlayer> = {}) =>
   FIVE.map((role, index) => p(String(firstId + index), team, extra, rating, role));
+const EVEN_LEVELS = ['highlyBalanced', 'balanced', 'playable'];
 
-test('is the app right: only 5 against 5 mixes with nobody on the bench, measured again', () => {
+test('is the app right: the starters of mixes and friendlies, and a verdict for each one', () => {
   const even = m('X1', '2026-11-03', [3, 2], [...side(1, 1, 5), ...side(2, 6, 5)], { origin: 'app' });
-  const lopsided = m('X2', '2026-11-10', [1, 6], [...side(1, 1, 9), ...side(2, 6, 2)]);
+  const upset = m('X2', '2026-11-10', [1, 6], [...side(1, 1, 9), ...side(2, 6, 2)]);
   const goalless = m('X3', '2026-11-17', [0, 0], [...side(1, 1, 5), ...side(2, 6, 5)], { origin: 'edited' });
   const closer = m('X4', '2026-11-24', [4, 2], [...side(1, 1, 6), ...side(2, 6, 5)]);
+  // The bench does not count: its starters are 5 against 5 (2/12).
   const bench = m('X5', '2026-11-25', [2, 2], [...side(1, 1, 5), ...side(2, 6, 5), p('20', 1, { bench: true })]);
   const friendly = m('X6', '2026-11-26', [2, 2], [...side(1, 1, 5), ...side(2, 6, 5)], { kind: 'friendly', team1TeamId: 'norte', team2TeamId: 'sur' });
   const open = m('X7', '2026-11-27', [null, null], [...side(1, 1, 5), ...side(2, 6, 5)]);
   const short = m('X8', '2026-11-28', [1, 0], [...side(1, 1, 5).slice(1), ...side(2, 6, 5)]);
+  const rightOne = m('X9', '2026-11-29', [6, 1], [...side(1, 1, 9), ...side(2, 6, 2)]);
+  const narrow = m('X10', '2026-11-30', [3, 2], [...side(1, 1, 9), ...side(2, 6, 2)]);
+  const cup = m('X11', '2026-11-30', [2, 1], side(1, 1, 5), { kind: 'tournament', team1TeamId: 'norte', rival: 'Pumas' });
+  const six = m('X12', '2026-12-01', [2, 2], [...side(1, 1, 5), p('21', 1), ...side(2, 6, 5)]);
 
-  const checks = appChecks([even, lopsided, goalless, closer, bench, friendly, open, short]);
-  assert.deepEqual(ids(checks.map((check) => check.match)), ['X4', 'X3', 'X2', 'X1']);
+  const { checks, unmeasured } = appReview([even, upset, goalless, closer, bench, friendly, open, short, rightOne, narrow, cup, six]);
+  assert.deepEqual(ids(checks.map((check) => check.match)), ['X10', 'X9', 'X6', 'X5', 'X4', 'X3', 'X2', 'X1']);
+  assert.equal(unmeasured, 2, 'four starters against five, and six against five; no result or a tournament is not even that');
   const byMatch = new Map(checks.map((check) => [check.match.matchId, check]));
-  assert.deepEqual(['X1', 'X2', 'X3', 'X4'].map((id) => byMatch.get(id)!.even), [true, false, true, true], 'a gap of 2 is even, of 5 is not');
-  assert.deepEqual(['X1', 'X2', 'X3', 'X4'].map((id) => byMatch.get(id)!.stronger), [null, 1, null, 1]);
-  assert.deepEqual(['X2', 'X4'].map((id) => strongerResult(byMatch.get(id)!)), ['lost', 'won']);
-  assert.equal(byMatch.get('X1')!.level, 'highlyBalanced', 'the same five on each side');
-  assert.equal(byMatch.get('X2')!.level, 'veryImbalanced', '45 of rating against 10');
-  assert.equal(byMatch.get('X4')!.level, analyzeDraft(closer.players)!.report.balanceLabel);
+  const get = (id: string) => byMatch.get(id)!;
+  assert.deepEqual(['X1', 'X2', 'X3', 'X5', 'X6', 'X9', 'X10'].map((id) => get(id).level), [
+    'highlyBalanced', 'veryImbalanced', 'highlyBalanced', 'highlyBalanced', 'highlyBalanced', 'veryImbalanced', 'veryImbalanced',
+  ], 'the same five on each side; 45 of rating against 10');
+  assert.deepEqual(['X1', 'X2', 'X3', 'X5', 'X6', 'X9', 'X10'].map((id) => get(id).verdict), ['right', 'upset', 'right', 'right', 'right', 'right', 'even'],
+    'even and ended even; very uneven and the other side won; very uneven and won by 5; very uneven and won by 1');
+  assert.deepEqual(['X1', 'X2', 'X4', 'X9'].map((id) => get(id).stronger), [null, 1, 1, 1]);
+  assert.deepEqual(['X2', 'X4'].map((id) => strongerResult(get(id))), ['lost', 'won']);
+  assert.equal(get('X6').group, 'friendly');
+  assert.equal(get('X5').group, 'manual');
+  const closerLevel = analyzeDraft(closer.players)!.report.balanceLabel;
+  assert.equal(get('X4').level, closerLevel);
+  assert.equal(get('X4').verdict, EVEN_LEVELS.includes(closerLevel) ? 'right' : 'even', 'won by 2: even, so right only if the app said even');
 
   const summary = appSummary(checks.filter((check) => check.match.matchId !== 'X4'));
-  assert.deepEqual(summary.byOrigin, [
-    { origin: 'app', count: 1, even: 1 },
-    { origin: 'edited', count: 1, even: 1 },
-    { origin: 'manual', count: 1, even: 0 },
+  assert.deepEqual(summary.total, { count: 7, right: 5, uneven: 0, even: 1, upset: 1 });
+  assert.deepEqual(summary.byGroup, [
+    { group: 'app', count: 1, right: 1, uneven: 0, even: 0, upset: 0 },
+    { group: 'edited', count: 1, right: 1, uneven: 0, even: 0, upset: 0 },
+    { group: 'manual', count: 4, right: 2, uneven: 0, even: 1, upset: 1 },
+    { group: 'friendly', count: 1, right: 1, uneven: 0, even: 0, upset: 0 },
   ]);
   assert.deepEqual(summary.byLevel, [
-    { level: 'highlyBalanced', count: 2, even: 2 },
-    { level: 'veryImbalanced', count: 1, even: 0 },
+    { level: 'highlyBalanced', count: 4, right: 4, uneven: 0, even: 0, upset: 0 },
+    { level: 'veryImbalanced', count: 3, right: 1, uneven: 0, even: 1, upset: 1 },
   ]);
-  assert.deepEqual(appSummary(checks).stronger, { played: 2, won: 1, drawn: 0, lost: 1, same: 2 });
+  assert.deepEqual(appSummary(checks).stronger, { played: 4, won: 3, drawn: 0, lost: 1, same: 4 });
+
+  const uneven = m('X13', '2026-12-02', [6, 0], [...side(1, 1, 5), ...side(2, 6, 5)]);
+  assert.equal(appReview([uneven]).checks[0].verdict, 'uneven', 'the same five on each side, and it ended 6 to 0');
 });

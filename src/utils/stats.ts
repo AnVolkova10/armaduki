@@ -492,42 +492,71 @@ export function teamStats(matches: readonly Match[]): TeamStats[] {
 }
 
 // ---------------------------------------------------------------------------
-// «Is the app right?»: what each mix measured, against how it ended
+// «Is the app right?»: what each match measured, against how it ended (2/12)
 // ---------------------------------------------------------------------------
+
+/**
+ * How the app's measure did in one match. right: it said even (or playable) and it ended even, or
+ * it said uneven and the side with more rating won by more than two. uneven: it said even and it
+ * did not end even. even: it said uneven and it ended even, the side with more rating not losing.
+ * upset: it said uneven and the side with less rating won.
+ */
+export type Verdict = 'right' | 'uneven' | 'even' | 'upset';
+
+/** Who made the teams of a mix; a friendly goes apart, since nobody tried to make it even. */
+export type AppGroup = MatchOrigin | 'friendly';
 
 export interface AppCheck {
   match: Match;
   /** How even the app says it was, measured again from that day's snapshots. */
   level: BalanceLabel;
-  origin: MatchOrigin;
+  group: AppGroup;
   /** A draw, or a gap of up to two goals. */
   even: boolean;
   /** The side with more rating that day; null when both had the same. */
   stronger: MatchSide | null;
+  verdict: Verdict;
+}
+
+/** The levels that say the teams are even enough: there, either side winning is no mistake. */
+const EVEN_LEVELS: readonly BalanceLabel[] = ['highlyBalanced', 'balanced', 'playable'];
+
+function verdictOf(match: Match, level: BalanceLabel, even: boolean, stronger: MatchSide | null): Verdict {
+  if (EVEN_LEVELS.includes(level)) return even ? 'right' : 'uneven';
+  if (stronger !== null && resultFor(match, stronger) === 'lost') return 'upset';
+  return even ? 'even' : 'right';
+}
+
+export interface AppReview {
+  /** Newest first. */
+  checks: AppCheck[];
+  /** Mixes and friendlies with a result whose starters were not 5 against 5: left out. */
+  unmeasured: number;
 }
 
 /**
- * The mixes the measure can be checked against: 5 against 5 with nobody on the bench (with a bench,
- * what was measured is the line-up as it was left, not what was played), with a result. Each one is
- * measured again by today's generator, with the players as they were that day.
+ * The mixes and friendlies the measure can be checked against (2/12): their starters, 5 against 5
+ * (the bench does not count: Ángela leaves as starters the five that played the most), with a
+ * result. Each one is measured again by today's generator, with the players as they were that
+ * day. A tournament is not measured: of the rival there are no players.
  */
-export function appChecks(matches: readonly Match[]): AppCheck[] {
-  return sortMatches(matches).flatMap((match): AppCheck[] => {
-    if (match.kind !== 'mix' || !hasResult(match) || match.players.some((player) => player.bench)) return [];
-    const analysis = analyzeDraft(match.players, 'mix');
-    if (!analysis) return [];
+export function appReview(matches: readonly Match[]): AppReview {
+  let unmeasured = 0;
+  const checks = sortMatches(matches).flatMap((match): AppCheck[] => {
+    if (match.kind === 'tournament' || !hasResult(match)) return [];
+    const analysis = analyzeDraft(match.players, match.kind);
+    if (!analysis) {
+      unmeasured += 1;
+      return [];
+    }
     const rating1 = analysis.team1.totalRating;
     const rating2 = analysis.team2.totalRating;
-    return [
-      {
-        match,
-        level: analysis.report.balanceLabel,
-        origin: match.origin,
-        even: Math.abs(goalsOf(match, 1) - goalsOf(match, 2)) <= EVEN_GAP,
-        stronger: rating1 === rating2 ? null : rating1 > rating2 ? 1 : 2,
-      },
-    ];
+    const level = analysis.report.balanceLabel;
+    const even = Math.abs(goalsOf(match, 1) - goalsOf(match, 2)) <= EVEN_GAP;
+    const stronger: MatchSide | null = rating1 === rating2 ? null : rating1 > rating2 ? 1 : 2;
+    return [{ match, level, group: match.kind === 'friendly' ? 'friendly' : match.origin, even, stronger, verdict: verdictOf(match, level, even, stronger) }];
   });
+  return { checks, unmeasured };
 }
 
 /** How the side with more rating did, from that side. */
@@ -535,16 +564,31 @@ export function strongerResult(check: AppCheck): Result | null {
   return check.stronger === null ? null : resultFor(check.match, check.stronger);
 }
 
-const ORIGINS: readonly MatchOrigin[] = ['app', 'edited', 'manual'];
+const GROUPS: readonly AppGroup[] = ['app', 'edited', 'manual', 'friendly'];
 const LEVELS: readonly BalanceLabel[] = ['highlyBalanced', 'balanced', 'playable', 'imbalanced', 'veryImbalanced'];
 
+export interface VerdictCount {
+  count: number;
+  right: number;
+  uneven: number;
+  even: number;
+  upset: number;
+}
+
 export interface AppSummary {
-  /** By who made the teams, only those with matches: the app's, the app's changed by hand, by hand. */
-  byOrigin: Array<{ origin: MatchOrigin; count: number; even: number }>;
+  total: VerdictCount;
+  /** By who made the teams, only those with matches: the app's, the app's changed by hand, by hand, friendlies. */
+  byGroup: Array<VerdictCount & { group: AppGroup }>;
   /** By the level the app gave, from the most even, only those with matches. */
-  byLevel: Array<{ level: BalanceLabel; count: number; even: number }>;
+  byLevel: Array<VerdictCount & { level: BalanceLabel }>;
   /** How the side with more rating did; `same` when both had the same rating. */
   stronger: Tally & { same: number };
+}
+
+function countVerdicts(checks: readonly AppCheck[]): VerdictCount {
+  const count: VerdictCount = { count: checks.length, right: 0, uneven: 0, even: 0, upset: 0 };
+  for (const check of checks) count[check.verdict] += 1;
+  return count;
 }
 
 export function appSummary(checks: readonly AppCheck[]): AppSummary {
@@ -554,16 +598,10 @@ export function appSummary(checks: readonly AppCheck[]): AppSummary {
     if (result) addResult(stronger, result);
     else stronger.same += 1;
   }
-  const tally = <K extends string>(keys: readonly K[], keyOf: (check: AppCheck) => K) =>
-    keys
-      .map((key) => {
-        const mine = checks.filter((check) => keyOf(check) === key);
-        return { key, count: mine.length, even: mine.filter((check) => check.even).length };
-      })
-      .filter((entry) => entry.count > 0);
   return {
-    byOrigin: tally(ORIGINS, (check) => check.origin).map(({ key, count, even }) => ({ origin: key, count, even })),
-    byLevel: tally(LEVELS, (check) => check.level).map(({ key, count, even }) => ({ level: key, count, even })),
+    total: countVerdicts(checks),
+    byGroup: GROUPS.map((group) => ({ group, ...countVerdicts(checks.filter((check) => check.group === group)) })).filter((entry) => entry.count > 0),
+    byLevel: LEVELS.map((level) => ({ level, ...countVerdicts(checks.filter((check) => check.level === level)) })).filter((entry) => entry.count > 0),
     stronger,
   };
 }

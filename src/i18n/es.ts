@@ -1,7 +1,7 @@
 // Castellano rioplatense: voseo, y con x para nombrar personas (jugadorxs, elegidxs), porque en los
 // grupos juegan personas de distintas identidades (25/11). Los roles quedan con sus
 // códigos (GK, DEF, MID, ATT, FLEX), que son los de la planilla.
-import type { Attributes, BalanceLabel, FallbackCause, HardRule, MatchOrigin, RuleIssue, TeamLabel } from '../types/index.ts';
+import type { Attributes, BalanceLabel, FallbackCause, HardRule, RuleIssue, TeamLabel } from '../types/index.ts';
 import type { Result } from '../utils/stats.ts';
 import type { Dict } from './en.ts';
 
@@ -619,17 +619,28 @@ export const es: Dict = {
         openPlayer: (nickname) => `Ver a ${nickname}`,
 
         appTitle: '¿Acierta la app?',
-        appIntro: 'Lo que medía cada mezcla de 5 contra 5, sin nadie en el banco, y cómo terminó. Lo mide el generador de hoy, con lxs jugadorxs como estaban ese día.',
-        appNone: 'No hay mezclas de 5 contra 5 con resultado y sin nadie en el banco en lo que elegiste.',
-        appFew: (mixes) => `Con ${count(mixes, 'mezcla', 'mezclas')} todavía no alcanza para sacar conclusiones: con unas 20 se ve mejor.`,
-        evenNote: (gap) => `Parejo: empate o hasta ${gap} goles de diferencia.`,
-        byOrigin: (origin: MatchOrigin, even, total) =>
-            `${{ app: 'Con equipos de la app', edited: 'Con los de la app cambiados a mano', manual: 'Con equipos armados a mano' }[origin]}, ${even} de ${total} ${total === 1 ? 'terminó parejo' : 'terminaron parejos'}.`,
-        byLevel: (label, even, total) => `Cuando dijo «${label}», ${even} de ${total} ${total === 1 ? 'terminó parejo' : 'terminaron parejos'}.`,
+        appIntro: 'Lo que medía cada mezcla y cada amistoso, con lxs titulares (el banco no cuenta), y cómo terminó. Lo mide el generador de hoy, con lxs jugadorxs como estaban ese día.',
+        appNone: 'No hay mezclas ni amistosos con resultado y con 5 titulares contra 5 en lo que elegiste.',
+        appFew: (matches) => `Con ${count(matches, 'partido', 'partidos')} todavía no alcanza para sacar conclusiones: con unos 20 se ve mejor.`,
+        appRule: (gap) =>
+            `Parejo: empate o hasta ${gap} goles de diferencia. Acierta si dijo parejo (o jugable) y terminó parejo, o si dijo desparejo y ganó el de más rating por más de ${gap}.`,
+        unmeasured: (times) => `${times === 1 ? '1 partido no se mide' : `${times} partidos no se miden`}: sus titulares no son 5 contra 5.`,
+        appTotal: (right, total) => `En total, acertó en ${right} de ${total}.`,
+        byGroup: (group, right, total) =>
+            `${{ app: 'Con equipos de la app', edited: 'Con los de la app cambiados a mano', manual: 'Con mezclas armadas a mano', friendly: 'En amistosos' }[group]}, acertó en ${right} de ${total}.`,
+        byLevel: (label, right, total, uneven, even, upset) => {
+            const misses = [
+                uneven ? (uneven === 1 ? '1 terminó desparejo' : `${uneven} terminaron desparejos`) : '',
+                even ? (even === 1 ? '1 terminó parejo' : `${even} terminaron parejos`) : '',
+                upset ? `en ${upset} ganó el otro` : '',
+            ].filter(Boolean);
+            return `Cuando dijo «${label}», acertó en ${right} de ${total}${misses.length ? `; ${list(misses)}` : ''}.`;
+        },
         stronger: (won, drawn, lost) => `El equipo con más rating ganó ${won}, empató ${drawn} y perdió ${lost}.`,
         sameRating: (times) => `En ${times}, los dos tenían el mismo rating.`,
-        evenTag: 'parejo',
-        unevenTag: 'no parejo',
+        favoring: 'a favor de',
+        verdicts: { right: 'acertó', uneven: 'terminó desparejo', even: 'terminó parejo', upset: 'ganó el otro' },
+        openMatch: (day) => `Abrir el partido del ${day}`,
     },
 
     store: {

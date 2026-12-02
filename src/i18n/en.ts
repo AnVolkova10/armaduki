@@ -12,7 +12,7 @@ import type {
     RuleIssue,
     TeamLabel,
 } from '../types/index.ts';
-import type { DateRange, KindFilter, PlayerSort, Result } from '../utils/stats.ts';
+import type { AppGroup, DateRange, KindFilter, PlayerSort, Result, Verdict } from '../utils/stats.ts';
 
 // The two sides are named by the colour of their bibs (25/11): T1 is RED, T2 is BLACK.
 const team = (label: TeamLabel): string => (label === 'T1' ? 'RED' : 'BLACK');
@@ -637,17 +637,28 @@ export const en = {
 
         // Is the app right?
         appTitle: 'Is the app right?',
-        appIntro: 'What each 5 against 5 mix measured, with nobody on the bench, and how it ended. Measured again by today’s generator, with the players as they were that day.',
-        appNone: 'No 5 against 5 mix with a result and nobody on the bench in what you picked.',
-        appFew: (mixes: number) => `With ${count(mixes, 'mix', 'mixes')} it is too soon to tell: about 20 will show it better.`,
-        evenNote: (gap: number) => `Even: a draw, or a gap of up to ${gap} goals.`,
-        byOrigin: (origin: MatchOrigin, even: number, total: number) =>
-            `${{ app: 'With the app’s teams', edited: 'With the app’s teams changed by hand', manual: 'With teams built by hand' }[origin]}, ${even} of ${total} ended even.`,
-        byLevel: (label: string, even: number, total: number) => `When it said “${label}”, ${even} of ${total} ended even.`,
+        appIntro: 'What each mix and each friendly measured, with its starters (the bench does not count), against how it ended. Measured again by today’s generator, with the players as they were that day.',
+        appNone: 'No mix or friendly with a result and 5 starters against 5 in what you picked.',
+        appFew: (matches: number) => `With ${count(matches, 'match', 'matches')} it is too soon to tell: about 20 will show it better.`,
+        appRule: (gap: number) =>
+            `Even: a draw, or a gap of up to ${gap} goals. It is right when it said even (or playable) and it ended even, or when it said uneven and the side with more rating won by more than ${gap}.`,
+        unmeasured: (times: number) => `${count(times, 'match is', 'matches are')} not measured: the starters were not 5 against 5.`,
+        appTotal: (right: number, total: number) => `In all, it was right in ${right} of ${total}.`,
+        byGroup: (group: AppGroup, right: number, total: number) =>
+            `${{ app: 'With the app’s teams', edited: 'With the app’s teams changed by hand', manual: 'With mixes built by hand', friendly: 'In friendlies' }[group]}, it was right in ${right} of ${total}.`,
+        byLevel: (label: string, right: number, total: number, uneven: number, even: number, upset: number) => {
+            const misses = [
+                uneven ? `${count(uneven, 'ended uneven', 'ended uneven')}` : '',
+                even ? `${count(even, 'ended even', 'ended even')}` : '',
+                upset ? `in ${upset} the other side won` : '',
+            ].filter(Boolean);
+            return `When it said “${label}”, it was right in ${right} of ${total}${misses.length ? `; ${list(misses)}` : ''}.`;
+        },
         stronger: (won: number, drawn: number, lost: number) => `The side with more rating won ${won}, drew ${drawn} and lost ${lost}.`,
         sameRating: (times: number) => `In ${times}, both had the same rating.`,
-        evenTag: 'even',
-        unevenTag: 'not even',
+        favoring: 'favoring',
+        verdicts: { right: 'right', uneven: 'ended uneven', even: 'ended even', upset: 'the other won' } as Record<Verdict, string>,
+        openMatch: (day: string) => `Open the match of ${day}`,
     },
 
     // Written by the store when something happens, in the language of that moment.

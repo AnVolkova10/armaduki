@@ -312,8 +312,14 @@
   border-bottom: 0;
 }
 
-.stats-match .team-tag {
+.stats-match > .team-tag {
   max-width: 50%;
+}
+
+/* In a result or by «a favor de», a team's name shows whole unless it is really long. */
+.stats-match-result .team-tag,
+.stats-match-favoring .team-tag {
+  max-width: min(220px, 55vw);
 }
 
 /* The day keeps one width, so the rest of the rows line up; one with its year is the widest. */
@@ -334,21 +340,79 @@
 }
 
 .stats-match-goals,
-.stats-match-versus,
-.stats-match-level {
+.stats-match-versus {
   color: var(--text-2);
   white-space: nowrap;
 }
 
-.stats-even {
+/* The level, and the side it favours when it says uneven: they wrap as a whole on a narrow phone. */
+.stats-match-level {
+  min-width: 0;
+  max-width: 100%;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 5px;
+  color: var(--text-2);
+}
+
+.stats-matches li:last-child > .stats-match {
+  border-bottom: 0;
+}
+
+/* A match of «Is the app right?»: the whole row opens it (2/12). */
+.stats-match--open {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--t-press) ease;
+}
+
+.stats-match--open:hover {
+  background: var(--surface-1);
+}
+
+.stats-match--open:active {
+  background: var(--surface-2);
+}
+
+/* «Muy desparejo · a favor de [NEGRO]»: the side the app gave as the stronger one. */
+.stats-match-favoring {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.stats-match-favoring .team-tag {
+  min-width: 0;
+}
+
+.stats-match .stats-match-result .team-tag {
+  vertical-align: 0.05em;
+}
+
+/* How the measure did: right in green, the other side winning in amber, the rest in grey. */
+.stats-verdict {
   margin-left: auto;
   font-size: 0.82rem;
   color: var(--text-3);
   white-space: nowrap;
 }
 
-.stats-even.is-even {
+.stats-verdict--right {
   color: var(--ok);
+}
+
+.stats-verdict--upset {
+  color: var(--warn);
 }
 
 /* ---------- The detail ---------- */
@@ -485,7 +549,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .stats-part-btn,
-  .stats-row {
+  .stats-row,
+  .stats-match--open {
     transition: none;
   }
 }

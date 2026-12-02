@@ -3,19 +3,20 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
 import { DropdownMenuSelect, type DropdownMenuOption } from '../components/DropdownMenuSelect';
 import { Icon } from '../components/Icon';
+import type { MatchRouteState } from '../components/MatchEditor';
 import { SheetLoader } from '../components/SheetLoader';
 import { SideTag } from '../components/SideNames';
 import { sideLooksOf, type SideLook } from '../components/sideNamesContext';
 import { useRosterLoad } from '../hooks/useRosterLoad';
 import { useT, type Dict } from '../i18n';
 import useAppStore from '../store/useAppStore';
-import type { GroupCatalog, Person, TeamCatalog } from '../types';
-import { formatDay } from '../utils/matches';
+import type { BalanceLabel, GroupCatalog, MatchSide, Person, TeamCatalog } from '../types';
+import { formatDay, outcomeOf } from '../utils/matches';
 import {
     EVEN_GAP,
     MIN_MATCHES,
     NO_FILTERS,
-    appChecks,
+    appReview,
     appSummary,
     countedMatches,
     leadersOf,
@@ -31,7 +32,6 @@ import {
     type TeamStats,
 } from '../utils/stats';
 import { teamColorStyle } from '../utils/teamColors';
-import { Outcome } from './MatchesPage';
 import './MatchesPage.css';
 import './StatsPage.css';
 
@@ -318,9 +318,40 @@ function TeamsPart({ teams, lookOf, onOpen, t }: { teams: TeamStats[]; lookOf: (
     );
 }
 
-/** «Is the app right?»: what each mix measured against how it ended. Hidden with privacy mode. */
-function AppPart({ matches, t }: { matches: ReturnType<typeof countedMatches>; t: Dict }) {
-    const checks = useMemo(() => appChecks(matches), [matches]);
+/** A sentence with {T1} and {T2} drawn as the sides' tags: ROJO and NEGRO, or a friendly's teams. */
+function LookText({ text, looks }: { text: string; looks: Record<MatchSide, SideLook> }) {
+    return (
+        <>
+            {text.split(/(\{T[12]\})/).map((part, index) =>
+                part === '{T1}' || part === '{T2}' ? (
+                    <SideTag key={index} look={looks[part === '{T1}' ? 1 : 2]} color={part === '{T1}' ? 'red' : 'black'} className="team-tag--small" />
+                ) : (
+                    part
+                ),
+            )}
+        </>
+    );
+}
+
+/** The levels where the app names a side as the stronger one (2/12): only there it says «favoring». */
+const UNEVEN_LEVELS: readonly BalanceLabel[] = ['imbalanced', 'veryImbalanced'];
+
+/**
+ * «Is the app right?» (2/12): what each mix and each friendly measured, with its starters, against
+ * how it ended, with a verdict for each one. Tapping one opens the match. Hidden with privacy mode.
+ */
+function AppPart({
+    matches,
+    teamsById,
+    onOpen,
+    t,
+}: {
+    matches: ReturnType<typeof countedMatches>;
+    teamsById: ReadonlyMap<string, TeamCatalog>;
+    onOpen: (matchId: string) => void;
+    t: Dict;
+}) {
+    const { checks, unmeasured } = useMemo(() => appReview(matches), [matches]);
     const summary = useMemo(() => appSummary(checks), [checks]);
 
     return (
@@ -332,31 +363,64 @@ function AppPart({ matches, t }: { matches: ReturnType<typeof countedMatches>; t
             ) : (
                 <>
                     <ul className="stats-leads">
+                        <li>{t.stats.appTotal(summary.total.right, summary.total.count)}</li>
                         {summary.byLevel.map((entry) => (
-                            <li key={entry.level}>{t.stats.byLevel(t.result.balanceLabel[entry.level].toLowerCase(), entry.even, entry.count)}</li>
+                            <li key={entry.level}>
+                                {t.stats.byLevel(t.result.balanceLabel[entry.level].toLowerCase(), entry.right, entry.count, entry.uneven, entry.even, entry.upset)}
+                            </li>
                         ))}
-                        {summary.byOrigin.map((entry) => (
-                            <li key={entry.origin}>{t.stats.byOrigin(entry.origin, entry.even, entry.count)}</li>
+                        {summary.byGroup.map((entry) => (
+                            <li key={entry.group}>{t.stats.byGroup(entry.group, entry.right, entry.count)}</li>
                         ))}
                         {summary.stronger.played > 0 && <li>{t.stats.stronger(summary.stronger.won, summary.stronger.drawn, summary.stronger.lost)}</li>}
                         {summary.stronger.same > 0 && <li>{t.stats.sameRating(summary.stronger.same)}</li>}
                     </ul>
                     <p className="stats-hint">
-                        {t.stats.evenNote(EVEN_GAP)}
+                        {t.stats.appRule(EVEN_GAP)}
                         {checks.length < 20 && <> {t.stats.appFew(checks.length)}</>}
                     </p>
                     <ul className="stats-matches">
-                        {checks.map((check) => (
-                            <li key={check.match.matchId} className="stats-match" data-match={check.match.matchId}>
-                                <span className="stats-match-day">{formatDay(check.match.date, t.matches.weekdays)}</span>
-                                <span className="stats-match-level">{t.result.balanceLabel[check.level]}</span>
-                                <Outcome match={check.match} t={t} />
-                                <span className={`stats-even${check.even ? ' is-even' : ''}`}>{check.even ? t.stats.evenTag : t.stats.unevenTag}</span>
-                            </li>
-                        ))}
+                        {checks.map((check) => {
+                            const looks = sideLooksOf(check.match, teamsById, t);
+                            const outcome = outcomeOf(check.match);
+                            const day = formatDay(check.match.date, t.matches.weekdays);
+                            const favored = check.stronger !== null && UNEVEN_LEVELS.includes(check.level) ? check.stronger : null;
+                            return (
+                                <li key={check.match.matchId}>
+                                    <button
+                                        type="button"
+                                        className="stats-match stats-match--open"
+                                        data-match={check.match.matchId}
+                                        data-verdict={check.verdict}
+                                        title={t.stats.openMatch(day)}
+                                        onClick={() => onOpen(check.match.matchId)}
+                                    >
+                                        <span className="stats-match-day">{day}</span>
+                                        <span className="stats-match-level">
+                                            {t.result.balanceLabel[check.level]}
+                                            {favored !== null && (
+                                                <span className="stats-match-favoring">
+                                                    {'· '}
+                                                    {t.stats.favoring}{' '}
+                                                    <SideTag look={looks[favored]} color={favored === 1 ? 'red' : 'black'} className="team-tag--small" />
+                                                </span>
+                                            )}
+                                        </span>
+                                        <span className="stats-match-result">
+                                            {outcome.kind === 'draw' && t.matches.draw(outcome.goals)}
+                                            {outcome.kind === 'won' && (
+                                                <LookText text={t.matches.won(outcome.side === 1 ? 'T1' : 'T2', outcome.winner, outcome.loser)} looks={looks} />
+                                            )}
+                                        </span>
+                                        <span className={`stats-verdict stats-verdict--${check.verdict}`}>{t.stats.verdicts[check.verdict]}</span>
+                                    </button>
+                                </li>
+                            );
+                        })}
                     </ul>
                 </>
             )}
+            {unmeasured > 0 && <p className="stats-hint">{t.stats.unmeasured(unmeasured)}</p>}
         </section>
     );
 }
@@ -599,6 +663,8 @@ export function StatsPage() {
         if ((location.state as { statsDetail?: boolean } | null)?.statsDetail) navigate(-1);
         else navigate({ search: '' }, { replace: true });
     };
+    // A match of «Is the app right?» opens over the stats, like over the list of matches.
+    const openMatch = (matchId: string) => navigate(`/matches/${matchId}`, { state: { background: location } satisfies MatchRouteState });
     const openLine = openPlayerId ? lines.find((line) => line.playerId === openPlayerId) : undefined;
     const openTeam = openTeamId ? teams.find((team) => team.teamId === openTeamId) : undefined;
 
@@ -675,7 +741,7 @@ export function StatsPage() {
                 ) : part === 'teams' ? (
                     <TeamsPart teams={teams} lookOf={lookOf} onOpen={(id) => openDetail('team', id)} t={t} />
                 ) : (
-                    <AppPart matches={counted} t={t} />
+                    <AppPart matches={counted} teamsById={teamsById} onOpen={openMatch} t={t} />
                 )}
                 {openLine && <PlayerDetail line={openLine} names={names} privacyMode={privacyMode} teamsById={teamsById} onClose={closeDetail} t={t} />}
                 {openTeam && <TeamDetail team={openTeam} names={names} privacyMode={privacyMode} lookOf={lookOf} onClose={closeDetail} t={t} />}
