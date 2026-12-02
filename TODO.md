@@ -578,7 +578,7 @@ Objetivo: ver cómo van lxs jugadorxs y los equipos con los partidos anotados. L
   - los goles sin nombre suman al resultado, pero a nadie en particular;
   - alguien borradx aparece con el apodo de ese día, y lxs inactivxs, si jugaron.
 - [x] Verificado: lint, tipos, 237 tests (8 nuevos de las estadísticas, con los números calculados a mano) y build. Pruebas en Edge contra una API local que corre `Code.gs` sobre planillas en memoria (nada tocó la planilla real), con jugadorxs, equipos, grupos, resultados y fechas inventadxs:
-  - **Una prueba nueva de las estadísticas:** 56 chequeos en la compu y 65 en el teléfono. Cubren esto:
+  - **Una prueba nueva de las estadísticas:** 58 chequeos en la compu y 67 en el teléfono. Cubren esto:
     - las tres pestañas: en el header en la compu y en su fila en el teléfono, ya presentes mientras se lee la planilla, sin que nada se mueva cuando contesta; en el teléfono, el resultado del armado frena debajo del header;
     - lo que abarcan los filtros, quién va adelante en palabras, cada orden con sus números, y quien tiene menos de 3 partidos, aparte;
     - el detalle de alguien: su frase, su racha, su arco, con quién más ganó (también empatadxs) y sus partidos. Se abre en la dirección y se cierra con el botón atrás, Escape o la ✕; dos toques rápidos en la ✕ vuelven una sola vez;
@@ -586,6 +586,7 @@ Objetivo: ver cómo van lxs jugadorxs y los equipos con los partidos anotados. L
     - «La app» mide a lxs titulares de las mezclas (también la que tiene a alguien en el banco) y del amistoso, y deja afuera los torneos y el partido sin resultado;
     - cada partido de «La app» tiene el veredicto que dice la regla para su nivel y su resultado. Tres mezclas inventadas, muy desparejas, muestran los tres casos: acertó, terminó parejo y ganó el otro, con «a favor de» el equipo de más rating;
     - las frases cuentan lo mismo que las filas, el amistoso dice los nombres de sus equipos, y tocar un partido lo abre y al cerrarlo vuelve a «La app»;
+    - guardar desde ahí un partido con alguien más en el banco (4 titulares contra 5) vuelve a «La app», el partido sale de la lista y una línea dice que no se mide; elegir a sus jugadorxs desde ahí y volver atrás deja otra vez en «Estadísticas»;
     - privacy mode: no aparece ni un positivo, ni un negativo, ni el aporte, ni «La app», y al apagarlo vuelve lo que estaba;
     - cada filtro (tipo, grupo, sin grupo, este año, este mes, entre fechas), 360 px con nombres largos, inglés y un backend de antes.
   - **A escala real** (61 jugadorxs con fotos y apodos largos), en tu ventana, a 390 y a 360 px: las estadísticas y el detalle de alguien entran.
