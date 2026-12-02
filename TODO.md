@@ -618,6 +618,25 @@ Objetivo: lo que Ángela vio probando el score nuevo. Un want de un solo lado se
 - [x] **Margen del owner bias** (Ángela, 2/12: «un margen mayor está bien»). La regla sigue igual: nunca en el equipo más fuerte. Además, el score prefiere que su equipo tenga cerca de 1 punto de Power menos.
   - Cada punto que falta resta 20, como preferencia: no cambia el score que se ve ni el nivel. En la cuenta aparece como «Margen del owner bias».
   - Con su plantel, su margen pasa de medio punto a 1 en la mediana. Los equipos salen parejos o mejor 99 de cada 100 veces; muy parejos, 79 de cada 100 sin wants (antes 84) y 64 con un want en juego (antes 68).
+- [x] Verificado: lint, tipos, 249 tests y build. Hay 8 tests nuevos:
+  - el costo de un want roto, también cuando juntxs quedaba casi igual de parejo pero rompía otro want;
+  - un want que ningún armado podía respetar;
+  - la otra opción que resigna un want;
+  - el margen: su peso por encima del de la diferencia de Power, y que gane el armado con margen aunque otro sea un poco más parejo.
+
+  Con su plantel, en solo lectura, el generador de verdad repite la medición: wants hacia ella respetados 92 de cada 100 y entre otrxs 95; su margen, 1 en la mediana; muy parejo 79 de cada 100 sin wants y 64 con un want en juego; parejo o mejor, 99 de cada 100. «¿Acierta la app?» sigue en 3 de 3, con los mismos niveles.
+
+  Pruebas en Edge contra una API local con `Code.gs` y jugadorxs inventadxs: todas las suites de los sprints 3b a 10 pasan, con chequeos nuevos de los wants rotos y su costo, la cuenta con el margen y un partido medido a mano. Una suite nueva, a escala real (61 jugadorxs, apodos largos), mira el análisis y la otra opción en castellano, en tu ventana, a 390 y a 360 px.
+- [ ] **Ángela:** probar (pasos abajo).
+
+Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila):
+
+1. **Con vos entre lxs diez**, armá equipos. El resumen dice el score del nivel: el número siempre cae dentro de los rangos.
+2. **Abrí el análisis.** En «Cómo se calcula el score», primero el score con su nivel. Si algo de lo que preferís restó (un want de un solo lado separado, un equipo sin quien cubra DEF o ATT, o tu margen), va debajo, con «Con preferencias» al final. «Margen del owner bias» aparece cuando tu equipo quedó con menos de 1 punto de Power de diferencia.
+3. **Un want que convenga separar:** marcá uno de un solo lado entre dos de lxs más fuertes y armá. En «Links», al lado del want separado: cuánto costaba juntarlxs y cómo quedaba. Si lo hacés entre dos GK, dice que no había forma.
+4. **«Ver otra opción»:** su score y su nivel. Si es más pareja que la primera, dice qué resigna.
+5. **Un amistoso** (en «Partidos»): su cuenta no muestra preferencias.
+6. Si algo no te cierra, decime qué.
 
 ## Sprint 11 - Bonus por mismo equipo
 
