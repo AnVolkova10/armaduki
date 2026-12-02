@@ -528,7 +528,7 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 
 ## Sprint 10 - Estadísticas
 
-Objetivo: ver cómo van lxs jugadorxs y tu equipo con los partidos anotados. Lo charlamos el 26/11, el 1/12 y el 2/12: lo marcado con su nombre lo decidió Ángela, y el resto son los defaults que propuso Claude. Es solo la app: sale de lo que ya guardan los partidos, sin tocar la planilla ni publicar el backend.
+Objetivo: ver cómo van lxs jugadorxs y los equipos con los partidos anotados. Lo charlamos el 26/11, el 1/12 y el 2/12: lo marcado con su nombre lo decidió Ángela, y el resto son los defaults que propuso Claude. Es solo la app: sale de lo que ya guardan los partidos, sin tocar la planilla ni publicar el backend.
 
 - [ ] **Su propia pantalla** (Ángela, 2/12): «Estadísticas» («Stats» en inglés) va al lado de «Jugadorxs» y «Partidos», no adentro de «Partidos», porque son estadísticas de lxs jugadorxs y de los partidos.
   - En el teléfono no entran tres botones en el header: a 360 px, al lado del idioma queda lugar para uno solo.
@@ -536,6 +536,7 @@ Objetivo: ver cómo van lxs jugadorxs y tu equipo con los partidos anotados. Lo 
   - La fila está desde el principio, así nada se corre cuando contesta la planilla.
 - [ ] **Filtros:** grupo, fechas (todo, este mes, este año, o desde/hasta) y tipo (Ángela, 2/12): todos, que es con el que arranca, solo mezclas, solo amistosos o solo torneos. Debajo, lo que abarcan, por ejemplo «9 partidos · 30 jugadorxs».
 - [ ] **Cuentan los tres tipos** (Ángela, 2/12). De un torneo, tu lado. Un amistoso cuenta para lxs jugadorxs de los dos equipos.
+- [ ] **Tres partes**, con los mismos filtros: «Jugadorxs», «Equipos» y «¿Acierta la app?». Se pasa de una a otra debajo de los filtros.
 - [ ] **Arriba, en frases.** Cada una aparece cuando alguien llega a 3 partidos:
   - quién ganó más;
   - quién hizo más goles;
@@ -548,19 +549,19 @@ Objetivo: ver cómo van lxs jugadorxs y tu equipo con los partidos anotados. Lo 
   - su arco, si atajó fijx;
   - sus positivos y negativos;
   - con quién más ganó: solo en mezclas, con un mínimo de 3 partidos juntxs (Ángela, 2/12).
-- [ ] **Mi equipo** (Ángela, 2/12):
-  - se elige un equipo de la pestaña `Teams` como el tuyo, y la pantalla muestra sus números: partidos, ganados, empatados y perdidos, goles a favor y en contra, contra quién y en qué torneo;
-  - todo desde el lado de tu equipo, con lo que jugó ese lado, invitadxs incluidxs;
-  - no muestra los otros equipos: de ellos solo se anotan los partidos contra el tuyo, así que sus números engañarían;
-  - la elección queda en el dispositivo, como el idioma: «mi equipo» es de cada persona que usa la app, y guardarlo en la planilla pediría publicar el backend. Se elige una vez en cada dispositivo.
-  - **Propuesta:** lxs jugadorxs de tu equipo, con lo que hicieron jugando para él, y que un torneo nuevo arranque con tu equipo elegido.
+- [ ] **Equipos** (Ángela, 2/12): todos los equipos, no solo uno elegido como «mi equipo», porque Ángela puede seguir a varios: tiene dos, y con amigas quizás se anoten en un torneo con otro.
+  - Cada equipo de la pestaña `Teams` que jugó un amistoso o un torneo, con más partidos primero: partidos, ganados, empatados y perdidos, y goles a favor y en contra.
+  - Al tocarlo: contra quién jugó, en qué torneo, y sus jugadorxs con lo que hicieron jugando para él.
+  - Todo sale de lo que jugó cada lado, invitadxs incluidxs, y no de los equipos de la ficha de cada unx.
+  - Un equipo del que solo se anotaron uno o dos partidos, contra uno de los de Ángela, muestra esos. A ella le parece bien (2/12).
+  - La idea de elegir «mi equipo» quedó afuera, y con ella la de que un torneo nuevo arrancara con ese equipo ya elegido.
 - [ ] **¿Acierta la app?** Cruza lo que medía cada mezcla con cómo terminó: por nivel, según quién armó los equipos (la app o a mano) y si ganó el equipo con más rating.
   - Lo calcula el generador de hoy con la foto de ese día.
   - Cuentan solo las mezclas de 5 contra 5 sin nadie en el banco: con banco, lo medido es cómo quedó al mirar, no lo que se jugó.
   - Con pocas, lo muestra partido por partido.
   - Con unas 20 mezclas sirve para ajustar los cortes de los niveles y los pesos del score, y para probar la propuesta de rating y atributos («Cosas por cerrar»). Eso no entra en este sprint.
 - [ ] **Privacy mode** (Ángela, 2/12: la página se puede ver, pero tiene que quedar objetiva):
-  - se ve lo que sale solo de los resultados y los goles: partidos, ganados, empatados y perdidos, goles, el arco, con quién más ganó y tu equipo;
+  - se ve lo que sale solo de los resultados y los goles: partidos, ganados, empatados y perdidos, goles, el arco, con quién más ganó y los equipos;
   - se oculta lo que sale del criterio de Ángela: los positivos, los negativos, el aporte (su orden y su frase) y todo «¿Acierta la app?», que sale de los ratings;
   - las frases dicen resultados, nunca una opinión.
 - [ ] **Lo demás** (defaults del 26/11 y el 2/12):
