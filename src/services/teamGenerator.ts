@@ -42,16 +42,17 @@ const ATT_OVERLOAD_WITH_DEF_REWARD = 6;
 const ATT_OVERLOAD_WITHOUT_DEF_PENALTY = 8;
 
 // Mutual wants are a hard rule. A one-way want (A wants B, B does not want A) is a
-// preference: each one left across teams costs this many score points.
-// 10 score points = 1 point of rating difference between the teams.
-export const ONE_WAY_WANT_PENALTY = 15;
+// preference: each one left across teams costs this many score points. 10 score points = 1 point
+// of Power between the teams. 15 until 2/12; with the score of that day there are more splits
+// almost as even, and on her roster 15 kept about 8 wants in 10: at 40 they keep 9 or more.
+export const ONE_WAY_WANT_PENALTY = 40;
 
 // Ángela's hybrid (Sprint 6): the rules keep looking at the main position only, and the score
 // prefers that a team left without a DEF (or an ATT) gets someone who plays it as a second
-// position. Each team left uncovered when another split covers it costs as much as a broken
-// one-way want. It only counts when someone among the ten has that second position, so a
-// selection without second positions ranks exactly as before.
-export const COVER_PENALTY = ONE_WAY_WANT_PENALTY;
+// position. Each team left uncovered when another split covers it costs this much (what a broken
+// one-way want cost until 2/12). It only counts when someone among the ten has that second
+// position, so a selection without second positions ranks exactly as before.
+export const COVER_PENALTY = 15;
 const COVER_ROLES: CoverRole[] = ['DEF', 'ATT'];
 
 // Not "lower score": the runner-up can tie on score and lose on social satisfaction or rating gap.

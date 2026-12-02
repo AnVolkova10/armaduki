@@ -103,7 +103,7 @@ test('a one-way want stays together when it costs little', () => {
   assert.ok(result);
   assert.equal(result.primary.stage, 'STRICT');
   assert.equal(teamOf(result.primary, '4'), teamOf(result.primary, '5'));
-  assert.match(result.primary.explanation ?? '', /One-way wants \(preference, -15 each if broken\): kept 1\/1\./);
+  assert.match(result.primary.explanation ?? '', /One-way wants \(preference, -40 each if broken\): kept 1\/1\./);
 });
 
 test('a one-way want gives way when keeping it makes the teams much more uneven', () => {
@@ -117,7 +117,7 @@ test('a one-way want gives way when keeping it makes the teams much more uneven'
   assert.equal(result.primary.stage, 'STRICT');
   assert.notEqual(teamOf(result.primary, '2'), teamOf(result.primary, '3'));
   assert.equal(result.primary.score, 100 - ONE_WAY_WANT_PENALTY);
-  assert.match(result.primary.explanation ?? '', /highly balanced; 1 broken one-way want -15/);
+  assert.match(result.primary.explanation ?? '', /highly balanced; 1 broken one-way want -40/);
   assert.match(result.primary.explanation ?? '', /Broken one-way wants: P2 -> P3/);
 });
 

@@ -31,8 +31,10 @@ Arranca en 100 y resta lo desparejo. Así desde el 2/12, el primer ajuste con re
 - **Los estilos:** para que cada atributo quede repartido, por cada uno se cuenta la diferencia de altos menos bajos entre los equipos, una sola vez y por su importancia: cada alto (o bajo) de diferencia resta 3,3 en pace y stamina, 2,5 en los técnicos y 1,7 en vision y grit.
 - **Arquerxs:** en un equipo sin GK, +4 por cada `good` y −12 por cada arquerx que falte para llegar a 2.
 - **ATT:** −6 por cada ATT de diferencia. Si hay 5 ATT o más y un equipo tiene más, +6 si ese equipo tiene DEF y −8 si no.
-- **Wants de un solo lado:** −15 por cada uno que queda en equipos distintos (lo mismo que 1,5 puntos de diferencia de rating). El número es la constante `ONE_WAY_WANT_PENALTY`.
-- **Cobertura de DEF y ATT** (Sprint 6, el híbrido de Ángela): las reglas miran solo el puesto principal, pero si un equipo se queda sin DEF, el score prefiere que tenga a alguien con DEF de segundo puesto; lo mismo con ATT. Cada equipo que queda sin cubrir cuando otro reparto lo cubría resta lo mismo que un want de un solo lado (`COVER_PENALTY`, 15). Detalles:
+- **Wants de un solo lado:** −40 por cada uno que queda en equipos distintos (lo mismo que 4 puntos de diferencia de Power). El número es la constante `ONE_WAY_WANT_PENALTY`. Hasta el 2/12 era −15: con el score nuevo hay más repartos casi igual de parejos, así que el 15 se pagaba seguido, y Ángela vio romperse uno que quería respetado. Medido en 250 tandas de diez al azar de su plantel, con ella siempre adentro:
+  - con 15 se respetaban 3 de cada 4 wants hacia ella y 8 de cada 10 entre otrxs; con 40, 9 de cada 10 y 94 de cada 100;
+  - a cambio, con un want en juego, los equipos salen muy parejos 68 de cada 100 veces en vez de 79, y parejos o mejor 99 de cada 100.
+- **Cobertura de DEF y ATT** (Sprint 6, el híbrido de Ángela): las reglas miran solo el puesto principal, pero si un equipo se queda sin DEF, el score prefiere que tenga a alguien con DEF de segundo puesto; lo mismo con ATT. Cada equipo que queda sin cubrir cuando otro reparto lo cubría resta 15 (`COVER_PENALTY`; hasta el 2/12, lo mismo que un want de un solo lado). Detalles:
   - Unx GK nunca cubre: está en el arco, aunque su segundo puesto sea DEF.
   - Un segundo puesto igual al principal, o FLEX, no cuenta (filas editadas a mano).
   - Si menos de dos jugadorxs pueden jugar de DEF (de principal o de segundo puesto), un equipo se queda sin DEF en cualquier reparto, y eso no resta.
@@ -92,7 +94,7 @@ Un partido guardado se mide con lxs jugadorxs como estaban ese día (la foto en 
 
 Charladas con Ángela el 19/11/2026. Lo que se hace está en el Sprint 2 del TODO; lo que espera decisión, en «Cosas por cerrar».
 
-- **Wants de un solo lado: hecho (Sprint 2).** Antes pesaban igual que los mutuos, así que una cadena de 6 (A quiere a B, B a C…) obligaba al fallback. Ahora los mutuos siguen estrictos y los de un solo lado restan 15 puntos si se rompen. El 15 se puede ajustar.
+- **Wants de un solo lado: hecho (Sprint 2).** Antes pesaban igual que los mutuos, así que una cadena de 6 (A quiere a B, B a C…) obligaba al fallback. Ahora los mutuos siguen estrictos y los de un solo lado restan puntos si se rompen: 15 hasta el 2/12, 40 desde entonces (arriba).
 - **Social satisfaction como desempate: hecho (Sprint 2).** Con los wants de un solo lado ya en el score, cambia pocos resultados.
 - **Owner bias: sigue como está,** como regla fuerte y con Power.
 - **Pesos del score: con resultados.** Están elegidos a mano; se ajustan con los resultados de los partidos, que se anotan desde el Sprint 9 y se cruzan en las estadísticas del Sprint 10 («¿Acierta la app?»).

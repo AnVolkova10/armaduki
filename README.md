@@ -39,7 +39,7 @@ A plain-language walkthrough in Spanish, including how the fallback worked befor
   - players that avoid each other cannot be in the same team
 - Wants:
   - mutual wants (both players want each other) are a hard rule: they must stay together
-  - one-way wants are a preference: each one left across teams costs `ONE_WAY_WANT_PENALTY` score points (15, the same as 1.5 rating points of imbalance), and the analysis lists the ones kept and broken
+  - one-way wants are a preference: each one left across teams costs `ONE_WAY_WANT_PENALTY` score points (40, the same as 4 points of Power gap; 15 until 2/12), and the analysis lists the ones kept and broken
   - `RELAXED_*` values stay in `GenerationStage` only for `MatchHistory` compatibility
 - ATT handling:
   - there is no hard max `2 ATT` per team
