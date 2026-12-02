@@ -587,8 +587,12 @@ export function StatsPage() {
     const openTeamId = searchParams.get('team');
     const openDetail = (kind: 'player' | 'team', id: string) =>
         navigate({ search: `?${kind}=${encodeURIComponent(id)}` }, { state: { statsDetail: true } });
-    // Closing twice before the address changes (two quick taps) goes back only once.
+    // Closing twice before the address changes (two quick taps) goes back only once. A new address
+    // (also «Forward» back onto a detail) can be closed again.
     const closedKeyRef = useRef<string | null>(null);
+    useEffect(() => {
+        closedKeyRef.current = null;
+    }, [location.key]);
     const closeDetail = () => {
         if (closedKeyRef.current === location.key) return;
         closedKeyRef.current = location.key;
