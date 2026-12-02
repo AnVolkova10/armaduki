@@ -557,10 +557,12 @@ Objetivo: ver cómo van lxs jugadorxs y los equipos con los partidos anotados. L
   - Todo sale de lo que jugó cada lado, invitadxs incluidxs, y no de los equipos de la ficha de cada unx.
   - Un equipo del que solo se anotaron uno o dos partidos, contra uno de los de Ángela, muestra esos. A ella le parece bien (2/12).
   - La idea de elegir «mi equipo» quedó afuera, y con ella la de que un torneo nuevo arrancara con ese equipo ya elegido.
-- [x] **¿Acierta la app?** Cruza lo que medía cada mezcla con cómo terminó: por nivel, según quién armó los equipos (la app o a mano) y si ganó el equipo con más rating.
-  - Lo calcula el generador de hoy con la foto de ese día.
-  - Cuentan solo las mezclas de 5 contra 5 sin nadie en el banco: con banco, lo medido es cómo quedó al mirar, no lo que se jugó.
-  - Debajo de las frases, cada mezcla con su nivel y cómo terminó. Con menos de 20, una línea dice que todavía son pocas para sacar conclusiones.
+- [x] **¿Acierta la app?** Cruza lo que medía cada partido con cómo terminó. Lo calcula el generador de hoy con la foto de ese día. Así quedó después de que Ángela lo probara (2/12):
+  - **Lxs titulares, también en los amistosos.** Cuentan las mezclas y los amistosos con 5 titulares contra 5; el banco no cuenta. Ángela deja de titulares a lxs cinco que más jugaron, aunque no hayan arrancado. Los torneos no, porque del rival no hay jugadorxs. Si lxs titulares no son 5 contra 5, el partido no se mide y una línea dice cuántos quedaron afuera. (Antes contaban solo las mezclas sin nadie en el banco.)
+  - **Un veredicto por partido.** Si la app dijo muy parejo, parejo o jugable, «acertó» si terminó parejo y si no, «terminó desparejo». Si dijo desparejo o muy desparejo, «acertó» si ganó el de más rating por más de 2, «terminó parejo» si fue por 2 o menos, y «ganó el otro» si ganó el de menos rating. Antes solo decía «parejo» o «no parejo», y un muy desparejo que terminó en goleada parecía un error.
+  - **Las frases** cuentan los aciertos: en total, por nivel («Cuando dijo «muy desparejo», acertó en 1 de 3; 1 terminó parejo y en 1 ganó el otro»), según quién armó los equipos, con los amistosos aparte, y cómo le fue al equipo con más rating.
+  - **Cada partido**, debajo de las frases: el día, el nivel y, si dijo desparejo, «a favor de» el equipo que suma más rating; el resultado con los nombres de los equipos, y el veredicto (acertó en verde, ganó el otro en ámbar, el resto en gris). Tocarlo abre el partido, para ver su «Cuánto mide».
+  - Con menos de 20 partidos, una línea dice que todavía son pocos para sacar conclusiones.
   - Con unas 20 mezclas sirve para ajustar los cortes de los niveles y los pesos del score, y para probar la propuesta de rating y atributos («Cosas por cerrar»). Eso no entra en este sprint.
 - [x] **Privacy mode** (Ángela, 2/12: la página se puede ver, pero tiene que quedar objetiva):
   - se ve lo que sale solo de los resultados y los goles: partidos, ganados, empatados y perdidos, goles, el arco, con quién más ganó y los equipos;
@@ -570,18 +572,20 @@ Objetivo: ver cómo van lxs jugadorxs y los equipos con los partidos anotados. L
   - cuentan solo los partidos con resultado;
   - «Ganados» va por porcentaje, con un mínimo de 3 partidos; quien tiene menos queda abajo, aparte;
   - un partido parejo es un empate o una diferencia de hasta 2 goles;
-  - el banco no se cuenta aparte: todxs lxs anotadxs en un partido lo jugaron;
+  - el banco no se cuenta aparte: para los partidos, los goles y el orden «Partidos», todxs lxs anotadxs jugaron (solo «¿Acierta la app?» mide a lxs titulares);
   - los negativos van solo en el detalle de cada unx, nunca en un ranking propio;
   - al arco cuenta solo lx arquerx fijx: cuando un equipo rotaba no se sabe quién atajó cada gol, así que no cuenta para nadie (Ángela, 30/11);
   - los goles sin nombre suman al resultado, pero a nadie en particular;
   - alguien borradx aparece con el apodo de ese día, y lxs inactivxs, si jugaron.
 - [x] Verificado: lint, tipos, 237 tests (8 nuevos de las estadísticas, con los números calculados a mano) y build. Pruebas en Edge contra una API local que corre `Code.gs` sobre planillas en memoria (nada tocó la planilla real), con jugadorxs, equipos, grupos, resultados y fechas inventadxs:
-  - **Una prueba nueva de las estadísticas:** 48 chequeos en la compu y 56 en el teléfono. Cubren esto:
+  - **Una prueba nueva de las estadísticas:** 56 chequeos en la compu y 65 en el teléfono. Cubren esto:
     - las tres pestañas: en el header en la compu y en su fila en el teléfono, ya presentes mientras se lee la planilla, sin que nada se mueva cuando contesta; en el teléfono, el resultado del armado frena debajo del header;
     - lo que abarcan los filtros, quién va adelante en palabras, cada orden con sus números, y quien tiene menos de 3 partidos, aparte;
     - el detalle de alguien: su frase, su racha, su arco, con quién más ganó (también empatadxs) y sus partidos. Se abre en la dirección y se cierra con el botón atrás, Escape o la ✕; dos toques rápidos en la ✕ vuelven una sola vez;
     - los equipos: contra quién (el rival escrito de dos formas es uno), sus torneos y sus jugadorxs, con una invitada;
-    - «La app» deja afuera la mezcla con banco, el amistoso y el partido sin resultado;
+    - «La app» mide a lxs titulares de las mezclas (también la que tiene a alguien en el banco) y del amistoso, y deja afuera los torneos y el partido sin resultado;
+    - cada partido de «La app» tiene el veredicto que dice la regla para su nivel y su resultado. Tres mezclas inventadas, muy desparejas, muestran los tres casos: acertó, terminó parejo y ganó el otro, con «a favor de» el equipo de más rating;
+    - las frases cuentan lo mismo que las filas, el amistoso dice los nombres de sus equipos, y tocar un partido lo abre y al cerrarlo vuelve a «La app»;
     - privacy mode: no aparece ni un positivo, ni un negativo, ni el aporte, ni «La app», y al apagarlo vuelve lo que estaba;
     - cada filtro (tipo, grupo, sin grupo, este año, este mes, entre fechas), 360 px con nombres largos, inglés y un backend de antes.
   - **A escala real** (61 jugadorxs con fotos y apodos largos), en tu ventana, a 390 y a 360 px: las estadísticas y el detalle de alguien entran.
@@ -594,9 +598,10 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 2. **Estadísticas:** tocá la pestaña. Arriba, lo que abarcan los filtros; después, quién va adelante, en palabras, y la lista por «Ganados». Con pocos partidos, casi todxs quedan en «Con menos de 3 partidos»: es lo esperado.
 3. **Alguien:** tocá una fila y mirá su frase, sus goles, sus positivos y negativos y sus partidos. El botón atrás del teléfono lo cierra.
 4. **Los equipos:** «Equipos» muestra los que jugaron amistosos o torneos. Tocá uno para ver contra quién jugó y sus jugadorxs.
-5. **Privacy mode** (tres toques en el ojo del pie): desaparecen los positivos, los negativos, el aporte y «La app». Apagalo y vuelven.
-6. **Los filtros:** probá «Tipo: Solo mezclas», un grupo y «Entre fechas».
-7. Si algo no te cierra, decime qué.
+5. **La app:** abrí el amistoso de ayer en «Partidos», dejá de titulares a lxs cinco que más jugaron de cada lado (con ↓ y ↑) y guardá. En «Estadísticas» → «La app», cada partido dice su nivel, a favor de quién si dijo desparejo, cómo terminó y si acertó. Tocá uno para abrirlo.
+6. **Privacy mode** (tres toques en el ojo del pie): desaparecen los positivos, los negativos, el aporte y «La app». Apagalo y vuelven.
+7. **Los filtros:** probá «Tipo: Solo mezclas», un grupo y «Entre fechas».
+8. Si algo no te cierra, decime qué.
 
 ## Sprint 11 - Bonus por mismo equipo
 
