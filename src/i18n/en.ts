@@ -93,6 +93,14 @@ export const en = {
         spanish: 'Spanish',
     },
 
+    // The three screens, as tabs in the header (2/12).
+    nav: {
+        label: 'Screens',
+        players: 'Players',
+        matches: 'Matches',
+        stats: 'Stats',
+    },
+
     page: {
         title: 'Players',
         addPlayer: '+ Add Player',
@@ -445,8 +453,6 @@ export const en = {
 
     // Matches as they were played (Sprint 9): the list, and a match built or changed by hand.
     matches: {
-        nav: 'Matches',
-        navBack: 'Players',
         title: 'Matches',
         newMatch: '+ New Match',
         logMatch: 'Log Match',

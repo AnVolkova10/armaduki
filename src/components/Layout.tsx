@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import './Layout.css';
 
 import { useT } from '../i18n';
@@ -12,6 +12,7 @@ export function Layout() {
     const privacyMode = useAppStore((state) => state.privacyMode);
     const togglePrivacyMode = useAppStore((state) => state.togglePrivacyMode);
     const access = useAppStore((state) => state.access);
+    const isFresh = useAppStore((state) => state.isFresh);
     const matchesSupported = useAppStore((state) => state.matchesSupported);
     // The sheet is being read behind what the device saved last time (1/12): the list is on
     // screen, so the logo's ball bounces to say it, on any screen and without moving anything.
@@ -19,10 +20,14 @@ export function Layout() {
     const refreshing = useAppStore((state) => state.isReading && state.peopleStatus === 'loaded');
     const [bouncing, setBouncing] = useState(refreshing);
     if (refreshing && !bouncing) setBouncing(true);
-    const location = useLocation();
     const t = useT();
-    // The other screen, by its name (Sprint 9): «Matches» from the players, «Players» from the matches.
-    const onMatches = location.pathname === '/matches' || location.pathname.startsWith('/matches/');
+    // The three screens (2/12), as tabs: in the header on a computer, in a row of their own under
+    // it on the phone, where they do not fit by the language. The row is there from the first
+    // paint, whatever the read says, so nothing moves when the sheet answers. Only a backend that
+    // keeps no matches takes «Matches» and «Stats» away, and the row stays with «Players».
+    const showTabs = access === 'open';
+    const withMatches = !isFresh || matchesSupported;
+    const tabClass = ({ isActive }: { isActive: boolean }) => `screen-tab${isActive ? ' is-active' : ''}`;
 
     // The gate covers the app while the backend has not let this device in, and stays up
     // until its own exit (the goal) has played. It comes back if the device is locked again.
@@ -35,7 +40,7 @@ export function Layout() {
 
     return (
         <div className="layout">
-            <header className="header">
+            <header className={`header${showTabs ? ' header--tabs' : ''}`}>
                 <div className="brand">
                     <h1 className="logo">armaduki</h1>
                     <img
@@ -48,12 +53,24 @@ export function Layout() {
                         }}
                     />
                 </div>
+                {showTabs && (
+                    <nav className="screen-tabs" aria-label={t.nav.label}>
+                        <NavLink to="/" end className={tabClass} data-screen="players">
+                            {t.nav.players}
+                        </NavLink>
+                        {withMatches && (
+                            <NavLink to="/matches" className={tabClass} data-screen="matches">
+                                {t.nav.matches}
+                            </NavLink>
+                        )}
+                        {withMatches && (
+                            <NavLink to="/stats" className={tabClass} data-screen="stats">
+                                {t.nav.stats}
+                            </NavLink>
+                        )}
+                    </nav>
+                )}
                 <div className="header-end">
-                    {matchesSupported && access === 'open' && (
-                        <Link className="header-link" to={onMatches ? '/' : '/matches'}>
-                            {onMatches ? t.matches.navBack : t.matches.nav}
-                        </Link>
-                    )}
                     <LangSwitch />
                 </div>
             </header>

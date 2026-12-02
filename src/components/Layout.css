@@ -5,14 +5,16 @@
   flex-direction: column;
 }
 
+/* The logo on the left, the language on the right and, between them, the three screens (2/12). */
 .header {
   position: sticky;
   top: 0;
   z-index: 30;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'brand tabs end';
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  column-gap: 16px;
   min-height: 56px;
   padding: 8px 32px;
   background: var(--bg);
@@ -20,6 +22,7 @@
 }
 
 .brand {
+  grid-area: brand;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -89,19 +92,30 @@
 }
 
 .header-end {
+  grid-area: end;
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
 
-/* The other screen (Sprint 9): «Matches» from the players, «Players» from the matches. */
-.header-link {
+/* The three screens (2/12): Players, Matches and Stats. The one on screen is lit, with the red of
+   the ball under it. */
+.screen-tabs {
+  grid-area: tabs;
+  justify-self: end;
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.screen-tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
-  padding: 1px 10px 0;
-  border: 1px solid var(--line-strong);
+  justify-content: center;
+  min-height: 36px;
+  padding: 1px 12px 0;
   border-radius: var(--radius);
   font-family: var(--font-display);
   font-size: 0.86rem;
@@ -111,13 +125,32 @@
   text-transform: uppercase;
   text-decoration: none;
   white-space: nowrap;
-  color: var(--text-2);
-  transition: color var(--t-press) ease, border-color var(--t-press) ease;
+  color: var(--text-3);
+  transition: color var(--t-press) ease;
 }
 
-.header-link:hover {
+.screen-tab:hover {
   color: var(--text);
-  border-color: var(--text-3);
+}
+
+.screen-tab.is-active {
+  color: var(--text);
+}
+
+.screen-tab.is-active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--red);
+}
+
+.screen-tab:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
 }
 
 .main {
@@ -134,7 +167,45 @@
   }
 
   .header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'brand end';
     padding: 8px 16px;
+  }
+
+  /* On the phone the three screens do not fit by the language: they get a row of their own under
+     the logo, a third each, sticky with it. Its bottom line is the header's. */
+  .header.header--tabs {
+    grid-template-areas:
+      'brand end'
+      'tabs tabs';
+    row-gap: 4px;
+    padding-bottom: 0;
+  }
+
+  .screen-tabs {
+    justify-self: stretch;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin: 0 -16px;
+  }
+
+  .screen-tab {
+    min-height: 40px;
+    padding: 1px 4px 0;
+    border-radius: 0;
+  }
+
+  .screen-tab.is-active::after {
+    left: 18%;
+    right: 18%;
+    bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-tab {
+    transition: none;
   }
 }
 

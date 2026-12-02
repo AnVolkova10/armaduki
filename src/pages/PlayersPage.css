@@ -380,6 +380,13 @@
   scroll-margin-top: 72px;
 }
 
+/* On the phone the header has the row of screens under the logo (2/12): the result clears it. */
+@media (max-width: 640px) {
+  .players-page .team-result-scroll-anchor {
+    scroll-margin-top: 112px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .players-page .generate-teams-btn.is-ready,
   .players-page .players-refreshing::before {

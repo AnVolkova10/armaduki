@@ -84,6 +84,13 @@ export const es: Dict = {
         spanish: 'Castellano',
     },
 
+    nav: {
+        label: 'Pantallas',
+        players: 'Jugadorxs',
+        matches: 'Partidos',
+        stats: 'Estadísticas',
+    },
+
     page: {
         title: 'Jugadorxs',
         addPlayer: '+ Sumar jugadorx',
@@ -434,8 +441,6 @@ export const es: Dict = {
 
     // Los partidos como se jugaron (Sprint 9): la lista, y un partido armado o cambiado a mano.
     matches: {
-        nav: 'Partidos',
-        navBack: 'Jugadorxs',
         title: 'Partidos',
         newMatch: '+ Nuevo partido',
         logMatch: 'Anotar partido',
