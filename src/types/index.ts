@@ -164,25 +164,25 @@ export interface CoverReport {
 export interface AnalysisReport {
   score: number;
   balanceLabel: BalanceLabel;
-  /** The score, term by term. A preference that does not apply is null. */
+  /**
+   * The score, term by term (2/12): the Power gap, and the styles (each attribute's gap in highs
+   * and lows, by its importance, once). A preference that does not apply is null.
+   */
   formula: {
     base: number;
-    ratingDiff: number;
-    ratingPenalty: number;
-    attrDiff: number;
-    attrPenalty: number;
-    paceDiff: number;
-    pacePenalty: number;
-    staminaDiff: number;
-    staminaPenalty: number;
-    defenseDiff: number;
-    defensePenalty: number;
+    powerDiff: number;
+    powerPenalty: number;
+    styleGap: number;
+    stylePenalty: number;
     gkPref: number | null;
     attPref: number;
     wantsPref: number | null;
     coverPref: number | null;
     total: number;
   };
+  /** Each team's Power (2/12): the ratings, each moved by its attributes. «Stronger» means this. */
+  power: { team1: number; team2: number; diff: number; favors: Favors };
+  /** The ratings added up, as Ángela gave them. */
   rating: { team1: number; team2: number; diff: number; favors: Favors };
   attributes: AttributeComparison[];
   keepers: {

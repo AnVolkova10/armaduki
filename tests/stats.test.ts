@@ -296,6 +296,8 @@ test('is the app right: the starters of mixes and friendlies, and a verdict for 
   const HIGH = { shooting: 'high', control: 'high', passing: 'high', defense: 'high', pace: 'high', vision: 'high', grit: 'high', stamina: 'high' } as const;
   const gifted = side(2, 6, 5).map((player) => ({ ...player, snapshot: { ...player.snapshot, attributes: { ...HIGH } } }));
   const [crossed] = appReview([m('X14', '2026-12-02', [3, 1], [...side(1, 1, 6), ...gifted])]).checks;
-  assert.deepEqual([crossed.level, crossed.stronger, crossed.verdict], ['veryImbalanced', 2, 'upset'],
-    '30 of rating against 25, but 25 plus 60 of attributes is the stronger side, and it lost 3 to 1');
+  // Power 30 against 5 × 5 × 1.24 = 31; styles: a gap of 5 in every attribute, by importance 12, so
+  // 60, which costs 100. 100 − 10 − 100 = −10: uneven, and the stronger side lost.
+  assert.deepEqual([crossed.level, crossed.stronger, crossed.verdict], ['imbalanced', 2, 'upset'],
+    '30 of rating against 25, but every attribute high on the other side makes it the stronger one, and it lost 3 to 1');
 });

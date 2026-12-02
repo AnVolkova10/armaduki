@@ -66,14 +66,19 @@ async function copyText(text: string): Promise<boolean> {
     }
 }
 
-function formatValue(value: number): string {
-    return Number.isInteger(value) ? String(value) : value.toFixed(1);
+/**
+ * With one decimal when it has one (or up to `digits`, without trailing zeros), and the language's
+ * decimal mark (2/12: 34,3 in Spanish).
+ */
+function formatValue(value: number, mark = '.', digits = 1): string {
+    const text = Number.isInteger(value) ? String(value) : String(Number(value.toFixed(digits)));
+    return mark === '.' ? text : text.replace('.', mark);
 }
 
 /** With its sign, and a real minus. */
-function formatSigned(value: number): string {
-    if (value > 0) return `+${formatValue(value)}`;
-    if (value < 0) return `−${formatValue(-value)}`;
+function formatSigned(value: number, mark = '.'): string {
+    if (value > 0) return `+${formatValue(value, mark)}`;
+    if (value < 0) return `−${formatValue(-value, mark)}`;
     return '0';
 }
 
@@ -126,7 +131,7 @@ function TeamPanel({
                 {!privacyMode && (
                     <span className="team-power">
                         <span className="team-power-label">{t.result.power}</span>
-                        {formatValue(calculateTeamPower(players))}
+                        {formatValue(calculateTeamPower(players), t.common.decimalMark)}
                     </span>
                 )}
             </div>
@@ -333,12 +338,13 @@ export function Summary({
         social.wantsTotal > 0 ? t.result.wantsKept(social.wantsMet, social.wantsTotal) : null,
         !privacyMode && social.avoidsTotal > 0 ? t.result.avoidsKept(social.avoidsMet, social.avoidsTotal) : null,
     ].filter(Boolean);
-    // Privacy mode: the label and the score say how even it is, with no rating numbers.
+    // Privacy mode: the label and the score say how even it is, with no numbers of strength. The
+    // stronger side is the one with more Power, as everywhere in the app (2/12).
     const ratingNote = privacyMode
         ? null
-        : report.rating.favors === 'Even'
-          ? t.result.ratingEven
-          : t.result.ratingDiff(report.rating.diff, report.rating.favors);
+        : report.power.favors === 'Even'
+          ? t.result.powerEven
+          : t.result.powerDiff(formatValue(report.power.diff, t.common.decimalMark), report.power.favors);
 
     return (
         <dl className={`result-summary${balanceOnly ? ' result-summary--balance' : ''}`}>
@@ -439,8 +445,10 @@ export function Analysis({
     const leaders = (side: Favors) =>
         report.attributes.filter((attribute) => attribute.favors === side).map((attribute) => attributeName(attribute.key));
     const attributeScale = Math.max(3, ...report.attributes.map((attribute) => attribute.diff));
-    // Privacy mode hides each team's rating total; the gap stays (Sprint 4).
+    // Privacy mode hides each team's rating total and Power; the gap stays (Sprint 4).
+    const mark = t.common.decimalMark;
     const ratingTotals = privacyMode ? null : ([report.rating.team1, report.rating.team2] as const);
+    const powerTotals = privacyMode ? null : ([formatValue(report.power.team1, mark), formatValue(report.power.team2, mark)] as const);
 
     const keeperLine = (label: TeamLabel, gkCount: number, players: Person[]) => {
         const { good, others } = emergencyKeepers(players);
@@ -464,13 +472,16 @@ export function Analysis({
         )
         .join(' ');
 
-    const times = (value: number, weight: number) => t.result.scoreTimes(formatValue(value), weight);
+    const times = (value: number, weight: number) => t.result.scoreTimes(formatValue(value, mark), weight);
     const terms: ScoreTerm[] = [
-        { short: 'rating', name: t.result.scoreRating, detail: times(formula.ratingDiff, 10), value: -formula.ratingPenalty },
-        { short: 'attributes', name: t.result.scoreAttributes, detail: times(formula.attrDiff, 5), value: -formula.attrPenalty },
-        { short: 'pace', name: t.result.scorePace, detail: times(formula.paceDiff, 10), value: -formula.pacePenalty },
-        { short: 'stamina', name: t.result.scoreStamina, detail: times(formula.staminaDiff, 8), value: -formula.staminaPenalty },
-        { short: 'defense', name: t.result.scoreDefense, detail: times(formula.defenseDiff, 5), value: -formula.defensePenalty },
+        // The gap with its hundredths, so «2,21 × 10» adds up to the −22,1 beside it.
+        {
+            short: 'power',
+            name: t.result.scorePower,
+            detail: t.result.scoreTimes(formatValue(formula.powerDiff, mark, 2), 10),
+            value: -formula.powerPenalty,
+        },
+        { short: 'styles', name: t.result.scoreStyles, detail: t.result.scoreStylesHelp, value: -formula.stylePenalty },
         ...(formula.gkPref !== null
             ? [{ short: 'keepers' as const, name: t.result.scoreKeepers, detail: t.result.scoreKeepersHelp, value: formula.gkPref }]
             : []),
@@ -507,6 +518,10 @@ export function Analysis({
                     <li>
                         <strong>{t.result.lead.balance}.</strong>{' '}
                         {t.result.balanceSentence(report.balanceLabel, Math.round(report.score))}
+                    </li>
+                    <li>
+                        <strong>{t.result.lead.power}.</strong>{' '}
+                        <TeamText text={t.result.powerSentence(formatValue(report.power.diff, mark), report.power.favors, powerTotals)} t={t} />
                     </li>
                     <li>
                         <strong>{t.result.lead.rating}.</strong>{' '}
@@ -576,6 +591,13 @@ export function Analysis({
                         </span>
                     </div>
                     <TapeRow
+                        name={t.result.power}
+                        diff={report.power.diff}
+                        favors={report.power.favors}
+                        scale={Math.max(4, report.power.diff)}
+                        t={t}
+                    />
+                    <TapeRow
                         name={t.result.rating}
                         diff={report.rating.diff}
                         favors={report.rating.favors}
@@ -601,7 +623,7 @@ export function Analysis({
                 <ul className="score-rows">
                     <li className="score-row">
                         <span className="score-name">{t.result.scoreStart}</span>
-                        <span className="score-value">{formatValue(formula.base)}</span>
+                        <span className="score-value">{formatValue(formula.base, mark)}</span>
                     </li>
                     {counted.map((term) => (
                         <li key={term.short} className="score-row">
@@ -609,7 +631,7 @@ export function Analysis({
                                 {term.name}
                                 <small>{term.detail}</small>
                             </span>
-                            <span className="score-value">{formatSigned(term.value)}</span>
+                            <span className="score-value">{formatSigned(term.value, mark)}</span>
                         </li>
                     ))}
                     <li className="score-row score-row--total">
@@ -617,7 +639,7 @@ export function Analysis({
                             {t.result.scoreTotal}
                             <small>{t.result.balanceLabel[report.balanceLabel]}</small>
                         </span>
-                        <span className="score-value">{formula.total < 0 ? formatSigned(formula.total) : formatValue(formula.total)}</span>
+                        <span className="score-value">{formula.total < 0 ? formatSigned(formula.total, mark) : formatValue(formula.total, mark)}</span>
                     </li>
                 </ul>
                 {noEffect.length > 0 && <p className="score-none">{t.result.scoreNoEffect(noEffect)}</p>}
@@ -744,7 +766,7 @@ export function TeamResult({ result }: TeamResultProps) {
                                     <dt>{t.result.scoreDelta}</dt>
                                     <dd>
                                         {formatValue(Math.round(secondary.score))}
-                                        <span className="planb-delta">{formatSigned(comparison.scoreDelta)}</span>
+                                        <span className="planb-delta">{formatSigned(comparison.scoreDelta, t.common.decimalMark)}</span>
                                     </dd>
                                 </div>
                                 <div>
@@ -757,7 +779,7 @@ export function TeamResult({ result }: TeamResultProps) {
                                 <div>
                                     <dt>{t.result.ratingDiffDelta}</dt>
                                     <dd>
-                                        <span className="planb-delta">{formatSigned(comparison.ratingDiffDelta)}</span>
+                                        <span className="planb-delta">{formatSigned(comparison.ratingDiffDelta, t.common.decimalMark)}</span>
                                     </dd>
                                 </div>
                             </dl>

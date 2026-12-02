@@ -70,7 +70,11 @@ function resolveOwnerId(value: unknown): string {
 const OWNER_ID = resolveOwnerId(import.meta.env?.VITE_OWNER_ID);
 
 interface TeamStats {
+  /** The ratings added up, as Ángela gave them. */
   rating: number;
+  /** The players' strength added up, in hundredths of a rating point (see strengthUnits). */
+  strength: number;
+  /** Per attribute, the highs minus the lows. */
   attributes: Record<keyof Attributes, number>;
 }
 
@@ -212,56 +216,68 @@ const ROLE_PRIORITY: Record<Person['role'], number> = {
   ATT: 4,
 };
 
-// Attribute Weights Configuration
-const WEIGHTS = {
-  PHYSICAL: { HIGH: 2, MID: 0, LOW: -2 }, // Critical: Pace, Stamina
-  TECHNICAL: { HIGH: 1.5, MID: 0, LOW: -1 }, // Important: Shooting, Defense, Control, Passing
-  MENTAL: { HIGH: 1, MID: 0, LOW: -0.5 }, // Secondary: Vision, Grit
+/**
+ * How much each attribute matters (the importance the first version gave them, kept on 2/12):
+ * pace and stamina 2, the technical ones 1.5, vision and grit 1.
+ */
+export const ATTRIBUTE_IMPORTANCE: Readonly<Record<keyof Attributes, number>> = {
+  shooting: 1.5,
+  control: 1.5,
+  passing: 1.5,
+  defense: 1.5,
+  pace: 2,
+  vision: 1,
+  grit: 1,
+  stamina: 2,
 };
+const ATTRIBUTE_KEYS = Object.keys(ATTRIBUTE_IMPORTANCE) as (keyof Attributes)[];
 
-function getAttrValue(level: AttributeLevel | undefined, type: keyof typeof WEIGHTS): number {
-  if (!level) return WEIGHTS[type].MID; // Default to MID if undefined
-  const weight = WEIGHTS[type];
-  if (level === 'high') return weight.HIGH;
-  if (level === 'low') return weight.LOW;
-  return weight.MID;
+/** Each high adds this share of the rating per point of importance, each low takes as much (2/12). */
+export const STRENGTH_PERCENT_PER_IMPORTANCE = 2;
+
+/** A high counts +1 in its attribute, a low −1, the middle (or nothing marked) 0. */
+function attributeUnit(level: AttributeLevel | undefined): number {
+  if (level === 'high') return 1;
+  if (level === 'low') return -1;
+  return 0;
+}
+
+/**
+ * A player's strength (2/12, Ángela's idea: the rating as a multiplier): the rating, moved a little
+ * by the attributes. A high in pace adds 4% of the rating, in passing 3%, in vision 2%; a low takes
+ * as much. In hundredths of a rating point and whole, so a team's sum never depends on the order.
+ */
+function strengthUnits(player: Person): number {
+  const percent =
+    100 +
+    ATTRIBUTE_KEYS.reduce(
+      (sum, key) => sum + STRENGTH_PERCENT_PER_IMPORTANCE * ATTRIBUTE_IMPORTANCE[key] * attributeUnit(player.attributes?.[key]),
+      0,
+    );
+  return Math.round(player.rating * percent);
 }
 
 function calculateTeamStats(players: Person[]): TeamStats {
-  const rating = players.reduce((sum, p) => sum + p.rating, 0);
-
-  const attributes: Record<keyof Attributes, number> = {
-    shooting: 0,
-    control: 0,
-    passing: 0,
-    defense: 0,
-    pace: 0,
-    vision: 0,
-    grit: 0,
-    stamina: 0,
+  const attributes = Object.fromEntries(
+    ATTRIBUTE_KEYS.map((key) => [key, players.reduce((sum, player) => sum + attributeUnit(player.attributes?.[key]), 0)]),
+  ) as Record<keyof Attributes, number>;
+  return {
+    rating: players.reduce((sum, player) => sum + player.rating, 0),
+    strength: players.reduce((sum, player) => sum + strengthUnits(player), 0),
+    attributes,
   };
-
-  const keys = Object.keys(attributes) as (keyof Attributes)[];
-
-  for (const key of keys) {
-    let type: keyof typeof WEIGHTS = 'TECHNICAL'; // Default
-    if (['pace', 'stamina'].includes(key)) type = 'PHYSICAL';
-    else if (['vision', 'grit'].includes(key)) type = 'MENTAL';
-
-    attributes[key] = players.reduce((sum, p) => sum + getAttrValue(p.attributes?.[key], type), 0);
-  }
-
-  return { rating, attributes };
 }
 
 function calculateTeamPowerFromStats(stats: TeamStats): number {
-  const attributesTotal = Object.values(stats.attributes).reduce((sum, value) => sum + value, 0);
-  return stats.rating + attributesTotal;
+  return stats.strength / 100;
 }
 
+/**
+ * A team's Power: the strength of its players added up (2/12). «Stronger» means this in the whole
+ * app: the owner bias, the result's Power, and the side «Is the app right?» favours.
+ */
 export function calculateTeamPower(players: Person[]): number {
-  const stats = calculateTeamStats(players);
-  return calculateTeamPowerFromStats(stats);
+  return calculateTeamPowerFromStats(calculateTeamStats(players));
 }
 
 function countRole(players: Person[], role: Person['role']): number {
@@ -543,32 +559,49 @@ function getCombinations<T>(arr: T[], k: number): T[][] {
   return result;
 }
 
-function calculateBalanceScore(stats1: TeamStats, stats2: TeamStats): number {
-  let score = 0;
-  const ratingDiff = Math.abs(stats1.rating - stats2.rating);
+/** Points of score per point of Power gap between the teams. */
+export const POWER_GAP_POINTS = 10;
+/**
+ * Points of score per high (or low) of gap in an attribute of importance 1.5; the others in
+ * proportion: pace and stamina 3.3, vision and grit 1.7 (2/12).
+ */
+export const STYLE_GAP_POINTS = 2.5;
 
-  // Rating Balance (Base) - Max 100
-  score += POINTS.RATING_BALANCE_BASE - ratingDiff * 10;
+interface BalanceTerms {
+  /** The Power gap, in rating points, and what it takes off. */
+  powerDiff: number;
+  powerPenalty: number;
+  /** Each attribute's gap (highs minus lows) times its importance, added up, and what it takes off. */
+  styleGap: number;
+  stylePenalty: number;
+  /** 100 minus both, in sixtieths of a point, so the score is exact. */
+  balance60: number;
+}
 
-  // Attribute Balance (Sum of all weighted diffs)
-  let totalAttrDiff = 0;
-  (Object.keys(stats1.attributes) as (keyof Attributes)[]).forEach((key) => {
-    const diff = Math.abs(stats1.attributes[key] - stats2.attributes[key]);
-    totalAttrDiff += diff;
-  });
-  score -= totalAttrDiff * 5;
-
-  // Critical Balancing: Pace & Stamina (Physical)
-  const paceDiff = Math.abs(stats1.attributes.pace - stats2.attributes.pace);
-  const staminaDiff = Math.abs(stats1.attributes.stamina - stats2.attributes.stamina);
-  score -= paceDiff * 10;
-  score -= staminaDiff * 8;
-
-  // Defense Balance
-  const defDiff = Math.abs(stats1.attributes.defense - stats2.attributes.defense);
-  score -= defDiff * 5;
-
-  return score;
+/**
+ * How even two teams are before the keepers, ATT, wants and cover (2/12): the Power gap, and how
+ * each attribute is shared, once each and by its importance. Before, pace, stamina and defense
+ * were counted two or three times, so a split with all the speed on one side read «very uneven»
+ * even with the ratings level.
+ */
+function balanceTerms(stats1: TeamStats, stats2: TeamStats): BalanceTerms {
+  const powerGap = Math.abs(stats1.strength - stats2.strength); // hundredths
+  // Importance × gap in halves (1.5 → 3), whole.
+  const styleHalves = ATTRIBUTE_KEYS.reduce(
+    (sum, key) => sum + 2 * ATTRIBUTE_IMPORTANCE[key] * Math.abs(stats1.attributes[key] - stats2.attributes[key]),
+    0,
+  );
+  // In sixtieths: the Power gap costs POWER_GAP_POINTS per rating point (units are hundredths), and
+  // a style half costs STYLE_GAP_POINTS / 1.5 / 2 = 5/6 of a point.
+  const powerPenalty60 = (POWER_GAP_POINTS * 60 * powerGap) / 100;
+  const stylePenalty60 = (STYLE_GAP_POINTS * 60 * styleHalves) / 3;
+  return {
+    powerDiff: powerGap / 100,
+    powerPenalty: powerPenalty60 / 60,
+    styleGap: styleHalves / 2,
+    stylePenalty: stylePenalty60 / 60,
+    balance60: POINTS.RATING_BALANCE_BASE * 60 - powerPenalty60 - stylePenalty60,
+  };
 }
 
 function getSortedTeamKey(players: Person[]): string {
@@ -648,12 +681,9 @@ function evaluateSplit(
   const attPreference = getAttPreferenceBreakdown(canonical.team1Players, canonical.team2Players);
   const wantsPreference = getWantsPreference(context.wantLinks, team1Ids);
   const coverPreference = getCoverPreference(canonical.team1Players, canonical.team2Players, context.cover);
-  const score =
-    calculateBalanceScore(canonical.stats1, canonical.stats2) +
-    gkPreference.adjustment +
-    attPreference.adjustment +
-    wantsPreference.adjustment +
-    coverPreference.adjustment;
+  const preferences = gkPreference.adjustment + attPreference.adjustment + wantsPreference.adjustment + coverPreference.adjustment;
+  // In whole sixtieths, so the same split always scores exactly the same.
+  const score = (balanceTerms(canonical.stats1, canonical.stats2).balance60 + 60 * preferences) / 60;
   const social = calculateSocialSatisfaction(canonical.team1Players, canonical.team2Players);
 
   return {
@@ -948,62 +978,29 @@ function createAnalysisExplanation(evaluation: SplitEvaluation, fallbackSection?
     return 'Even';
   };
 
+  const fmt = (value: number): string => {
+    return Number.isInteger(value) ? value.toString() : value.toFixed(1);
+  };
+
   const ratingDiff = Math.abs(stats1.rating - stats2.rating);
   const ratingFavored = getFavored(stats1.rating, stats2.rating);
-
-  const shootingDiff = Math.abs(stats1.attributes.shooting - stats2.attributes.shooting);
-  const shootingFavored = getFavored(stats1.attributes.shooting, stats2.attributes.shooting);
-
-  const controlDiff = Math.abs(stats1.attributes.control - stats2.attributes.control);
-  const controlFavored = getFavored(stats1.attributes.control, stats2.attributes.control);
-
-  const passingDiff = Math.abs(stats1.attributes.passing - stats2.attributes.passing);
-  const passingFavored = getFavored(stats1.attributes.passing, stats2.attributes.passing);
-
-  const paceDiff = Math.abs(stats1.attributes.pace - stats2.attributes.pace);
-  const paceFavored = getFavored(stats1.attributes.pace, stats2.attributes.pace);
-
-  const visionDiff = Math.abs(stats1.attributes.vision - stats2.attributes.vision);
-  const visionFavored = getFavored(stats1.attributes.vision, stats2.attributes.vision);
-
-  const gritDiff = Math.abs(stats1.attributes.grit - stats2.attributes.grit);
-  const gritFavored = getFavored(stats1.attributes.grit, stats2.attributes.grit);
-
-  const staminaDiff = Math.abs(stats1.attributes.stamina - stats2.attributes.stamina);
-  const staminaFavored = getFavored(stats1.attributes.stamina, stats2.attributes.stamina);
-
-  const defDiff = Math.abs(stats1.attributes.defense - stats2.attributes.defense);
-  const defenseFavored = getFavored(stats1.attributes.defense, stats2.attributes.defense);
-
-  const totalAttrDiff =
-    shootingDiff +
-    controlDiff +
-    passingDiff +
-    defDiff +
-    paceDiff +
-    visionDiff +
-    gritDiff +
-    staminaDiff;
-  const ratingPenalty = ratingDiff * 10;
-  const totalAttrPenalty = totalAttrDiff * 5;
-  const pacePenalty = paceDiff * 10;
-  const staminaPenalty = staminaDiff * 8;
-  const defensePenalty = defDiff * 5;
+  const power1 = calculateTeamPowerFromStats(stats1);
+  const power2 = calculateTeamPowerFromStats(stats2);
+  const balance = balanceTerms(stats1, stats2);
   const scoreRebuilt =
     POINTS.RATING_BALANCE_BASE -
-    ratingPenalty -
-    totalAttrPenalty -
-    pacePenalty -
-    staminaPenalty -
-    defensePenalty +
+    balance.powerPenalty -
+    balance.stylePenalty +
     gkPreference.adjustment +
     attPreference.adjustment +
     wantsPreference.adjustment +
     coverPreference.adjustment;
-
-  const fmt = (value: number): string => {
-    return Number.isInteger(value) ? value.toString() : value.toFixed(1);
-  };
+  const attributeLines = ATTRIBUTE_KEYS.map((key) => {
+    const name = key.charAt(0).toUpperCase() + key.slice(1);
+    const value1 = stats1.attributes[key];
+    const value2 = stats2.attributes[key];
+    return `- ${name} (importance ${ATTRIBUTE_IMPORTANCE[key]}): T1 (${value1}) vs T2 (${value2}) -> Diff: ${Math.abs(value1 - value2)} -> Favors: ${getFavored(value1, value2)}`;
+  }).join('\n');
 
   // The label describes how even the teams are, so it leaves out the wants and cover preferences.
   const balanceScore = score - wantsPreference.adjustment - coverPreference.adjustment;
@@ -1049,20 +1046,14 @@ function createAnalysisExplanation(evaluation: SplitEvaluation, fallbackSection?
   return `Analysis (Score: ${Math.round(score)})${fallbackBlock}
 
 [Details]
-- Score formula: ${POINTS.RATING_BALANCE_BASE} - rating(${fmt(ratingDiff)}x10=${fmt(ratingPenalty)}) - attrs(${fmt(totalAttrDiff)}x5=${fmt(totalAttrPenalty)}) - pace(${fmt(paceDiff)}x10=${fmt(pacePenalty)}) - stamina(${fmt(staminaDiff)}x8=${fmt(staminaPenalty)}) - defense(${fmt(defDiff)}x5=${fmt(defensePenalty)})${gkPreference.applies ? ` + gkPref(${formatScoreAdjustment(gkPreference.adjustment)})` : ''} + attPref(${formatScoreAdjustment(attPreference.adjustment)})${wantsPreference.applies ? ` + wantsPref(${formatScoreAdjustment(wantsPreference.adjustment)})` : ''}${coverPreference.roles.length > 0 ? ` + coverPref(${formatScoreAdjustment(coverPreference.adjustment)})` : ''} = ${fmt(scoreRebuilt)}.
+- Score formula: ${POINTS.RATING_BALANCE_BASE} - power(${fmt(balance.powerDiff)}x${POWER_GAP_POINTS}=${fmt(balance.powerPenalty)}) - styles(${fmt(balance.styleGap)} by importance=${fmt(balance.stylePenalty)})${gkPreference.applies ? ` + gkPref(${formatScoreAdjustment(gkPreference.adjustment)})` : ''} + attPref(${formatScoreAdjustment(attPreference.adjustment)})${wantsPreference.applies ? ` + wantsPref(${formatScoreAdjustment(wantsPreference.adjustment)})` : ''}${coverPreference.roles.length > 0 ? ` + coverPref(${formatScoreAdjustment(coverPreference.adjustment)})` : ''} = ${fmt(scoreRebuilt)}.
 - Current score status: ${Math.round(score)} (${scoreStatus}).
 - Favors marker: each balance line shows Favors: T1, T2, or Even.
 
 [Balance]
+- Power (the ratings, each moved by its attributes): T1 (${fmt(power1)}) vs T2 (${fmt(power2)}) -> Diff: ${fmt(balance.powerDiff)} -> Favors: ${getFavored(power1, power2)}
 - Rating: T1 (${stats1.rating}) vs T2 (${stats2.rating}) -> Diff: ${ratingDiff} -> Favors: ${ratingFavored}
-- Shooting: T1 (${stats1.attributes.shooting.toFixed(1)}) vs T2 (${stats2.attributes.shooting.toFixed(1)}) -> Diff: ${shootingDiff.toFixed(1)} -> Favors: ${shootingFavored}
-- Control: T1 (${stats1.attributes.control.toFixed(1)}) vs T2 (${stats2.attributes.control.toFixed(1)}) -> Diff: ${controlDiff.toFixed(1)} -> Favors: ${controlFavored}
-- Passing: T1 (${stats1.attributes.passing.toFixed(1)}) vs T2 (${stats2.attributes.passing.toFixed(1)}) -> Diff: ${passingDiff.toFixed(1)} -> Favors: ${passingFavored}
-- Defense: T1 (${stats1.attributes.defense.toFixed(1)}) vs T2 (${stats2.attributes.defense.toFixed(1)}) -> Diff: ${defDiff.toFixed(1)} -> Favors: ${defenseFavored}
-- Pace: T1 (${stats1.attributes.pace.toFixed(1)}) vs T2 (${stats2.attributes.pace.toFixed(1)}) -> Diff: ${paceDiff.toFixed(1)} -> Favors: ${paceFavored}
-- Vision: T1 (${stats1.attributes.vision.toFixed(1)}) vs T2 (${stats2.attributes.vision.toFixed(1)}) -> Diff: ${visionDiff.toFixed(1)} -> Favors: ${visionFavored}
-- Grit: T1 (${stats1.attributes.grit.toFixed(1)}) vs T2 (${stats2.attributes.grit.toFixed(1)}) -> Diff: ${gritDiff.toFixed(1)} -> Favors: ${gritFavored}
-- Stamina: T1 (${stats1.attributes.stamina.toFixed(1)}) vs T2 (${stats2.attributes.stamina.toFixed(1)}) -> Diff: ${staminaDiff.toFixed(1)} -> Favors: ${staminaFavored}
+${attributeLines}
 
 [Emergency + ATT]
 ${gkAnalysisBlock}
@@ -1353,18 +1344,10 @@ function buildAnalysisReport(evaluation: SplitEvaluation, fallback: FallbackRepo
     diff: Math.abs(stats1.attributes[key] - stats2.attributes[key]),
     favors: getFavoredSide(stats1.attributes[key], stats2.attributes[key]),
   }));
-  const diffOf = (key: keyof Attributes) => Math.abs(stats1.attributes[key] - stats2.attributes[key]);
-
   const ratingDiff = Math.abs(stats1.rating - stats2.rating);
-  const attrDiff = attributes.reduce((sum, attribute) => sum + attribute.diff, 0);
-  const paceDiff = diffOf('pace');
-  const staminaDiff = diffOf('stamina');
-  const defenseDiff = diffOf('defense');
-  const ratingPenalty = ratingDiff * 10;
-  const attrPenalty = attrDiff * 5;
-  const pacePenalty = paceDiff * 10;
-  const staminaPenalty = staminaDiff * 8;
-  const defensePenalty = defenseDiff * 5;
+  const balance = balanceTerms(stats1, stats2);
+  const power1 = calculateTeamPowerFromStats(stats1);
+  const power2 = calculateTeamPowerFromStats(stats2);
 
   return {
     score,
@@ -1372,31 +1355,21 @@ function buildAnalysisReport(evaluation: SplitEvaluation, fallback: FallbackRepo
     balanceLabel: getBalanceLabel(score - wantsPreference.adjustment - coverPreference.adjustment),
     formula: {
       base: POINTS.RATING_BALANCE_BASE,
-      ratingDiff,
-      ratingPenalty,
-      attrDiff,
-      attrPenalty,
-      paceDiff,
-      pacePenalty,
-      staminaDiff,
-      staminaPenalty,
-      defenseDiff,
-      defensePenalty,
+      powerDiff: balance.powerDiff,
+      powerPenalty: balance.powerPenalty,
+      styleGap: balance.styleGap,
+      stylePenalty: balance.stylePenalty,
       gkPref: gkPreference.applies ? gkPreference.adjustment : null,
       attPref: attPreference.adjustment,
       wantsPref: wantsPreference.applies ? wantsPreference.adjustment : null,
       coverPref: cover.length > 0 ? coverPreference.adjustment : null,
-      total:
-        POINTS.RATING_BALANCE_BASE -
-        ratingPenalty -
-        attrPenalty -
-        pacePenalty -
-        staminaPenalty -
-        defensePenalty +
-        gkPreference.adjustment +
-        attPreference.adjustment +
-        wantsPreference.adjustment +
-        coverPreference.adjustment,
+      total: score,
+    },
+    power: {
+      team1: power1,
+      team2: power2,
+      diff: balance.powerDiff,
+      favors: getFavoredSide(stats1.strength, stats2.strength),
     },
     rating: {
       team1: stats1.rating,

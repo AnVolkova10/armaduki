@@ -93,6 +93,8 @@ export const en = {
         close: 'Close',
         team,
         attributes,
+        /** The decimal mark: 34.3 in English. */
+        decimalMark: '.',
     },
 
     lang: {
@@ -285,8 +287,8 @@ export const en = {
             'The level looks only at how even the teams are: it leaves out one-way wants and who covers DEF and ATT. The levels: very even, 70 or more; even, 40 to 69; playable, 0 to 39; uneven, −1 to −100; very uneven, below −100.',
         balanceWithout: (score: number, label: BalanceLabel): string => `Without them, this split has ${signed(score)}: ${balance[label].toLowerCase()}.`,
         score: (score: number) => `Score ${signed(score)}`,
-        ratingDiff: (diff: number, favors: TeamLabel) => `rating +${diff} for ${tok(favors)}`,
-        ratingEven: 'rating even',
+        powerDiff: (diff: string, favors: TeamLabel) => `Power +${diff} for ${tok(favors)}`,
+        powerEven: 'Power even',
         social: 'Social',
         wantsKept: (met: number, total: number) => `Wants ${met}/${total}`,
         avoidsKept: (met: number, total: number) => `Avoids ${met}/${total}`,
@@ -349,6 +351,7 @@ export const en = {
         inWords: 'In words',
         lead: {
             balance: 'Balance',
+            power: 'Power',
             rating: 'Rating',
             attributes: 'Attributes',
             keepers: 'Keepers',
@@ -358,6 +361,13 @@ export const en = {
         },
         balanceSentence: (label: BalanceLabel, score: number): string =>
             `${BALANCE_SENTENCE[label]} Score ${signed(score)}: the higher, the more even.`,
+        // Power (2/12): each one's rating, moved a little by the attributes. «Stronger» means this.
+        powerSentence: (diff: string, favors: Favors, totals: readonly [string, string] | null): string => {
+            const detail = totals ? ` (${totals[0]} to ${totals[1]})` : '';
+            const what = ' Power is each one’s rating, a little more or less by their attributes.';
+            if (favors === 'Even') return `Both teams have the same Power${detail}.${what}`;
+            return `${tok(favors)} is stronger: ${diff} more Power${detail}.${what}`;
+        },
         ratingSentence: (diff: number, favors: Favors, totals: readonly [number, number] | null): string => {
             const detail = totals ? ` (${totals[0]} to ${totals[1]})` : '';
             if (favors === 'Even') return `Both teams add up to the same rating${detail}.`;
@@ -420,11 +430,9 @@ export const en = {
         scoreHelp:
             'It starts at 100 and loses points for every gap between the teams; a few rules add or take a little. The higher, the more even: 70 or more is very even, 40 or more even, 0 or more playable.',
         scoreStart: 'Starts at',
-        scoreRating: 'Rating gap',
-        scoreAttributes: 'Gaps in the attributes, all together',
-        scorePace: 'Pace, which counts extra',
-        scoreStamina: 'Stamina, which counts extra',
-        scoreDefense: 'Defense, which counts extra',
+        scorePower: 'Power gap',
+        scoreStyles: 'Styles',
+        scoreStylesHelp: 'each attribute’s gap, by its importance',
         scoreKeepers: 'Emergency keepers',
         scoreKeepersHelp: '+4 for each good one, −12 for each one missing',
         scoreAtt: 'ATT spread',
@@ -433,11 +441,8 @@ export const en = {
         scoreCover: 'Teams without DEF or ATT cover',
         scoreTimes: (value: string, weight: number): string => `${value} × ${weight}`,
         scoreShort: {
-            rating: 'rating gap',
-            attributes: 'attribute gaps',
-            pace: 'pace',
-            stamina: 'stamina',
-            defense: 'defense',
+            power: 'the Power gap',
+            styles: 'the styles',
             keepers: 'emergency keepers',
             att: 'ATT spread',
             wants: 'one-way wants',

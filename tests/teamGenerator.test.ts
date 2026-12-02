@@ -541,3 +541,81 @@ test('the balance has five levels: a split far apart is very uneven, a bit apart
   assert.ok(aBitApart.report.score < 0 && aBitApart.report.score >= -100, `score ${aBitApart.report.score}`);
   assert.equal(aBitApart.report.balanceLabel, 'imbalanced');
 });
+
+// ---------------------------------------------------------------------------
+// The score of 2/12: each one's rating moved by the attributes, and the styles counted once.
+// Every number below was worked out by hand.
+// ---------------------------------------------------------------------------
+
+const MID_ALL = { shooting: 'mid', control: 'mid', passing: 'mid', defense: 'mid', pace: 'mid', vision: 'mid', grit: 'mid', stamina: 'mid' } as const;
+const withAttributes = (id: number, rating: number, changes: Partial<Person['attributes']>, extra: Partial<Person> = {}) =>
+  player(id, { rating, attributes: { ...MID_ALL, ...changes }, ...extra });
+
+test('Power is the rating of each one, moved by the attributes by their importance', () => {
+  // A high in pace (importance 2) adds 4% of the rating; in passing (1.5), 3%; in vision (1), 2%.
+  assert.equal(calculateTeamPower([withAttributes(1, 8, { pace: 'high' })]), 8.32);
+  assert.equal(calculateTeamPower([withAttributes(2, 8, { passing: 'high' })]), 8.24);
+  assert.equal(calculateTeamPower([withAttributes(3, 8, { vision: 'high' })]), 8.16);
+  // A low takes as much: stamina low on a 5 is 5 × 0.96.
+  assert.equal(calculateTeamPower([withAttributes(4, 5, { stamina: 'low' })]), 4.8);
+  // Grit low (−2%) and defense high (+3%) on a 6: 6 × 1.01.
+  assert.equal(calculateTeamPower([withAttributes(5, 6, { grit: 'low', defense: 'high' })]), 6.06);
+  assert.equal(calculateTeamPower([1, 2, 3, 4].map((id) => player(id, { rating: 6 }))), 24, 'all in the middle: just the ratings');
+  assert.equal(
+    calculateTeamPower([
+      withAttributes(1, 8, { pace: 'high' }),
+      withAttributes(2, 8, { passing: 'high' }),
+      withAttributes(3, 8, { vision: 'high' }),
+      withAttributes(4, 5, { stamina: 'low' }),
+      withAttributes(5, 6, { grit: 'low', defense: 'high' }),
+    ]),
+    35.58,
+  );
+});
+
+test('the styles count once: all the speed on one side, the technique on the other, the ratings level', () => {
+  // The same ratings (6 each). One side has every high in pace and stamina; the other, in control,
+  // passing, vision and grit. Before, pace and stamina counted three times: −305, very uneven.
+  const fast = [1, 2, 3, 4, 5].map((id) => withAttributes(id, 6, { pace: 'high', stamina: 'high' }));
+  const skilled = [6, 7, 8, 9, 11].map((id) => withAttributes(id, 6, { control: 'high', passing: 'high', vision: 'high', grit: 'high' }));
+  const { report } = analyzeSplit(fast, skilled)!;
+  // Power: 5 × 6 × 1.08 = 32.4 against 5 × 6 × 1.10 = 33; 0.6 apart costs 6.
+  assert.deepEqual(report.power, { team1: 32.4, team2: 33, diff: 0.6, favors: 'T2' });
+  assert.equal(report.formula.powerPenalty, 6);
+  // Styles: a gap of 5 in six attributes, by importance 2 + 2 + 1.5 + 1.5 + 1 + 1 = 9, so 45;
+  // each point costs 2.5 ÷ 1.5, so 75.
+  assert.equal(report.formula.styleGap, 45);
+  assert.equal(report.formula.stylePenalty, 75);
+  assert.equal(report.score, 19, '100 − 6 − 75');
+  assert.equal(report.balanceLabel, 'playable');
+  assert.deepEqual(report.rating, { team1: 30, team2: 30, diff: 0, favors: 'Even' });
+});
+
+test('the owner goes to the weaker side by Power, attributes included', () => {
+  // The owner (10) and four more, rated 29 together but all fast: 5 × 1.08 + 4 × 6 × 1.08 = 31.32.
+  // The other side, 30 in the middle. By rating the owner's side is weaker; by Power, stronger.
+  const owners = [withAttributes(10, 5, { pace: 'high', stamina: 'high' }), ...[1, 2, 3, 4].map((id) => withAttributes(id, 6, { pace: 'high', stamina: 'high' }))];
+  const others = [5, 6, 7, 8, 9].map((id) => player(id, { rating: 6 }));
+  const analysis = analyzeSplit(owners, others)!;
+  assert.equal(analysis.report.power.team1, 31.32);
+  assert.equal(analysis.report.rating.favors, 'T2');
+  assert.equal(analysis.report.power.favors, 'T1');
+  const ownerBias = analysis.rules.find((status) => status.rule === 'ownerBias')!;
+  assert.equal(ownerBias.kept, false);
+  assert.deepEqual(ownerBias.issues, [{ kind: 'ownerOnStronger', nickname: 'P10' }]);
+});
+
+test('the same ten in any order: the same split, and exactly the same score', () => {
+  const levels = ['high', 'mid', 'low'] as const;
+  const pool = basePool().map((person, index) =>
+    ({ ...person, attributes: { ...MID_ALL, pace: levels[index % 3], passing: levels[(index + 1) % 3], vision: levels[(index + 2) % 3] } }),
+  );
+  const orders = [pool, [...pool].reverse(), [...pool.slice(5), ...pool.slice(0, 5)], [...pool].sort((a, b) => a.nickname.localeCompare(b.nickname) * -1)];
+  const results = orders.map((order) => generateTeams(order)!);
+  const team1 = (result: ReturnType<typeof generateTeams>) => result!.primary.team1.players.map((p) => p.id).sort().join(',');
+  for (const result of results) {
+    assert.equal(team1(result), team1(results[0]));
+    assert.equal(result.primary.score, results[0].primary.score);
+    assert.equal(calculateTeamPower(result.primary.team1.players), calculateTeamPower(results[0].primary.team1.players));
+  }
+});

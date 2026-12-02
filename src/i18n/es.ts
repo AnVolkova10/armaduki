@@ -84,6 +84,7 @@ export const es: Dict = {
         close: 'Cerrar',
         team,
         attributes,
+        decimalMark: ',',
     },
 
     lang: {
@@ -275,8 +276,8 @@ export const es: Dict = {
             'El nivel mira solo qué tan parejos son los equipos: no cuenta los wants de un solo lado ni quién cubre DEF y ATT. Los niveles: muy parejo, 70 o más; parejo, 40 a 69; jugable, 0 a 39; desparejo, −1 a −100; muy desparejo, menos de −100.',
         balanceWithout: (score: number, label: BalanceLabel) => `Sin eso, este armado tiene ${signed(score)}: ${balance[label].toLowerCase()}.`,
         score: (score) => `Score ${signed(score)}`,
-        ratingDiff: (diff, favors) => `rating +${diff} para ${tok(favors)}`,
-        ratingEven: 'rating igual',
+        powerDiff: (diff, favors) => `Power +${diff} para ${tok(favors)}`,
+        powerEven: 'Power igual',
         social: 'Social',
         wantsKept: (met, total) => `Wants ${met}/${total}`,
         avoidsKept: (met, total) => `Avoids ${met}/${total}`,
@@ -338,6 +339,7 @@ export const es: Dict = {
         inWords: 'En palabras',
         lead: {
             balance: 'Parejo',
+            power: 'Power',
             rating: 'Rating',
             attributes: 'Atributos',
             keepers: 'Arquerxs',
@@ -346,6 +348,12 @@ export const es: Dict = {
             links: 'Links',
         },
         balanceSentence: (label, score) => `${BALANCE_SENTENCE[label]} Score ${signed(score)}: cuanto más alto, más parejo.`,
+        powerSentence: (diff, favors, totals) => {
+            const detail = totals ? ` (${totals[0]} a ${totals[1]})` : '';
+            const what = ' El Power es el rating de cada unx, un poco más o menos según sus atributos.';
+            if (favors === 'Even') return `Los dos equipos tienen el mismo Power${detail}.${what}`;
+            return `${tok(favors)} es más fuerte: ${diff} más de Power${detail}.${what}`;
+        },
         ratingSentence: (diff, favors, totals) => {
             const detail = totals ? ` (${totals[0]} a ${totals[1]})` : '';
             if (favors === 'Even') return `Los dos equipos suman el mismo rating${detail}.`;
@@ -408,11 +416,9 @@ export const es: Dict = {
         scoreHelp:
             'Arranca en 100 y pierde puntos por cada diferencia entre los equipos; algunas reglas suman o restan un poco. Cuanto más alto, más parejo: 70 o más es muy parejo, 40 o más es parejo y 0 o más, jugable.',
         scoreStart: 'Arranca en',
-        scoreRating: 'Diferencia de rating',
-        scoreAttributes: 'Diferencias en los atributos, todas juntas',
-        scorePace: 'La velocidad, que cuenta extra',
-        scoreStamina: 'El aire, que cuenta extra',
-        scoreDefense: 'La marca, que cuenta extra',
+        scorePower: 'Diferencia de Power',
+        scoreStyles: 'Estilos',
+        scoreStylesHelp: 'la diferencia de cada atributo, por su importancia',
         scoreKeepers: 'Arquerxs de emergencia',
         scoreKeepersHelp: '+4 por cada unx buenx, −12 por cada unx que falta',
         scoreAtt: 'Reparto de ATT',
@@ -421,11 +427,8 @@ export const es: Dict = {
         scoreCover: 'Equipos sin quien cubra DEF o ATT',
         scoreTimes: (value, weight) => `${value} × ${weight}`,
         scoreShort: {
-            rating: 'la diferencia de rating',
-            attributes: 'las diferencias de atributos',
-            pace: 'la velocidad',
-            stamina: 'el aire',
-            defense: 'la marca',
+            power: 'la diferencia de Power',
+            styles: 'los estilos',
             keepers: 'lxs arquerxs de emergencia',
             att: 'el reparto de ATT',
             wants: 'los wants de un solo lado',

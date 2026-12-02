@@ -117,7 +117,8 @@ test('the score: negative with a real minus, and what added nothing named in a s
 
 test('the sides are ROJO and NEGRO (RED and BLACK): names for labels, {T1}/{T2} in sentences', () => {
   assert.deepEqual([es.common.team('T1'), es.common.team('T2'), en.common.team('T1'), en.common.team('T2')], ['ROJO', 'NEGRO', 'RED', 'BLACK']);
-  assert.equal(es.result.ratingDiff(1, 'T2'), 'rating +1 para {T2}');
+  assert.equal(es.result.powerDiff('0,5', 'T2'), 'Power +0,5 para {T2}');
+  assert.equal(es.result.powerSentence('0,5', 'T2', ['33,8', '34,3']), '{T2} es más fuerte: 0,5 más de Power (33,8 a 34,3). El Power es el rating de cada unx, un poco más o menos según sus atributos.');
   assert.equal(es.result.movedTo('T1'), 'Pasa a {T1}');
   assert.equal(es.result.attSentence(2, 1), '{T1} tiene 2 y {T2}, 1.');
   assert.equal(en.result.comparison, '{T1} vs {T2}');
