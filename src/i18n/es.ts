@@ -274,7 +274,6 @@ export const es: Dict = {
         balanceRange,
         balanceLevels:
             'El nivel mira solo qué tan parejos son los equipos: no cuenta los wants de un solo lado ni quién cubre DEF y ATT. Los niveles: muy parejo, 70 o más; parejo, 40 a 69; jugable, 0 a 39; desparejo, −1 a −100; muy desparejo, menos de −100.',
-        balanceWithout: (score: number, label: BalanceLabel) => `Sin eso, este armado tiene ${signed(score)}: ${balance[label].toLowerCase()}.`,
         score: (score) => `Score ${signed(score)}`,
         powerDiff: (diff, favors) => `Power +${diff} para ${tok(favors)}`,
         powerEven: 'Power igual',
@@ -404,6 +403,10 @@ export const es: Dict = {
             count === 1 ? 'Un avoid no se pudo cumplir.' : `${count} avoids no se pudieron cumplir.`,
         oneWaySplit: (penalty) =>
             `Para emparejar, se separaron estos wants de un solo lado (${penalty} puntos menos cada uno):`,
+        keptTogether: (cost, penalty, label) =>
+            cost === null || label === null
+                ? 'Juntxs, ningún armado cumplía las reglas.'
+                : `Juntxs costaba ${cost} puntos (el want vale ${penalty}) y quedaba ${balance[label].toLowerCase()}.`,
         wantsTogether: 'Juntxs',
         avoidsApart: 'Separadxs',
 
@@ -436,11 +439,18 @@ export const es: Dict = {
         },
         scoreNoEffect: (items) => `Esta vez no suman ni restan: ${list(items)}.`,
         scoreTotal: 'Score',
+        scoreWithPreferences: 'Con preferencias',
+        scoreWithPreferencesHelp: 'la app elige el armado más alto',
 
         showSecond: 'Ver otra opción',
         hideSecond: 'Ocultar otra opción',
         second: 'Otra opción',
-        secondReason: 'El siguiente mejor reparto con las mismas reglas. Se ordena por score, después por social y después por diferencia de rating.',
+        secondReason: 'El siguiente mejor reparto con las mismas reglas. Se ordena por el score con preferencias, después por social y después por diferencia de rating.',
+        secondGivesUp: (items) => `Es más parejo, pero ${list(items)}.`,
+        givesUp: {
+            wants: (count) => (count === 1 ? 'separa 1 want de un solo lado' : `separa ${count} wants de un solo lado`),
+            cover: (count) => (count === 1 ? 'deja 1 equipo sin quien cubra DEF o ATT' : `deja ${count} equipos sin quien cubra DEF o ATT`),
+        },
         noSecond: 'No hay otra opción con estas reglas.',
         scoreDelta: 'Score',
         ratingDiffDelta: 'Dif. de rating',

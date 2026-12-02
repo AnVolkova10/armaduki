@@ -526,7 +526,7 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 4. **Un torneo:** «Torneo», tu equipo, el rival y el nombre del torneo; «Sumar el plantel» y el resultado.
 5. Si algo no te cierra, decime qué.
 
-## Sprint 10 - Estadísticas (hecho, falta tu prueba)
+## Sprint 10 - Estadísticas (hecho)
 
 Objetivo: ver cómo van lxs jugadorxs y los equipos con los partidos anotados. Lo charlamos el 26/11, el 1/12 y el 2/12: lo marcado con su nombre lo decidió Ángela, y el resto son los defaults que propuso Claude. Es solo la app: sale de lo que ya guardan los partidos, sin tocar la planilla ni publicar el backend.
 
@@ -592,7 +592,7 @@ Objetivo: ver cómo van lxs jugadorxs y los equipos con los partidos anotados. L
     - cada filtro (tipo, grupo, sin grupo, este año, este mes, entre fechas), 360 px con nombres largos, inglés y un backend de antes.
   - **A escala real** (61 jugadorxs con fotos y apodos largos), en tu ventana, a 390 y a 360 px: las estadísticas y el detalle de alguien entran.
   - **Las suites de los sprints 3b a 10 siguen pasando**, con las pestañas en lugar del botón «Partidos». Una ahora revisa también que, al abrir con la lista guardada, la primera tarjeta no baje cuando contesta la planilla.
-- [x] **Ángela:** probar (pasos abajo).
+- [x] **Ángela:** probó (2/12).
 
 Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila):
 
@@ -604,6 +604,17 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 6. **Privacy mode** (tres toques en el ojo del pie): desaparecen los positivos, los negativos, el aporte y «La app». Apagalo y vuelven.
 7. **Los filtros:** probá «Tipo: Solo mezclas», un grupo y «Entre fechas».
 8. Si algo no te cierra, decime qué.
+
+## Después del Sprint 10 - Wants, owner bias y el score (2/12)
+
+Objetivo: lo que Ángela vio probando el score nuevo. Un want de un solo lado se rompió aunque quería que se respetara, y el owner bias la dejaba en el equipo apenas más débil. Lo charlamos el 2/12: lo marcado con su nombre lo decidió Ángela. Cada cambio va en su propio commit, para poder volver atrás uno sin tocar los otros.
+
+- [x] **Wants de un solo lado más caros** (Ángela, 2/12): romper uno cuesta 40 en vez de 15. Los números, en «Cosas por cerrar».
+- [x] **El score es qué tan parejo.** El resumen, la frase del análisis y la otra opción muestran el número del nivel, sin los wants de un solo lado ni la cobertura de DEF y ATT. Antes mostraban el total con esas preferencias, y un armado muy parejo con un want roto podía decir «Score 55», que es parejo.
+  - En la cuenta, el score va primero, con su nivel. Si alguna preferencia restó, va después, con su propio total, «Con preferencias», que es el que usa la app para elegir. En un amistoso no aparecen.
+  - Se muestra redondeado para abajo, así siempre cae dentro de su nivel.
+- [x] **Cuánto costaba cada want roto.** Al lado de cada want de un solo lado que se separó, el análisis dice cuántos puntos perdía el mejor armado con lxs dos juntxs, y qué tan parejo quedaba. Siempre es más de lo que vale el want, porque si no habría ganado ese armado, aunque quedara casi igual de parejo: pasa cuando juntarlxs rompe otro want. Si ningún armado lxs juntaba sin romper una regla (dos GK, por ejemplo), lo dice.
+- [x] **La otra opción** muestra su score y su nivel. Si es más pareja que la primera, dice qué resigna («Es más parejo, pero separa 1 want de un solo lado»), que es por lo que quedó segunda.
 
 ## Sprint 11 - Bonus por mismo equipo
 

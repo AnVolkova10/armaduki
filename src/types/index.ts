@@ -176,8 +176,14 @@ export interface AnalysisReport {
     stylePenalty: number;
     gkPref: number | null;
     attPref: number;
+    /**
+     * How even the teams are: the total before the one-way wants and the cover. The level is read
+     * from it, and it is the «Score» the app shows (2/12).
+     */
+    level: number;
     wantsPref: number | null;
     coverPref: number | null;
+    /** What the generator ranks the splits by: the level and the preferences. */
     total: number;
   };
   /** Each team's Power (2/12): the ratings, each moved by its attributes. «Stronger» means this. */
@@ -217,6 +223,22 @@ export interface AnalysisReport {
   fallback: FallbackReport | null;
 }
 
+/**
+ * What keeping a one-way want the result broke would have cost (2/12): the best split with the two
+ * together, against this one, by what the generator ranks by.
+ */
+export interface OneWayCost {
+  from: string;
+  to: string;
+  /**
+   * How many points the ranking lost with them together: never less than the want's penalty, or
+   * the split with them together would have won. Null: no split with them together kept every rule.
+   */
+  cost: number | null;
+  /** How even that split was. */
+  label: BalanceLabel | null;
+}
+
 export interface GeneratedTeamOption {
   team1: Team;
   team2: Team;
@@ -227,11 +249,23 @@ export interface GeneratedTeamOption {
   isFallback?: boolean;
   score: number;
   stage: GenerationStage;
+  /**
+   * For each one-way want this option breaks, what keeping it would have cost. Only the generated
+   * result: a split measured by hand is not compared with the others.
+   */
+  oneWayCosts?: OneWayCost[];
 }
 
 export interface TeamOptionComparison {
   reason: string;
+  /** In what the generator ranks by (the total, never above 0), not in the level. */
   scoreDelta: number;
+  /**
+   * When the second option is more even than the first (2/12, in whole points as the app shows
+   * them), the preferences it gives up, which is why it comes second: how many one-way wants it
+   * splits and how many teams it leaves without cover, where it is worse. Null otherwise.
+   */
+  givesUp: { wants: number; cover: number } | null;
   ratingDiffDelta: number;
   socialDelta: number;
   movedToTeam1: string[];

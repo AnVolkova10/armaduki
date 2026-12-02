@@ -14,6 +14,7 @@ import type {
   GenerationStage,
   HardRule,
   LinkRef,
+  OneWayCost,
   Role,
   RuleIssue,
   RuleStatus,
@@ -185,6 +186,12 @@ export interface RankableSplit {
 }
 
 interface SplitEvaluation extends RankableSplit {
+  /**
+   * How even the teams are, before the preferences (one-way wants and cover): the level is read
+   * from it and the app shows it as the score. Worked out here only, so nothing can leave a
+   * preference in or out by mistake (2/12).
+   */
+  level: number;
   team1Players: Person[];
   team2Players: Person[];
   stats1: TeamStats;
@@ -682,12 +689,17 @@ function evaluateSplit(
   const attPreference = getAttPreferenceBreakdown(canonical.team1Players, canonical.team2Players);
   const wantsPreference = getWantsPreference(context.wantLinks, team1Ids);
   const coverPreference = getCoverPreference(canonical.team1Players, canonical.team2Players, context.cover);
-  const preferences = gkPreference.adjustment + attPreference.adjustment + wantsPreference.adjustment + coverPreference.adjustment;
-  // In whole sixtieths, so the same split always scores exactly the same.
-  const score = (balanceTerms(canonical.stats1, canonical.stats2).balance60 + 60 * preferences) / 60;
+  // In whole sixtieths, so the same split always scores exactly the same. The keepers and the ATT
+  // are part of how even the teams are; the one-way wants and the cover are preferences, which
+  // only the ranking counts.
+  const level60 = balanceTerms(canonical.stats1, canonical.stats2).balance60 + 60 * (gkPreference.adjustment + attPreference.adjustment);
+  const preferences60 = 60 * (wantsPreference.adjustment + coverPreference.adjustment);
+  const level = level60 / 60;
+  const score = (level60 + preferences60) / 60;
   const social = calculateSocialSatisfaction(canonical.team1Players, canonical.team2Players);
 
   return {
+    level,
     team1Players: canonical.team1Players,
     team2Players: canonical.team2Players,
     stats1: canonical.stats1,
@@ -820,18 +832,19 @@ function calculateSocialSatisfaction(team1: Person[], team2: Person[]): SocialSa
  * Lists wants/avoids links between selected players, filtered by whether both ends
  * are in the same team. Mutual links are listed once.
  */
-function listLinks(
+/** The links on the same team (or across), each once, with the ids of the two it joins. */
+function listLinkPairs(
   team1: Person[],
   team2: Person[],
   linkKey: 'wantsWith' | 'avoidsWith',
   sameTeam: boolean,
   only?: 'mutual' | 'oneWay',
-): LinkRef[] {
+): { link: LinkRef; ids: [string, string] }[] {
   const allPlayers = [...team1, ...team2];
   const byId = new Map(allPlayers.map((player) => [player.id, player]));
   const team1Ids = new Set(team1.map((player) => player.id));
   const processed = new Set<string>();
-  const links: LinkRef[] = [];
+  const links: { link: LinkRef; ids: [string, string] }[] = [];
 
   for (const source of allPlayers) {
     for (const targetId of source[linkKey]) {
@@ -844,11 +857,21 @@ function listLinks(
       const pairKey = isMutual ? [source.id, targetId].sort().join('|') : `${source.id}->${targetId}`;
       if (processed.has(pairKey)) continue;
       processed.add(pairKey);
-      links.push({ from: source.nickname, to: target.nickname, mutual: isMutual });
+      links.push({ link: { from: source.nickname, to: target.nickname, mutual: isMutual }, ids: [source.id, targetId] });
     }
   }
 
   return links;
+}
+
+function listLinks(
+  team1: Person[],
+  team2: Person[],
+  linkKey: 'wantsWith' | 'avoidsWith',
+  sameTeam: boolean,
+  only?: 'mutual' | 'oneWay',
+): LinkRef[] {
+  return listLinkPairs(team1, team2, linkKey, sameTeam, only).map(({ link }) => link);
 }
 
 function formatLink(link: LinkRef, arrows: { oneWay: string; mutual: string }): string {
@@ -1003,8 +1026,8 @@ function createAnalysisExplanation(evaluation: SplitEvaluation, fallbackSection?
     return `- ${name} (importance ${ATTRIBUTE_IMPORTANCE[key]}): T1 (${value1}) vs T2 (${value2}) -> Diff: ${Math.abs(value1 - value2)} -> Favors: ${getFavored(value1, value2)}`;
   }).join('\n');
 
-  // The label describes how even the teams are, so it leaves out the wants and cover preferences.
-  const balanceScore = score - wantsPreference.adjustment - coverPreference.adjustment;
+  // The label describes how even the teams are, so it leaves out the preferences.
+  const balanceScore = evaluation.level;
   const scoreLabel =
     balanceScore >= 70
       ? 'highly balanced'
@@ -1352,8 +1375,8 @@ function buildAnalysisReport(evaluation: SplitEvaluation, fallback: FallbackRepo
 
   return {
     score,
-    // The label describes how even the teams are, so it leaves out the wants and cover preferences.
-    balanceLabel: getBalanceLabel(score - wantsPreference.adjustment - coverPreference.adjustment),
+    // The label describes how even the teams are, so it leaves out the preferences.
+    balanceLabel: getBalanceLabel(evaluation.level),
     formula: {
       base: POINTS.RATING_BALANCE_BASE,
       powerDiff: balance.powerDiff,
@@ -1362,6 +1385,7 @@ function buildAnalysisReport(evaluation: SplitEvaluation, fallback: FallbackRepo
       stylePenalty: balance.stylePenalty,
       gkPref: gkPreference.applies ? gkPreference.adjustment : null,
       attPref: attPreference.adjustment,
+      level: evaluation.level,
       wantsPref: wantsPreference.applies ? wantsPreference.adjustment : null,
       coverPref: cover.length > 0 ? coverPreference.adjustment : null,
       total: score,
@@ -1434,6 +1458,43 @@ function buildOption(
   };
 }
 
+/**
+ * For each one-way want the chosen split breaks: the best split (in the same order, so with the
+ * same rules) that keeps the two together, and how many points of the ranking it lost (2/12).
+ * The chosen split without this want's penalty, against that one: never less than the penalty,
+ * or that one would have won, even when it is about as even and loses on another preference.
+ */
+function getOneWayCosts(chosen: SplitEvaluation, ranked: SplitEvaluation[]): OneWayCost[] {
+  return listLinkPairs(chosen.team1Players, chosen.team2Players, 'wantsWith', false, 'oneWay').map(({ link, ids: [a, b] }) => {
+    const together = ranked.find((evaluation) => {
+      const team1Ids = new Set(evaluation.team1Players.map((player) => player.id));
+      return team1Ids.has(a) === team1Ids.has(b);
+    });
+    if (!together) return { from: link.from, to: link.to, cost: null, label: null };
+    return {
+      from: link.from,
+      to: link.to,
+      cost: Math.round(chosen.score + ONE_WAY_WANT_PENALTY - together.score),
+      label: getBalanceLabel(together.level),
+    };
+  });
+}
+
+/**
+ * A second option can be more even than the first and still come second, because the order also
+ * counts the preferences (2/12): then at least one of them is worse in it. «More even» in whole
+ * points, rounded down, as the app shows the score.
+ */
+function getGivenUp(primary: AnalysisReport, secondary: AnalysisReport): TeamOptionComparison['givesUp'] {
+  if (Math.floor(secondary.formula.level) <= Math.floor(primary.formula.level)) return null;
+  const broken = (report: AnalysisReport) => report.social.oneWay?.broken ?? 0;
+  const uncovered = (report: AnalysisReport) => report.cover?.roles.reduce((sum, cover) => sum + cover.avoidable, 0) ?? 0;
+  return {
+    wants: broken(secondary) > broken(primary) ? broken(secondary) : 0,
+    cover: uncovered(secondary) > uncovered(primary) ? uncovered(secondary) : 0,
+  };
+}
+
 function getTeamRatingDiff(option: GeneratedTeamOption): number {
   return Math.abs(option.team1.totalRating - option.team2.totalRating);
 }
@@ -1458,6 +1519,7 @@ function buildComparison(
   return {
     reason,
     scoreDelta: secondary.score - primary.score,
+    givesUp: getGivenUp(primary.report, secondary.report),
     ratingDiffDelta: getTeamRatingDiff(secondary) - getTeamRatingDiff(primary),
     socialDelta: secondary.socialSatisfactionPct - primary.socialSatisfactionPct,
     movedToTeam1,
@@ -1496,6 +1558,7 @@ export function generateTeams(players: Person[]): GeneratedTeams | null {
   const strictRanked = evaluations.filter(isStrictSplit).sort(compareSplitsByBalance);
   if (strictRanked.length > 0) {
     const primary = buildOption(strictRanked[0], 'STRICT');
+    if (strictRanked[0].wantsPreference.oneWayBroken > 0) primary.oneWayCosts = getOneWayCosts(strictRanked[0], strictRanked);
     const secondary = strictRanked.length > 1 ? buildOption(strictRanked[1], 'STRICT') : null;
 
     return {

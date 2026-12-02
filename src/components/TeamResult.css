@@ -803,6 +803,17 @@
   font-weight: 700;
 }
 
+/* With preferences (2/12): the score keeps its weight, the preferences follow it, and their total,
+   which only ranks the splits, is quieter. */
+.score-row--subtotal {
+  border-bottom: 1px solid var(--line);
+}
+
+.score-row--preferences .score-value {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
 .score-none,
 .score-levels {
   margin: 4px 0 0;
@@ -866,6 +877,29 @@
 .link-note {
   margin: 0;
   font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+/* Each one-way want the result split, with what keeping it would have cost (2/12). */
+.link-costs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.link-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.link-cost-text {
+  min-width: 0;
+  font-size: 0.82rem;
   line-height: 1.4;
   color: var(--text-2);
 }

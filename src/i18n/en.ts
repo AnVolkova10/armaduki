@@ -285,7 +285,6 @@ export const en = {
         balanceRange,
         balanceLevels:
             'The level looks only at how even the teams are: it leaves out one-way wants and who covers DEF and ATT. The levels: very even, 70 or more; even, 40 to 69; playable, 0 to 39; uneven, −1 to −100; very uneven, below −100.',
-        balanceWithout: (score: number, label: BalanceLabel): string => `Without them, this split has ${signed(score)}: ${balance[label].toLowerCase()}.`,
         score: (score: number) => `Score ${signed(score)}`,
         powerDiff: (diff: string, favors: TeamLabel) => `Power +${diff} for ${tok(favors)}`,
         powerEven: 'Power even',
@@ -418,6 +417,11 @@ export const en = {
             count === 1 ? 'An avoid could not be kept.' : `${count} avoids could not be kept.`,
         oneWaySplit: (penalty: number): string =>
             `To even the teams, these one-way wants were split (${penalty} points off each):`,
+        // What keeping one would have cost (2/12): the best split with the two together.
+        keptTogether: (cost: number | null, penalty: number, label: BalanceLabel | null): string =>
+            cost === null || label === null
+                ? 'Together, no split kept every rule.'
+                : `Together it cost ${cost} points (the want is worth ${penalty}), and it was ${balance[label].toLowerCase()}.`,
         wantsTogether: 'Together',
         avoidsApart: 'Apart',
 
@@ -450,11 +454,20 @@ export const en = {
         },
         scoreNoEffect: (items: string[]): string => `No effect this time: ${list(items)}.`,
         scoreTotal: 'Score',
+        // The score is how even; the preferences only rank the splits (2/12).
+        scoreWithPreferences: 'With preferences',
+        scoreWithPreferencesHelp: 'the app picks the highest split',
 
         showSecond: 'Show Second Option',
         hideSecond: 'Hide Second Option',
         second: 'Second Option',
-        secondReason: 'Next best split under the same rules. Ranking: score, then social satisfaction, then rating gap.',
+        secondReason: 'Next best split under the same rules. Ranking: the score with preferences, then social satisfaction, then rating gap.',
+        secondGivesUp: (items: string[]): string => `It is more even, but ${list(items)}.`,
+        givesUp: {
+            wants: (count: number): string => (count === 1 ? 'splits 1 one-way want' : `splits ${count} one-way wants`),
+            cover: (count: number): string =>
+                count === 1 ? 'leaves 1 team without DEF or ATT cover' : `leaves ${count} teams without DEF or ATT cover`,
+        },
         noSecond: 'No second option available under current constraints.',
         scoreDelta: 'Score',
         ratingDiffDelta: 'Rating diff',

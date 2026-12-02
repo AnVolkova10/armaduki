@@ -9,9 +9,11 @@ import type {
     GeneratedTeams,
     GeneratedTeamOption,
     LinkRef,
+    OneWayCost,
     Person,
     RuleStatus,
     TeamLabel,
+    TeamOptionComparison,
 } from '../types';
 import { useT, type Dict } from '../i18n';
 import useAppStore from '../store/useAppStore';
@@ -80,6 +82,28 @@ function formatSigned(value: number, mark = '.'): string {
     if (value > 0) return `+${formatValue(value, mark)}`;
     if (value < 0) return `−${formatValue(-value, mark)}`;
     return '0';
+}
+
+/**
+ * The «Score» the app shows: how even the teams are, the number the level is read from (2/12).
+ * Rounded down, so it always falls inside its level: 69.6 is «Even», and 70 would read as «Very even».
+ */
+function levelNumber(report: AnalysisReport): number {
+    return Math.floor(report.formula.level);
+}
+
+/** A whole number with a real minus. */
+function wholeNumber(value: number): string {
+    return value < 0 ? `−${-value}` : String(value);
+}
+
+/** What a second option more even than the first gives up, in words (2/12). */
+function givenUpWords(givesUp: TeamOptionComparison['givesUp'], t: Dict): string[] {
+    if (!givesUp) return [];
+    return [
+        givesUp.wants > 0 ? t.result.givesUp.wants(givesUp.wants) : null,
+        givesUp.cover > 0 ? t.result.givesUp.cover(givesUp.cover) : null,
+    ].filter((item): item is string => item !== null);
 }
 
 /** A sentence from the dictionaries, with {T1} and {T2} drawn as the sides' names in their colours. */
@@ -353,7 +377,7 @@ export function Summary({
                 <dd className="summary-value">{t.result.balanceLabel[report.balanceLabel]}</dd>
                 <BalanceScale level={report.balanceLabel} t={t} />
                 <dd className="summary-note">
-                    {t.result.score(Math.round(report.score))}
+                    {t.result.score(levelNumber(report))}
                     {ratingNote && <> · <TeamText text={ratingNote} t={t} /></>}
                 </dd>
             </div>
@@ -412,6 +436,27 @@ function LinkList({ links, kind }: { links: LinkRef[]; kind: 'want' | 'avoid' })
     );
 }
 
+/**
+ * The one-way wants the result split, each with what keeping it would have cost (2/12): always at
+ * least the want's penalty, or the split with them together would have won.
+ */
+function OneWayCosts({ costs, penalty, t }: { costs: OneWayCost[]; penalty: number; t: Dict }) {
+    return (
+        <ul className="link-costs">
+            {costs.map((item) => (
+                <li key={`${item.from}-${item.to}`} className="link-cost">
+                    <span className="link-chip link-chip--want">
+                        {item.from}
+                        <Icon name="arrowRight" size={12} />
+                        {item.to}
+                    </span>
+                    <span className="link-cost-text">{t.result.keptTogether(item.cost, penalty, item.label)}</span>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
 /** Who can keep goal in a team without a GK: those who do it well, and the others who can. */
 function emergencyKeepers(players: Person[]): { good: string[]; others: string[] } {
     const outfield = players.filter((player) => player.role !== 'GK');
@@ -433,7 +478,7 @@ export function Analysis({
     t,
     balanceOnly = false,
 }: {
-    option: Pick<GeneratedTeamOption, 'report' | 'team1' | 'team2'>;
+    option: Pick<GeneratedTeamOption, 'report' | 'team1' | 'team2' | 'oneWayCosts'>;
     privacyMode: boolean;
     t: Dict;
     /** A friendly (1/12): no links, which are for building mixes, like the summary. */
@@ -473,7 +518,8 @@ export function Analysis({
         .join(' ');
 
     const times = (value: number, weight: number) => t.result.scoreTimes(formatValue(value, mark), weight);
-    const terms: ScoreTerm[] = [
+    // How even the teams are: the score and its level come from these.
+    const evenness: ScoreTerm[] = [
         // The gap with its hundredths, so «2,21 × 10» adds up to the −22,1 beside it.
         {
             short: 'power',
@@ -486,28 +532,43 @@ export function Analysis({
             ? [{ short: 'keepers' as const, name: t.result.scoreKeepers, detail: t.result.scoreKeepersHelp, value: formula.gkPref }]
             : []),
         { short: 'att', name: t.result.scoreAtt, detail: t.result.scoreAttHelp, value: formula.attPref },
-        ...(formula.wantsPref !== null && social.oneWay
-            ? [{
-                  short: 'wants' as const,
-                  name: t.result.scoreWants,
-                  detail: times(social.oneWay.broken, social.oneWay.penaltyEach),
-                  value: formula.wantsPref,
-              }]
-            : []),
-        ...(formula.coverPref !== null && report.cover
-            ? [{
-                  short: 'cover' as const,
-                  name: t.result.scoreCover,
-                  detail: times(report.cover.roles.reduce((sum, cover) => sum + cover.avoidable, 0), report.cover.penaltyEach),
-                  value: formula.coverPref,
-              }]
-            : []),
     ];
+    // Preferences (2/12): they only rank the splits, so they go after the score, with their own
+    // total. A friendly is not built by the app, so it leaves them out.
+    const preferences: ScoreTerm[] = balanceOnly
+        ? []
+        : [
+              ...(formula.wantsPref !== null && social.oneWay
+                  ? [{
+                        short: 'wants' as const,
+                        name: t.result.scoreWants,
+                        detail: times(social.oneWay.broken, social.oneWay.penaltyEach),
+                        value: formula.wantsPref,
+                    }]
+                  : []),
+              ...(formula.coverPref !== null && report.cover
+                  ? [{
+                        short: 'cover' as const,
+                        name: t.result.scoreCover,
+                        detail: times(report.cover.roles.reduce((sum, cover) => sum + cover.avoidable, 0), report.cover.penaltyEach),
+                        value: formula.coverPref,
+                    }]
+                  : []),
+          ];
     // Only what moved the score gets a line; the rest is named in one sentence.
-    const counted = terms.filter((term) => term.value !== 0);
-    // What the level is read from: the score without the one-way wants and the cover (1/12).
-    const levelScore = Math.round(report.score - (report.formula.wantsPref ?? 0) - (report.formula.coverPref ?? 0));
-    const noEffect = terms.filter((term) => term.value === 0).map((term) => t.result.scoreShort[term.short]);
+    const counted = evenness.filter((term) => term.value !== 0);
+    const countedPreferences = preferences.filter((term) => term.value !== 0);
+    const noEffect = [...evenness, ...preferences].filter((term) => term.value === 0).map((term) => t.result.scoreShort[term.short]);
+    const scoreValue = (value: number) => (value < 0 ? formatSigned(value, mark) : formatValue(value, mark));
+    const scoreRow = (term: ScoreTerm) => (
+        <li key={term.short} className="score-row">
+            <span className="score-name">
+                {term.name}
+                <small>{term.detail}</small>
+            </span>
+            <span className="score-value">{formatSigned(term.value, mark)}</span>
+        </li>
+    );
     const brokenOneWay = social.oneWay?.brokenLinks ?? [];
 
     return (
@@ -517,7 +578,7 @@ export function Analysis({
                 <ul className="analysis-points">
                     <li>
                         <strong>{t.result.lead.balance}.</strong>{' '}
-                        {t.result.balanceSentence(report.balanceLabel, Math.round(report.score))}
+                        {t.result.balanceSentence(report.balanceLabel, levelNumber(report))}
                     </li>
                     <li>
                         <strong>{t.result.lead.power}.</strong>{' '}
@@ -569,7 +630,11 @@ export function Analysis({
                             {social.oneWay && brokenOneWay.length > 0 && (
                                 <div className="link-groups">
                                     <p className="link-note">{t.result.oneWaySplit(social.oneWay.penaltyEach)}</p>
-                                    <LinkList links={brokenOneWay} kind="want" />
+                                    {option.oneWayCosts ? (
+                                        <OneWayCosts costs={option.oneWayCosts} penalty={social.oneWay.penaltyEach} t={t} />
+                                    ) : (
+                                        <LinkList links={brokenOneWay} kind="want" />
+                                    )}
                                 </div>
                             )}
                         </li>
@@ -625,30 +690,31 @@ export function Analysis({
                         <span className="score-name">{t.result.scoreStart}</span>
                         <span className="score-value">{formatValue(formula.base, mark)}</span>
                     </li>
-                    {counted.map((term) => (
-                        <li key={term.short} className="score-row">
-                            <span className="score-name">
-                                {term.name}
-                                <small>{term.detail}</small>
-                            </span>
-                            <span className="score-value">{formatSigned(term.value, mark)}</span>
-                        </li>
-                    ))}
-                    <li className="score-row score-row--total">
+                    {counted.map(scoreRow)}
+                    {/* The score, with its level: when preferences took something off, a subtotal, and
+                        their own total after them (2/12), so the score never reads against its level. */}
+                    <li className={`score-row score-row--total${countedPreferences.length > 0 ? ' score-row--subtotal' : ''}`}>
                         <span className="score-name">
                             {t.result.scoreTotal}
                             <small>{t.result.balanceLabel[report.balanceLabel]}</small>
                         </span>
-                        <span className="score-value">{formula.total < 0 ? formatSigned(formula.total, mark) : formatValue(formula.total, mark)}</span>
+                        <span className="score-value">{scoreValue(formula.level)}</span>
                     </li>
+                    {countedPreferences.length > 0 && (
+                        <>
+                            {countedPreferences.map(scoreRow)}
+                            <li className="score-row score-row--total score-row--preferences">
+                                <span className="score-name">
+                                    {t.result.scoreWithPreferences}
+                                    <small>{t.result.scoreWithPreferencesHelp}</small>
+                                </span>
+                                <span className="score-value">{scoreValue(formula.total)}</span>
+                            </li>
+                        </>
+                    )}
                 </ul>
                 {noEffect.length > 0 && <p className="score-none">{t.result.scoreNoEffect(noEffect)}</p>}
-                {/* The level leaves out the one-way wants and the cover, which the score takes off: when
-                    they took something off, it says the number the level was read from. */}
-                <p className="score-levels">
-                    {t.result.balanceLevels}
-                    {levelScore !== Math.round(report.score) && <> {t.result.balanceWithout(levelScore, report.balanceLabel)}</>}
-                </p>
+                <p className="score-levels">{t.result.balanceLevels}</p>
             </section>
         </div>
     );
@@ -667,6 +733,7 @@ export function TeamResult({ result }: TeamResultProps) {
 
     const { primary, secondary, comparison } = result;
     const { report } = primary;
+    const secondGivesUp = givenUpWords(comparison?.givesUp ?? null, t);
     const moved = comparison ? new Set([...comparison.movedToTeam1, ...comparison.movedToTeam2]) : undefined;
     // Logging these teams as a match (Sprint 9) opens it over this screen; once saved, the same
     // button opens that match instead of starting another one.
@@ -759,14 +826,20 @@ export function TeamResult({ result }: TeamResultProps) {
                     <div className="planb-header">{t.result.second}</div>
                     {secondary && comparison ? (
                         <>
-                            <p className="planb-reason">{t.result.secondReason}</p>
+                            <p className="planb-reason">
+                                {t.result.secondReason}
+                                {secondGivesUp.length > 0 && <> {t.result.secondGivesUp(secondGivesUp)}</>}
+                            </p>
 
+                            {/* Its score and level, as the summary says them for the first one (2/12). The
+                                order also counts the preferences, so it can be more even and still second:
+                                the sentence above says what it gives up. */}
                             <dl className="planb-deltas">
                                 <div>
                                     <dt>{t.result.scoreDelta}</dt>
                                     <dd>
-                                        {formatValue(Math.round(secondary.score))}
-                                        <span className="planb-delta">{formatSigned(comparison.scoreDelta, t.common.decimalMark)}</span>
+                                        {wholeNumber(levelNumber(secondary.report))}
+                                        <span className="planb-delta">{t.result.balanceLabel[secondary.report.balanceLabel]}</span>
                                     </dd>
                                 </div>
                                 <div>

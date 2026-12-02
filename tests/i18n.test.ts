@@ -107,6 +107,18 @@ test('rating, attributes and links: the even, one-sided and empty cases', () => 
   assert.equal(es.result.oneWaySplit(15), 'Para emparejar, se separaron estos wants de un solo lado (15 puntos menos cada uno):');
 });
 
+test('a split want says what keeping it cost; a second option more even says what it gives up (2/12)', () => {
+  assert.equal(es.result.keptTogether(60, 40, 'highlyBalanced'), 'Juntxs costaba 60 puntos (el want vale 40) y quedaba muy parejo.');
+  assert.equal(es.result.keptTogether(null, 40, null), 'Juntxs, ningún armado cumplía las reglas.');
+  assert.equal(en.result.keptTogether(100, 40, 'imbalanced'), 'Together it cost 100 points (the want is worth 40), and it was uneven.');
+  assert.equal(en.result.keptTogether(null, 40, null), 'Together, no split kept every rule.');
+  assert.equal(es.result.secondGivesUp([es.result.givesUp.wants(1)]), 'Es más parejo, pero separa 1 want de un solo lado.');
+  assert.equal(
+    en.result.secondGivesUp([en.result.givesUp.wants(2), en.result.givesUp.cover(1)]),
+    'It is more even, but splits 2 one-way wants and leaves 1 team without DEF or ATT cover.',
+  );
+});
+
 test('the score: negative with a real minus, and what added nothing named in a sentence', () => {
   assert.equal(es.result.balanceSentence('imbalanced', -4), 'Los equipos están desparejos: uno es claramente más fuerte. Score −4: cuanto más alto, más parejo.');
   assert.equal(en.result.score(-4), 'Score −4');
@@ -139,6 +151,8 @@ test('Spanish names people with x, never in the feminine', () => {
   for (const issue of ISSUES) texts.push(es.result.issue(issue));
   texts.push(es.result.linksSentence(2, 3, 1, 1), es.result.linksSentence(0, 0, 0, 0), es.page.total(9), es.page.selectExactly(9));
   texts.push(es.result.keepersTeam('T1', 0, [], ['A', 'B'], 2), es.form.wantsYou('A'), es.form.avoidsYou('A'));
+  texts.push(es.result.keptTogether(52, 40, 'balanced'), es.result.keptTogether(null, 40, null));
+  texts.push(es.result.secondGivesUp([es.result.givesUp.wants(2), es.result.givesUp.cover(2)]));
   // Words for things stay as they are: «todas las reglas», «las diferencias, todas juntas».
   const feminine = /\b(jugadoras?|elegidas?|arqueras?|quedaron juntas|jugar juntas|juegan juntas|separadas|ninguna muy|entre ellas|con ella|la evita|estas diez|Las 2 DEF|Las ATT|una por equipo|todas las jugadoras)\b/i;
   for (const text of texts) assert.doesNotMatch(text, feminine, text);

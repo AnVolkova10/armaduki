@@ -119,6 +119,68 @@ test('a one-way want gives way when keeping it makes the teams much more uneven'
   assert.equal(result.primary.score, 100 - ONE_WAY_WANT_PENALTY);
   assert.match(result.primary.explanation ?? '', /highly balanced; 1 broken one-way want -40/);
   assert.match(result.primary.explanation ?? '', /Broken one-way wants: P2 -> P3/);
+  // The score the app shows is how even the teams are; the want only ranks the splits (2/12).
+  assert.equal(result.primary.report.formula.level, 100);
+  assert.equal(result.primary.report.formula.total, 100 - ONE_WAY_WANT_PENALTY);
+  // Together, P2 and P3 make one side 10 points stronger: 100 points of ranking for a want of 40.
+  assert.deepEqual(result.primary.oneWayCosts, [{ from: 'P2', to: 'P3', cost: 100, label: 'playable' }]);
+});
+
+test('keeping a one-way want can cost more than its level gap: the split with them together breaks another', () => {
+  // P2 wants both keepers, who always go apart, so one of the two wants breaks. With P6 the teams
+  // are level (25 a side); with P1, 24 against 26 (very even, 80). P2 -> P1 breaks: together it is
+  // only 20 points less even, but it breaks the other want too, so it ranks 60 points lower.
+  const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11].map((id) =>
+    player(id, { role: id === 1 || id === 6 ? 'GK' : 'MID', rating: id === 6 ? 6 : id === 2 ? 4 : 5 }),
+  );
+  byId(pool, 2).wantsWith = ['1', '6'];
+  const result = generateTeams(pool)!;
+
+  assert.equal(teamOf(result.primary, '2'), teamOf(result.primary, '6'));
+  assert.equal(result.primary.report.formula.level, 100);
+  assert.equal(result.primary.score, 100 - ONE_WAY_WANT_PENALTY);
+  assert.deepEqual(result.primary.oneWayCosts, [{ from: 'P2', to: 'P1', cost: 60, label: 'highlyBalanced' }]);
+  assert.ok(result.primary.oneWayCosts![0].cost! >= ONE_WAY_WANT_PENALTY, 'never less than the want: it would have won');
+});
+
+test('a want that no split can keep says so, and a split measured by hand carries no costs', () => {
+  // Two keepers never play together: P1 -> P6 cannot be kept.
+  const pool = basePool();
+  byId(pool, 1).wantsWith = ['6'];
+  const result = generateTeams(pool)!;
+
+  assert.equal(result.primary.stage, 'STRICT');
+  assert.deepEqual(result.primary.oneWayCosts, [{ from: 'P1', to: 'P6', cost: null, label: null }]);
+  const measured = analyzeSplit(result.primary.team1.players, result.primary.team2.players)!;
+  assert.equal('oneWayCosts' in measured, false);
+  assert.deepEqual(measured.report, result.primary.report, 'the report is the same: the costs hang on the option');
+});
+
+test('a second option more even than the first says what it gives up', () => {
+  // Keeping P4 -> P3 leaves the teams at 60 (even); splitting them, 100. Both rank at 60, and the
+  // first keeps the want, so it wins on social: the second is more even but splits the want.
+  const ratings: Record<number, number> = { 1: 1, 2: 7, 3: 1, 4: 4, 5: 8, 6: 2, 7: 6, 8: 8, 9: 6, 11: 7 };
+  const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11].map((id) => player(id, { role: id === 1 || id === 6 ? 'GK' : 'MID', rating: ratings[id] }));
+  byId(pool, 4).wantsWith = ['3'];
+  const result = generateTeams(pool)!;
+
+  assert.equal(teamOf(result.primary, '4'), teamOf(result.primary, '3'));
+  assert.deepEqual([result.primary.report.formula.level, result.primary.score], [60, 60]);
+  assert.deepEqual([result.secondary!.report.formula.level, result.secondary!.score], [100, 60]);
+  assert.deepEqual(result.comparison?.givesUp, { wants: 1, cover: 0 });
+  assert.equal(result.comparison?.scoreDelta, 0, 'the order is by the total, never the level');
+
+  // Less even second options give up nothing worth saying.
+  assert.equal(generateTeams(basePool())!.comparison?.givesUp, null);
+});
+
+test('without broken one-way wants there are no costs, and the level is the score', () => {
+  const pool = basePool();
+  byId(pool, 4).wantsWith = ['5'];
+  const { primary } = generateTeams(pool)!;
+
+  assert.equal(primary.oneWayCosts, undefined);
+  assert.equal(primary.report.formula.level, primary.score);
 });
 
 test('a one-way wants chain of 6 no longer forces a fallback', () => {
