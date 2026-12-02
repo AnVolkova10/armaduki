@@ -418,10 +418,11 @@ export const en = {
         oneWaySplit: (penalty: number): string =>
             `To even the teams, these one-way wants were split (${penalty} points off each):`,
         // What keeping one would have cost (2/12): the best split with the two together.
-        keptTogether: (cost: number | null, penalty: number, label: BalanceLabel | null): string =>
-            cost === null || label === null
-                ? 'Together, no split kept every rule.'
-                : `Together it cost ${cost} points (the want is worth ${penalty}), and it was ${balance[label].toLowerCase()}.`,
+        keptTogether: (cost: string, penalty: number, label: BalanceLabel): string =>
+            `Together it cost ${cost} points (the want is worth ${penalty}), and it was ${balance[label].toLowerCase()}.`,
+        keptTogetherTie: (penalty: number, label: BalanceLabel): string =>
+            `Together it cost the same as the want (${penalty} points), and it was ${balance[label].toLowerCase()}: this split won the tie-break.`,
+        keptTogetherNone: 'Together, no split kept every rule.',
         wantsTogether: 'Together',
         avoidsApart: 'Apart',
 
@@ -446,6 +447,7 @@ export const en = {
         // The owner's side, about 1 point of Power weaker (2/12): what it lacks, times its weight.
         scoreOwner: 'Owner bias margin',
         scoreOwnerHelp: (short: string, wanted: number, points: number): string => `${short} Power short of ${wanted}, × ${points}`,
+        scoreOwnerNone: (wanted: number, points: number): string => `no margin (it asks for ${wanted} of Power), × ${points}`,
         scoreTimes: (value: string, weight: number): string => `${value} × ${weight}`,
         scoreShort: {
             power: 'the Power gap',

@@ -1535,7 +1535,8 @@ function getOneWayCosts(chosen: SplitEvaluation, ranked: SplitEvaluation[]): One
     return {
       from: link.from,
       to: link.to,
-      cost: Math.round(chosen.score + ONE_WAY_WANT_PENALTY - together.score),
+      // To the hundredth: scores move in sixtieths, so only a real tie gives exactly the penalty.
+      cost: Math.round((chosen.score + ONE_WAY_WANT_PENALTY - together.score) * 100) / 100,
       label: getBalanceLabel(together.level),
     };
   });

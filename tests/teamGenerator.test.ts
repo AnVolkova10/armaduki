@@ -177,6 +177,18 @@ test('a second option more even than the first says what it gives up', () => {
   assert.equal(generateTeams(basePool())!.comparison?.givesUp, null);
 });
 
+test('a split want that ties with the split that keeps it costs exactly the want', () => {
+  // Everyone rated 5: P2 with either keeper leaves the teams level, so one of the two wants breaks
+  // on a tie, which the order decides. The analysis says it was a tie, not «40 for a want of 40».
+  const pool = evenPool();
+  byId(pool, 2).wantsWith = ['1', '6'];
+  const { primary } = generateTeams(pool)!;
+
+  assert.equal(primary.oneWayCosts?.length, 1);
+  assert.equal(primary.oneWayCosts![0].cost, ONE_WAY_WANT_PENALTY);
+  assert.equal(primary.oneWayCosts![0].label, 'highlyBalanced');
+});
+
 test('without broken one-way wants there are no costs, and the level is the score', () => {
   const pool = basePool();
   byId(pool, 4).wantsWith = ['5'];

@@ -238,8 +238,9 @@ export interface OneWayCost {
   from: string;
   to: string;
   /**
-   * How many points the ranking lost with them together: never less than the want's penalty, or
-   * the split with them together would have won. Null: no split with them together kept every rule.
+   * How many points the ranking lost with them together, to the hundredth: never less than the
+   * want's penalty, or the split with them together would have won; exactly the penalty is a tie,
+   * which the order decided. Null: no split with them together kept every rule.
    */
   cost: number | null;
   /** How even that split was. */

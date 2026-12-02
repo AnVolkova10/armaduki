@@ -442,6 +442,15 @@ function LinkList({ links, kind }: { links: LinkRef[]; kind: 'want' | 'avoid' })
  * least the want's penalty, or the split with them together would have won.
  */
 function OneWayCosts({ costs, penalty, t }: { costs: OneWayCost[]; penalty: number; t: Dict }) {
+    const mark = t.common.decimalMark;
+    const sentence = ({ cost, label }: OneWayCost) => {
+        if (cost === null || label === null) return t.result.keptTogetherNone;
+        // Exactly the want: a tie, which the order decided (2/12). Otherwise whole points, or as
+        // many decimals as it takes not to read as the want itself (40,02, never «40»).
+        if (cost <= penalty) return t.result.keptTogetherTie(penalty, label);
+        const digits = [0, 1, 2].find((d) => Number(cost.toFixed(d)) > penalty) ?? 2;
+        return t.result.keptTogether(formatValue(cost, mark, digits), penalty, label);
+    };
     return (
         <ul className="link-costs">
             {costs.map((item) => (
@@ -451,7 +460,7 @@ function OneWayCosts({ costs, penalty, t }: { costs: OneWayCost[]; penalty: numb
                         <Icon name="arrowRight" size={12} />
                         {item.to}
                     </span>
-                    <span className="link-cost-text">{t.result.keptTogether(item.cost, penalty, item.label)}</span>
+                    <span className="link-cost-text">{sentence(item)}</span>
                 </li>
             ))}
         </ul>
@@ -559,7 +568,11 @@ export function Analysis({
                   ? [{
                         short: 'owner' as const,
                         name: t.result.scoreOwner,
-                        detail: t.result.scoreOwnerHelp(formatValue(report.owner.shortfall, mark, 2), report.owner.wanted, report.owner.penaltyEach),
+                        // With no margin at all (or her side the stronger one), the whole margin is missing.
+                        detail:
+                            report.owner.shortfall >= report.owner.wanted
+                                ? t.result.scoreOwnerNone(report.owner.wanted, report.owner.penaltyEach)
+                                : t.result.scoreOwnerHelp(formatValue(report.owner.shortfall, mark, 2), report.owner.wanted, report.owner.penaltyEach),
                         value: formula.ownerPref,
                     }]
                   : []),

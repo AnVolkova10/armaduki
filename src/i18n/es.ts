@@ -404,9 +404,10 @@ export const es: Dict = {
         oneWaySplit: (penalty) =>
             `Para emparejar, se separaron estos wants de un solo lado (${penalty} puntos menos cada uno):`,
         keptTogether: (cost, penalty, label) =>
-            cost === null || label === null
-                ? 'Juntxs, ningún armado cumplía las reglas.'
-                : `Juntxs costaba ${cost} puntos (el want vale ${penalty}) y quedaba ${balance[label].toLowerCase()}.`,
+            `Juntxs costaba ${cost} puntos (el want vale ${penalty}) y quedaba ${balance[label].toLowerCase()}.`,
+        keptTogetherTie: (penalty, label) =>
+            `Juntxs costaba lo mismo que el want (${penalty} puntos) y quedaba ${balance[label].toLowerCase()}: este armado ganó en el desempate.`,
+        keptTogetherNone: 'Juntxs, ningún armado cumplía las reglas.',
         wantsTogether: 'Juntxs',
         avoidsApart: 'Separadxs',
 
@@ -430,6 +431,7 @@ export const es: Dict = {
         scoreCover: 'Equipos sin quien cubra DEF o ATT',
         scoreOwner: 'Margen del owner bias',
         scoreOwnerHelp: (short, wanted, points) => `faltan ${short} de Power para ${wanted}, × ${points}`,
+        scoreOwnerNone: (wanted, points) => `sin margen (pide ${wanted} de Power), × ${points}`,
         scoreTimes: (value, weight) => `${value} × ${weight}`,
         scoreShort: {
             power: 'la diferencia de Power',
