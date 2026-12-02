@@ -21,7 +21,7 @@ Tablero vivo de la app (v2): qué se hizo, qué sigue y en qué orden. La v1 (Fa
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `clasp` (`npm run backend:release`). Producción usa la versión 26 (1/12/2026); la 25 queda para volver atrás.
+- [x] Backend: Google Sheets + Apps Script, publicado con `clasp` (`npm run backend:release`). Producción usa la versión 27 (1/12/2026); la 26 queda para volver atrás.
 - [x] El ID de la planilla vive en las propiedades del script, no en el código; el Script ID, en `apps-script/.clasp.json`, que git ignora.
 - [x] Una sola implementación del backend en producción, más `@HEAD`; las viejas se borraron (18/11). Las versiones quedan en el historial del script.
 - [x] `main` publica en Vercel. El repo es público: ningún ID, clave ni dato de la planilla entra al repo.
@@ -415,7 +415,7 @@ Prueba (en https://armaduki.vercel.app):
 4. **En un iPhone** (Compartir → «Agregar a inicio»): probablemente te pida la clave otra vez, porque la app instalada guarda sus datos aparte de Safari.
 5. Si algo no te cierra, decime qué.
 
-## Antes del Sprint 10 - Cinco cosas de Notion (hechas, falta tu prueba)
+## Antes del Sprint 10 - Cinco cosas de Notion (hechas)
 
 Las anotó Ángela en Notion y las pidió el 1/12, antes de las estadísticas. Lo charlamos ese día: le dio el «dale» a las propuestas y decidió cómo es el orden.
 
@@ -430,7 +430,7 @@ Las anotó Ángela en Notion y las pidió el 1/12, antes de las estadísticas. L
   - desparejo: −1 a −100;
   - muy desparejo: menos de −100.
 
-  Debajo del nivel, una barrita de cinco pasos, de muy desparejo a muy parejo, con el de ese armado prendido en su color. El análisis completo dice dónde empieza y termina cada nivel, y qué mira: solo qué tan parejos son los equipos, sin los wants de un solo lado ni la cobertura de DEF y ATT, que el score sí resta. Cuando restaron algo, dice el número del nivel («sin eso, este armado tiene 52: parejo»), así el score de arriba nunca parece contradecir los rangos. Los cortes se ajustan con los resultados (Sprint 10). Como referencia: −10 es lo mismo que 11 puntos de rating de diferencia, y −240, que 34.
+  Debajo del nivel, una barrita de cinco pasos, de muy desparejo a muy parejo, con el de ese armado prendido en su color. El análisis completo dice dónde empieza y termina cada nivel, y qué mira: solo qué tan parejos son los equipos, sin los wants de un solo lado ni la cobertura de DEF y ATT, que el score sí resta. Cuando restaron algo, dice el número del nivel («sin eso, este armado tiene 52: parejo»), así el score de arriba nunca parece contradecir los rangos. Los cortes se ajustan con los resultados, cuando haya unas 20 mezclas anotadas (2/12). Como referencia: −10 es lo mismo que 11 puntos de rating de diferencia, y −240, que 34.
 - [x] **El loader al abrir en el celular:** al abrir no se veía que cargaba, y recién se notaba cuando aparecía «Partidos». La app muestra lo que guardó la última vez y decía «Actualizando…» abajo de todo, donde en el teléfono no se ve. Ahora, mientras se actualiza, la pelota del logo pica, en cualquier pantalla y sin correr nada. Cuando termina, aterriza y se queda quieta.
 - [x] **El orden «Partidos»** («Matches» en inglés), el de entrada: lxs que más juegan primero. El nombre es corto para que entre en el menú de un teléfono de 360 px («Más juegan» no entraba). Lo que decidió Ángela (1/12):
   - **Todos los partidos cuentan:** cada partido pesa la mitad por cada mes que pasa. Así arriba quedan lxs que vienen seguido últimamente; alguien que jugó mucho pero dejó de venir baja de a poco, y si vuelve, sube.
@@ -456,7 +456,7 @@ Las anotó Ángela en Notion y las pidió el 1/12, antes de las estadísticas. L
     - el pie del partido, que entra a 360 px.
   - **Las suites de los sprints 3b a 9 siguen pasando,** con los nombres nuevos del menú «Orden».
 - [x] Backend publicado con `npm run backend:release` (1/12): producción pasó de la versión 25 a la 26, y las pruebas del pase dieron bien antes y después. Una lectura de control confirmó que avisa que manda el registro de partidos, con una entrada por partido, cada una con su día y su gente, y que los partidos siguen iguales: 2 partidos y 20 filas de jugadorxs, antes y después. Con la versión 25 la app anda igual, con la lista en el orden de creación.
-- [ ] **Ángela:** probar las cinco (pasos abajo).
+- [x] **Ángela:** probó las cinco (2/12): «todo ok».
 
 Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila):
 
@@ -467,7 +467,7 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 5. **El loader nuevo** aparece cuando algo tarda: por ejemplo, al abrir «Partidos». Es la pelota picando con su frase.
 6. Si algo no te cierra, decime qué.
 
-## Antes del Sprint 10 - Tipos de partido: mezcla, amistoso y torneo (hecho, falta tu prueba)
+## Antes del Sprint 10 - Tipos de partido: mezcla, amistoso y torneo (hecho)
 
 Pedido de Ángela (1/12): anotar partidos que no son un 5 contra 5 mezclado.
 - **Amistoso:** dos equipos de la pestaña `Teams`, con gente anotada en la app y cambios durante el partido.
@@ -516,7 +516,7 @@ Va antes de las estadísticas, porque cambia lo que van a contar. Lo que decidi�
     - en la lista, un grupo con nombre largo, como los tuyos (día, hora y lugar), y un torneo del año pasado: el día queda entero y lo que se corta con «…» es el grupo o el torneo. Antes de este arreglo, en el teléfono el día quedaba encima de la etiqueta del tipo.
   - **Las suites de los sprints 3b a 10 siguen pasando.**
 - [x] Backend publicado con `npm run backend:release` (1/12): producción pasó de la versión 26 a la 27, y las pruebas del pase dieron bien antes y después. Una lectura de control, antes y después, dio lo mismo: 2 partidos y 20 filas de jugadorxs, todos leídos como mezcla y nadie en el banco. Ahora avisa que guarda los tipos (`matchKinds`). Los 10 equipos tienen plantel activo, así que «Sumar el plantel» tiene a quién sumar en todos. La versión 26 queda para volver atrás.
-- [ ] **Ángela:** probar (pasos abajo).
+- [x] **Ángela:** probó los tipos (2/12): «todo ok».
 
 Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila):
 
@@ -528,12 +528,50 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 
 ## Sprint 10 - Estadísticas
 
-Objetivo: ver cómo van lxs jugadorxs y los grupos con los partidos anotados en el Sprint 9. Los detalles se charlan antes de empezar.
+Objetivo: ver cómo van lxs jugadorxs y tu equipo con los partidos anotados. Lo charlamos el 26/11, el 1/12 y el 2/12: lo marcado con su nombre lo decidió Ángela, y el resto son los defaults que propuso Claude. Es solo la app: sale de lo que ya guardan los partidos, sin tocar la planilla ni publicar el backend.
 
-- [ ] Por jugadorx: partidos jugados, ganados, empatados y perdidos, goles, positivos y negativos (estos dos, solo sin privacy mode). Un positivo pesa lo mismo que un gol y un negativo resta uno (Ángela, 30/11).
-- [ ] Arquerxs (Ángela, 30/11): con «Al arco», los partidos como arquerx fijx, los goles en contra y las vallas invictas. Cuando un equipo rotaba no se sabe quién atajó cada gol, así que esos partidos no cuentan para nadie como arquerx.
-- [ ] Lo mismo por grupo y entre dos fechas (sin lugar: el nombre del grupo lo dice, 30/11).
-- [ ] Cruzar lo que medía cada partido con cómo terminó, y comparar los equipos de la app con los armados a mano. Solo con mezclas: en un amistoso los titulares quedan como quedaron al mirar, así que lo que mide no es lo que se jugó (1/12). Con varios partidos anotados, eso sirve para ajustar los pesos del score y probar la propuesta de rating y atributos (Sprint 2 y «Cosas por cerrar»).
+- [ ] **Su propia pantalla** (Ángela, 2/12): «Estadísticas» («Stats» en inglés) va al lado de «Jugadorxs» y «Partidos», no adentro de «Partidos», porque son estadísticas de lxs jugadorxs y de los partidos.
+  - En el teléfono no entran tres botones en el header: a 360 px, al lado del idioma queda lugar para uno solo.
+  - **Falta el OK de Ángela.** Default: una fila con las tres pestañas debajo del header, fija con él, en todas las pantallas; en la compu entran en el header. La otra opción es un botón de menú en el header: el header no cambia, pero cambiar de pantalla pide un toque más.
+  - La fila está desde el principio, así nada se corre cuando contesta la planilla.
+- [ ] **Filtros:** grupo, fechas (todo, este mes, este año, o desde/hasta) y tipo (Ángela, 2/12): todos, que es con el que arranca, solo mezclas, solo amistosos o solo torneos. Debajo, lo que abarcan, por ejemplo «9 partidos · 30 jugadorxs».
+- [ ] **Cuentan los tres tipos** (Ángela, 2/12). De un torneo, tu lado. Un amistoso cuenta para lxs jugadorxs de los dos equipos.
+- [ ] **Arriba, en frases.** Cada una aparece cuando alguien llega a 3 partidos:
+  - quién ganó más;
+  - quién hizo más goles;
+  - quién aportó más: goles más positivos menos negativos, que pesan uno cada uno (Ángela, 30/11);
+  - al arco, a quién le hicieron menos goles por partido, con sus vallas invictas. Esta pide 3 partidos como arquerx fijx.
+- [ ] **Lxs jugadorxs, en una lista:** como la de jugadorxs, con la foto, el apodo, una línea corta («7 partidos · ganó 4 · 3 goles») y, a la derecha, el número del orden elegido: Ganados, Partidos, Goles, Aporte o Al arco. Con positivos, negativos y aporte, una tabla no entra en el teléfono.
+- [ ] **El detalle de cada unx**, al tocarlx:
+  - cómo le va en una frase, con su racha;
+  - sus partidos;
+  - su arco, si atajó fijx;
+  - sus positivos y negativos;
+  - con quién más ganó: solo en mezclas, con un mínimo de 3 partidos juntxs (Ángela, 2/12).
+- [ ] **Mi equipo** (Ángela, 2/12):
+  - se elige un equipo de la pestaña `Teams` como el tuyo, y la pantalla muestra sus números: partidos, ganados, empatados y perdidos, goles a favor y en contra, contra quién y en qué torneo;
+  - todo desde el lado de tu equipo, con lo que jugó ese lado, invitadxs incluidxs;
+  - no muestra los otros equipos: de ellos solo se anotan los partidos contra el tuyo, así que sus números engañarían;
+  - la elección queda en el dispositivo, como el idioma: «mi equipo» es de cada persona que usa la app, y guardarlo en la planilla pediría publicar el backend. Se elige una vez en cada dispositivo.
+  - **Propuesta:** lxs jugadorxs de tu equipo, con lo que hicieron jugando para él, y que un torneo nuevo arranque con tu equipo elegido.
+- [ ] **¿Acierta la app?** Cruza lo que medía cada mezcla con cómo terminó: por nivel, según quién armó los equipos (la app o a mano) y si ganó el equipo con más rating.
+  - Lo calcula el generador de hoy con la foto de ese día.
+  - Cuentan solo las mezclas de 5 contra 5 sin nadie en el banco: con banco, lo medido es cómo quedó al mirar, no lo que se jugó.
+  - Con pocas, lo muestra partido por partido.
+  - Con unas 20 mezclas sirve para ajustar los cortes de los niveles y los pesos del score, y para probar la propuesta de rating y atributos («Cosas por cerrar»). Eso no entra en este sprint.
+- [ ] **Privacy mode** (Ángela, 2/12: la página se puede ver, pero tiene que quedar objetiva):
+  - se ve lo que sale solo de los resultados y los goles: partidos, ganados, empatados y perdidos, goles, el arco, con quién más ganó y tu equipo;
+  - se oculta lo que sale del criterio de Ángela: los positivos, los negativos, el aporte (su orden y su frase) y todo «¿Acierta la app?», que sale de los ratings;
+  - las frases dicen resultados, nunca una opinión.
+- [ ] **Lo demás** (defaults del 26/11 y el 2/12):
+  - cuentan solo los partidos con resultado;
+  - «Ganados» va por porcentaje, con un mínimo de 3 partidos; quien tiene menos queda abajo, aparte;
+  - un partido parejo es un empate o una diferencia de hasta 2 goles;
+  - el banco no se cuenta aparte: todxs lxs anotadxs en un partido lo jugaron;
+  - los negativos van solo en el detalle de cada unx, nunca en un ranking propio;
+  - al arco cuenta solo lx arquerx fijx: cuando un equipo rotaba no se sabe quién atajó cada gol, así que no cuenta para nadie (Ángela, 30/11);
+  - los goles sin nombre suman al resultado, pero a nadie en particular;
+  - alguien borradx aparece con el apodo de ese día, y lxs inactivxs, si jugaron.
 
 ## Sprint 11 - Bonus por mismo equipo
 
@@ -584,6 +622,7 @@ Objetivo: que lxs que juegan juntxs en un equipo real tiendan a caer juntxs, sin
 - [ ] Que el fallback encuentre la causa en más casos. Hoy detecta de antemano algunas (GK o DEF de más, faltan arquerxs de emergencia, cadenas de wants, un avoid dentro de una cadena); si no encuentra ninguna, dice que las reglas chocan cuando se combinan. Encontrar más cambia el generador y lleva tests, así que va aparte del rediseño. **Propuesta.**
 - [ ] Los días que puede cada unx (`availability`, F2-05.3) y su filtro (F2-06.4). Por ahora el nombre del grupo dice el día (25/11).
 - [ ] Un modal propio para equipos y grupos: crear, cambiar nombre y colores, sumar el escudo y borrar. Por ahora se crean desde el modal de jugadorx y se editan en la planilla (25/11).
+- [ ] Crear un torneo en la app: sus equipos, sus partidos y la tabla. Ángela (2/12): con su equipo quieren armar uno.
 - [ ] Algo con las edades, como la edad promedio de cada equipo. Por ahora solo se guardan y se ven en la tarjeta (25/11). **Propuesta.**
 
 ## Para otra versión
