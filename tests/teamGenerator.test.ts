@@ -9,6 +9,9 @@ import {
   COVER_PENALTY,
   generateTeams,
   ONE_WAY_WANT_PENALTY,
+  OWNER_MARGIN,
+  OWNER_MARGIN_POINTS,
+  POWER_GAP_POINTS,
   type RankableSplit,
 } from '../src/services/teamGenerator.ts';
 import type { GeneratedTeamOption, Person } from '../src/types/index.ts';
@@ -167,7 +170,7 @@ test('a second option more even than the first says what it gives up', () => {
   assert.equal(teamOf(result.primary, '4'), teamOf(result.primary, '3'));
   assert.deepEqual([result.primary.report.formula.level, result.primary.score], [60, 60]);
   assert.deepEqual([result.secondary!.report.formula.level, result.secondary!.score], [100, 60]);
-  assert.deepEqual(result.comparison?.givesUp, { wants: 1, cover: 0 });
+  assert.deepEqual(result.comparison?.givesUp, { wants: 1, cover: 0, owner: false });
   assert.equal(result.comparison?.scoreDelta, 0, 'the order is by the total, never the level');
 
   // Less even second options give up nothing worth saying.
@@ -574,12 +577,17 @@ test('a split built by hand reports avoids together and the owner on the stronge
   const strongWithOwner = [1, 10, 5, 4, 3].map((id) => byId(withOwner, id));
   const other = [6, 2, 7, 8, 9].map((id) => byId(withOwner, id));
 
-  const statuses = Object.fromEntries(analyzeSplit(strongWithOwner, other)!.rules.map((status) => [status.rule, status]));
+  const analysis = analyzeSplit(strongWithOwner, other)!;
+  const statuses = Object.fromEntries(analysis.rules.map((status) => [status.rule, status]));
 
   assert.equal(statuses.avoids.kept, false);
   assert.deepEqual(statuses.avoids.issues, [{ kind: 'avoidTogether', link: { from: 'P4', to: 'P3', mutual: false } }]);
   assert.equal(statuses.ownerBias.kept, false);
   assert.deepEqual(statuses.ownerBias.issues, [{ kind: 'ownerOnStronger', nickname: 'P11' }]);
+  // On the stronger side the rule is what breaks; the margin (2/12) takes off its whole weight, no more.
+  assert.deepEqual(analysis.report.owner, { margin: -6, wanted: OWNER_MARGIN, shortfall: OWNER_MARGIN, penaltyEach: OWNER_MARGIN_POINTS });
+  assert.equal(analysis.report.formula.ownerPref, -OWNER_MARGIN * OWNER_MARGIN_POINTS);
+  assert.equal(analysis.score, analysis.report.formula.level - OWNER_MARGIN * OWNER_MARGIN_POINTS);
 });
 
 // 1/12: five levels, with «very uneven» below -100, so -10 and -240 no longer read the same.
@@ -680,4 +688,55 @@ test('the same ten in any order: the same split, and exactly the same score', ()
     assert.equal(result.primary.score, results[0].primary.score);
     assert.equal(calculateTeamPower(result.primary.team1.players), calculateTeamPower(results[0].primary.team1.players));
   }
+});
+
+// ---------------------------------------------------------------------------
+// 2/12: the owner's margin, a preference on top of the owner bias (which stays a rule).
+// ---------------------------------------------------------------------------
+
+test('the owner margin weighs more per point than the Power gap, or a weaker side would never pay', () => {
+  // With her side m points weaker, the two cost 10 × m and 20 × (1 − m): least at m = 1. At 10 or
+  // less, a smaller margin would always win and the preference would do nothing.
+  assert.ok(OWNER_MARGIN_POINTS > POWER_GAP_POINTS);
+  assert.equal(OWNER_MARGIN, 1);
+});
+
+test('the owner ends about 1 point of Power weaker when that costs little', () => {
+  // Power: P1 7, P2 4.12 (shooting), P3 7.28 (stamina), P4 7.14 (vision), P5 7, P6 4, P7 4, P8 5,
+  // P9 5, and the owner, P10, 5. The most even split with her on the weaker side leaves her only
+  // 0.46 weaker (87.9), and the margin takes 10.8 off it: 77.1. With her 1.02 weaker the teams
+  // are 82.3, with nothing taken off, so that one wins.
+  const ratings: Record<number, number> = { 1: 7, 2: 4, 3: 7, 4: 7, 5: 7, 6: 4, 7: 4, 8: 5, 9: 5, 10: 5 };
+  const highs: Record<number, Partial<Person['attributes']>> = { 2: { shooting: 'high' }, 3: { stamina: 'high' }, 4: { vision: 'high' } };
+  const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((id) =>
+    withAttributes(id, ratings[id], highs[id] ?? {}, { role: id === 1 || id === 6 ? 'GK' : 'MID' }),
+  );
+  const result = generateTeams(pool)!;
+  const { primary } = result;
+  const ids = (players: Person[]) => players.map((p) => p.id).sort((a, b) => Number(a) - Number(b));
+
+  assert.deepEqual([ids(primary.team1.players), ids(primary.team2.players)], [['1', '2', '4', '7', '10'], ['3', '5', '6', '8', '9']]);
+  assert.deepEqual(primary.report.owner, { margin: 1.02, wanted: 1, shortfall: 0, penaltyEach: OWNER_MARGIN_POINTS });
+  assert.equal(primary.report.formula.ownerPref, 0);
+  assert.equal(primary.report.formula.level, 82.3);
+  assert.match(primary.explanation ?? '', /\+ ownerPref\(0\) = 82\.3\./);
+
+  const closer = analyzeSplit([1, 5, 7, 8, 9].map((id) => byId(pool, id)), [2, 3, 4, 6, 10].map((id) => byId(pool, id)))!;
+  assert.ok(closer.rules.every((status) => status.kept), 'it keeps every rule, the owner bias too');
+  assert.equal(closer.report.owner?.margin, 0.46);
+  assert.equal(closer.report.formula.level, 87.9);
+  assert.equal(closer.report.formula.ownerPref, -10.8);
+  assert.equal(closer.score, 77.1);
+  assert.equal(closer.report.balanceLabel, 'highlyBalanced', 'the level is about how even: it leaves the margin out');
+
+  // The second option is 82.7 with her 0.98 weaker: not more even in whole points, so nothing to explain.
+  assert.equal(result.secondary?.report.formula.level, 82.7);
+  assert.equal(result.comparison?.givesUp, null);
+});
+
+test('without the owner among the ten there is no margin at all', () => {
+  const { primary } = generateTeams(basePool())!;
+  assert.equal(primary.report.owner, null);
+  assert.equal(primary.report.formula.ownerPref, null);
+  assert.doesNotMatch(primary.explanation ?? '', /ownerPref|Owner margin/);
 });

@@ -16,7 +16,7 @@ Prueba todos los repartos posibles de lxs 10 elegidxs en dos equipos de 5 (son 1
    - **GK y DEF:** máximo 1 GK y 2 DEF por equipo. Si hay exactamente 2 DEF, va unx a cada lado.
    - **ATT:** la diferencia de ATT entre equipos es como mucho 1.
    - **Arquerx de emergencia:** un equipo sin GK necesita al menos 2 jugadorxs que atajen (`good` o `low`).
-   - **Owner bias:** la dueña de la app (`VITE_OWNER_ID`) va al equipo con menos Power, o con el mismo.
+   - **Owner bias:** la dueña de la app (`VITE_OWNER_ID`) va al equipo con menos Power, o con el mismo. Desde el 2/12, además, el score prefiere que su equipo tenga cerca de 1 punto de Power menos (abajo, «Margen del owner bias»).
 4. A cada reparto que cumple todo se le calcula un score (abajo).
 5. El de mayor score es el resultado. El segundo es la «Second Option», con la diferencia contra el primero.
 6. Si dos repartos empatan en score, gana el de mayor social satisfaction, después el de menor diferencia de rating y por último un orden fijo por ids. La misma selección da siempre el mismo resultado.
@@ -41,13 +41,15 @@ Arranca en 100 y resta lo desparejo. Así desde el 2/12, el primer ajuste con re
   - Solo cuenta cuando alguien entre lxs diez tiene ese segundo puesto. Sin segundos puestos, el resultado es idéntico al de antes del Sprint 6, también en fallback (comparado en 2000 grupos al azar, 1385 de ellos con fallback).
 
   El análisis lo cuenta en «Puestos»: «NEGRO no tiene DEF: defiende Caro, que también juega de DEF».
-
-El **Power** de un equipo, que usa el owner bias, es la suma de ratings más la suma de atributos.
+- **Margen del owner bias** (Ángela, 2/12): la regla sigue igual, y además el score prefiere que el equipo de la dueña de la app tenga por lo menos 1 punto de Power menos que el otro (`OWNER_MARGIN`).
+  - Cada punto que le falte a ese margen resta 20 (`OWNER_MARGIN_POINTS`). Tiene que ser más que los 10 de un punto de diferencia de Power: si no, nunca convendría dejarla más débil.
+  - Lo que falta nunca pasa de 1 punto: quedar en el equipo más fuerte ya rompe la regla.
+  - Medido como los wants, en 250 tandas de diez de su plantel y con el generador de verdad: su margen pasa de medio punto a 1 en la mediana (1 o más en la mitad de las tandas; antes, en 1 de cada 5). Los equipos salen parejos o mejor 99 de cada 100 veces, igual que antes. Muy parejos, 79 de cada 100 sin wants (antes 84) y 64 con un want en juego (antes 68).
 
 Desde el Sprint 5, el generador devuelve el análisis también como datos (`report`, además del texto de siempre), y la app arma las frases con ellos, en inglés o en castellano. El análisis empieza con frases y muestra la cuenta línea por línea, solo con lo que movió el score (lo que no sumó ni restó se nombra en una frase); muestra también el balance de cada atributo, lxs arquerxs, el reparto de ATT y la **social satisfaction**: el porcentaje de wants y avoids cumplidos. La social satisfaction no suma al score, pero desempata. Si hay wants de un solo lado, el análisis dice cuántos se respetaron y cuáles se rompieron.
 
 **El score y las preferencias (desde el 2/12).** El score que muestra la app mide solo qué tan parejos son los equipos: Power, estilos, arquerxs y ATT. De él sale el nivel.
-- Los wants de un solo lado y la cobertura de DEF y ATT son preferencias: el generador las resta para elegir entre repartos, pero no cambian ni el score ni el nivel. En la cuenta van después del score, con su propio total, «Con preferencias», que es el que ordena los repartos. En un amistoso, que no arma la app, no aparecen.
+- Los wants de un solo lado, la cobertura de DEF y ATT y el margen del owner bias son preferencias: el generador las resta para elegir entre repartos, pero no cambian ni el score ni el nivel. En la cuenta van después del score, con su propio total, «Con preferencias», que es el que ordena los repartos. En un amistoso, que no arma la app, no aparecen.
 - Antes el resumen mostraba ese total, así que un armado muy parejo con un want roto decía «Muy parejo · Score 60», como si contradijera los rangos.
 - El score se muestra redondeado para abajo, para que siempre caiga dentro de su nivel: 69,6 es parejo, y «70» se leería muy parejo.
 - Cada want de un solo lado roto dice cuánto costaba respetarlo: cuántos puntos perdía el mejor reparto con lxs dos juntxs, contando lo que ese reparto rompía o dejaba sin cubrir. Siempre es más de lo que vale el want, porque si no, habría ganado ese reparto; por eso puede pasar que juntxs quedara casi igual de parejo. Si ningún reparto con lxs dos juntxs cumplía las reglas (por ejemplo, dos GK), lo dice.
@@ -106,7 +108,7 @@ Charladas con Ángela el 19/11/2026. Lo que se hace está en el Sprint 2 del TOD
 
 - **Wants de un solo lado: hecho (Sprint 2).** Antes pesaban igual que los mutuos, así que una cadena de 6 (A quiere a B, B a C…) obligaba al fallback. Ahora los mutuos siguen estrictos y los de un solo lado restan puntos si se rompen: 15 hasta el 2/12, 40 desde entonces (arriba).
 - **Social satisfaction como desempate: hecho (Sprint 2).** Con los wants de un solo lado ya en el score, cambia pocos resultados.
-- **Owner bias: sigue como está,** como regla fuerte y con Power.
+- **Owner bias: sigue como está,** como regla fuerte y con Power. Desde el 2/12 suma un margen, como preferencia (arriba).
 - **Pesos del score: con resultados.** Están elegidos a mano; se ajustan con los resultados de los partidos, que se anotan desde el Sprint 9 y se cruzan en las estadísticas del Sprint 10 («¿Acierta la app?»).
 - **Lo que cambió el 2/12, el primer ajuste con resultados.** En un partido con los ratings casi iguales, un equipo tenía toda la velocidad y el aire y el otro casi toda la técnica: el score lo daba «muy desparejo» a favor del equipo rápido, y lo ganó el otro. Ángela lo había sentido parejo, apenas a favor del que ganó. Pasaba porque pace y stamina contaban tres veces: valían el doble por jugadorx (±2), entraban en la suma de los 8 atributos y restaban otra vez aparte (−10 y −8 por punto; defense, −5 aparte). Y en el Power los atributos pesaban más que el rating (entre todo alto y todo bajo había 21 puntos; entre un 1 y un 10 de rating, 9). Ahora el rating manda y los atributos lo ajustan, y cada estilo cuenta una vez: ese partido da «parejo». Con los tres partidos que había, «¿Acierta la app?» pasó de acertar 1 a acertar los 3; con tan pocos es fácil que cualquier fórmula encaje, así que se sigue mirando con cada partido nuevo. Los cortes de los niveles no cambiaron. El score que guarda cada partido en la planilla es el de cuando se guardó, con la cuenta de ese momento.
 - **Rating y atributos: primer paso hecho (2/12).** El rating es la base de la fuerza y los atributos la ajustan un poco; además reparten los estilos. Cuánto ajustan (el 2% por punto de importancia) y cuánto pesan los estilos quedan para revisar con unos 20 partidos, mirando en «¿Acierta la app?» si acierta más.

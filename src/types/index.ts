@@ -183,9 +183,16 @@ export interface AnalysisReport {
     level: number;
     wantsPref: number | null;
     coverPref: number | null;
+    /** The owner's margin (2/12): null when the owner is not among the ten. */
+    ownerPref: number | null;
     /** What the generator ranks the splits by: the level and the preferences. */
     total: number;
   };
+  /**
+   * The owner's side, about `wanted` points of Power weaker than the other (2/12): a preference on
+   * top of the owner bias, which is a rule. In Power points; null when the owner is not among the ten.
+   */
+  owner: { margin: number; wanted: number; shortfall: number; penaltyEach: number } | null;
   /** Each team's Power (2/12): the ratings, each moved by its attributes. «Stronger» means this. */
   power: { team1: number; team2: number; diff: number; favors: Favors };
   /** The ratings added up, as Ángela gave them. */
@@ -263,9 +270,10 @@ export interface TeamOptionComparison {
   /**
    * When the second option is more even than the first (2/12, in whole points as the app shows
    * them), the preferences it gives up, which is why it comes second: how many one-way wants it
-   * splits and how many teams it leaves without cover, where it is worse. Null otherwise.
+   * splits, how many teams it leaves without cover, and whether it leaves the owner less margin,
+   * where it is worse. Null otherwise.
    */
-  givesUp: { wants: number; cover: number } | null;
+  givesUp: { wants: number; cover: number; owner: boolean } | null;
   ratingDiffDelta: number;
   socialDelta: number;
   movedToTeam1: string[];

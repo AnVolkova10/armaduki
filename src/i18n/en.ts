@@ -284,7 +284,7 @@ export const en = {
         balanceLabel: balance,
         balanceRange,
         balanceLevels:
-            'The level looks only at how even the teams are: it leaves out one-way wants and who covers DEF and ATT. The levels: very even, 70 or more; even, 40 to 69; playable, 0 to 39; uneven, −1 to −100; very uneven, below −100.',
+            'The level looks only at how even the teams are: it leaves out one-way wants, who covers DEF and ATT, and the owner bias margin. The levels: very even, 70 or more; even, 40 to 69; playable, 0 to 39; uneven, −1 to −100; very uneven, below −100.',
         score: (score: number) => `Score ${signed(score)}`,
         powerDiff: (diff: string, favors: TeamLabel) => `Power +${diff} for ${tok(favors)}`,
         powerEven: 'Power even',
@@ -443,6 +443,9 @@ export const en = {
         scoreAttHelp: 'how evenly the ATT are shared',
         scoreWants: 'One-way wants split',
         scoreCover: 'Teams without DEF or ATT cover',
+        // The owner's side, about 1 point of Power weaker (2/12): what it lacks, times its weight.
+        scoreOwner: 'Owner bias margin',
+        scoreOwnerHelp: (short: string, wanted: number, points: number): string => `${short} Power short of ${wanted}, × ${points}`,
         scoreTimes: (value: string, weight: number): string => `${value} × ${weight}`,
         scoreShort: {
             power: 'the Power gap',
@@ -451,6 +454,7 @@ export const en = {
             att: 'ATT spread',
             wants: 'one-way wants',
             cover: 'DEF/ATT cover',
+            owner: 'the owner bias margin',
         },
         scoreNoEffect: (items: string[]): string => `No effect this time: ${list(items)}.`,
         scoreTotal: 'Score',
@@ -467,6 +471,7 @@ export const en = {
             wants: (count: number): string => (count === 1 ? 'splits 1 one-way want' : `splits ${count} one-way wants`),
             cover: (count: number): string =>
                 count === 1 ? 'leaves 1 team without DEF or ATT cover' : `leaves ${count} teams without DEF or ATT cover`,
+            owner: 'leaves less owner bias margin',
         },
         noSecond: 'No second option available under current constraints.',
         scoreDelta: 'Score',

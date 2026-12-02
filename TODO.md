@@ -615,6 +615,9 @@ Objetivo: lo que Ángela vio probando el score nuevo. Un want de un solo lado se
   - Se muestra redondeado para abajo, así siempre cae dentro de su nivel.
 - [x] **Cuánto costaba cada want roto.** Al lado de cada want de un solo lado que se separó, el análisis dice cuántos puntos perdía el mejor armado con lxs dos juntxs, y qué tan parejo quedaba. Siempre es más de lo que vale el want, porque si no habría ganado ese armado, aunque quedara casi igual de parejo: pasa cuando juntarlxs rompe otro want. Si ningún armado lxs juntaba sin romper una regla (dos GK, por ejemplo), lo dice.
 - [x] **La otra opción** muestra su score y su nivel. Si es más pareja que la primera, dice qué resigna («Es más parejo, pero separa 1 want de un solo lado»), que es por lo que quedó segunda.
+- [x] **Margen del owner bias** (Ángela, 2/12: «un margen mayor está bien»). La regla sigue igual: nunca en el equipo más fuerte. Además, el score prefiere que su equipo tenga cerca de 1 punto de Power menos.
+  - Cada punto que falta resta 20, como preferencia: no cambia el score que se ve ni el nivel. En la cuenta aparece como «Margen del owner bias».
+  - Con su plantel, su margen pasa de medio punto a 1 en la mediana. Los equipos salen parejos o mejor 99 de cada 100 veces; muy parejos, 79 de cada 100 sin wants (antes 84) y 64 con un want en juego (antes 68).
 
 ## Sprint 11 - Bonus por mismo equipo
 

@@ -56,6 +56,14 @@ export const ONE_WAY_WANT_PENALTY = 40;
 export const COVER_PENALTY = 15;
 const COVER_ROLES: CoverRole[] = ['DEF', 'ATT'];
 
+// The owner bias is a hard rule: the owner never lands on the side with more Power. On top of it,
+// a preference (Ángela, 2/12): her side about OWNER_MARGIN points of Power weaker. Each point
+// short of the margin costs OWNER_MARGIN_POINTS. It has to be more than the 10 a point of Power gap
+// costs (POWER_GAP_POINTS), or making her side weaker would never pay. On her roster her margin
+// goes from half a point to one in the median, and the teams stay even or better.
+export const OWNER_MARGIN = 1;
+export const OWNER_MARGIN_POINTS = 20;
+
 // Not "lower score": the runner-up can tie on score and lose on social satisfaction or rating gap.
 const SECONDARY_OPTION_REASON =
   'Next best split under the same rules. Ranking: score, then social satisfaction, then rating gap.';
@@ -135,6 +143,17 @@ interface CoverPreferenceBreakdown {
   adjustment: number;
 }
 
+interface OwnerPreferenceBreakdown {
+  /** True when the owner is among the ten. */
+  applies: boolean;
+  /** The Power the other side has over the owner's, in hundredths (below 0: the owner is on the stronger side). */
+  margin: number;
+  /** What the margin lacks to reach OWNER_MARGIN, in hundredths: never below 0 nor above the margin. */
+  shortfall: number;
+  /** In sixtieths of a point, so the score stays exact. */
+  adjustment60: number;
+}
+
 /** Per role, worked out once per selection: second positions, and everyone who can play it. */
 type CoverContext = Record<CoverRole, { secondary: number; capable: number }>;
 
@@ -202,6 +221,7 @@ interface SplitEvaluation extends RankableSplit {
   attPreference: AttPreferenceBreakdown;
   wantsPreference: WantsPreferenceBreakdown;
   coverPreference: CoverPreferenceBreakdown;
+  ownerPreference: OwnerPreferenceBreakdown;
   social: SocialSatisfaction;
   violations: RuleViolations;
 }
@@ -539,6 +559,30 @@ function isOwnerBiasValid(
   return ownerInTeam1 ? team1Power <= team2Power : team2Power <= team1Power;
 }
 
+/**
+ * The owner's margin (2/12): how much weaker her side is, and what it lacks to reach OWNER_MARGIN.
+ * The shortfall stops at the margin itself: a side stronger than the other already breaks the
+ * owner bias, a hard rule, and a split measured by hand should not lose more for it here.
+ */
+function getOwnerPreference(
+  teamAPlayers: Person[],
+  teamBPlayers: Person[],
+  statsA: TeamStats,
+  statsB: TeamStats,
+  owner: Person | undefined,
+): OwnerPreferenceBreakdown {
+  const inA = Boolean(owner) && teamAPlayers.some((player) => player.id === owner?.id);
+  const inB = Boolean(owner) && teamBPlayers.some((player) => player.id === owner?.id);
+  if (!inA && !inB) return { applies: false, margin: 0, shortfall: 0, adjustment60: 0 };
+
+  const margin = inA ? statsB.strength - statsA.strength : statsA.strength - statsB.strength;
+  const wanted = OWNER_MARGIN * 100;
+  const shortfall = Math.min(wanted, Math.max(0, wanted - margin));
+  // Hundredths of Power times the points per Power point, in sixtieths: 20 × 60 / 100 = 12 each
+  // (0, not −0, when nothing is short).
+  return { applies: true, margin, shortfall, adjustment60: shortfall === 0 ? 0 : -(OWNER_MARGIN_POINTS * 60 * shortfall) / 100 };
+}
+
 function isStrictSplit(evaluation: SplitEvaluation): boolean {
   return FALLBACK_VIOLATION_PRIORITY.every((key) => evaluation.violations[key] === 0);
 }
@@ -689,11 +733,12 @@ function evaluateSplit(
   const attPreference = getAttPreferenceBreakdown(canonical.team1Players, canonical.team2Players);
   const wantsPreference = getWantsPreference(context.wantLinks, team1Ids);
   const coverPreference = getCoverPreference(canonical.team1Players, canonical.team2Players, context.cover);
+  const ownerPreference = getOwnerPreference(teamAPlayers, teamBPlayers, statsA, statsB, context.owner);
   // In whole sixtieths, so the same split always scores exactly the same. The keepers and the ATT
-  // are part of how even the teams are; the one-way wants and the cover are preferences, which
-  // only the ranking counts.
+  // are part of how even the teams are; the one-way wants, the cover and the owner's margin are
+  // preferences, which only the ranking counts.
   const level60 = balanceTerms(canonical.stats1, canonical.stats2).balance60 + 60 * (gkPreference.adjustment + attPreference.adjustment);
-  const preferences60 = 60 * (wantsPreference.adjustment + coverPreference.adjustment);
+  const preferences60 = 60 * (wantsPreference.adjustment + coverPreference.adjustment) + ownerPreference.adjustment60;
   const level = level60 / 60;
   const score = (level60 + preferences60) / 60;
   const social = calculateSocialSatisfaction(canonical.team1Players, canonical.team2Players);
@@ -710,6 +755,7 @@ function evaluateSplit(
     attPreference,
     wantsPreference,
     coverPreference,
+    ownerPreference,
     social,
     score,
     socialPct: social.percentage,
@@ -993,6 +1039,7 @@ function createAnalysisExplanation(evaluation: SplitEvaluation, fallbackSection?
     attPreference,
     wantsPreference,
     coverPreference,
+    ownerPreference,
     social: socialSat,
   } = evaluation;
 
@@ -1018,7 +1065,11 @@ function createAnalysisExplanation(evaluation: SplitEvaluation, fallbackSection?
     gkPreference.adjustment +
     attPreference.adjustment +
     wantsPreference.adjustment +
-    coverPreference.adjustment;
+    coverPreference.adjustment +
+    ownerPreference.adjustment60 / 60;
+  const ownerLine = ownerPreference.applies
+    ? `\n- Owner margin (preference, ${formatScoreAdjustment(-OWNER_MARGIN_POINTS)} per point of Power short of ${OWNER_MARGIN}): ${fmt(ownerPreference.margin / 100)}, adjustment ${formatScoreAdjustment(ownerPreference.adjustment60 / 60)}.`
+    : '';
   const attributeLines = ATTRIBUTE_KEYS.map((key) => {
     const name = key.charAt(0).toUpperCase() + key.slice(1);
     const value1 = stats1.attributes[key];
@@ -1070,8 +1121,8 @@ function createAnalysisExplanation(evaluation: SplitEvaluation, fallbackSection?
   return `Analysis (Score: ${Math.round(score)})${fallbackBlock}
 
 [Details]
-- Score formula: ${POINTS.RATING_BALANCE_BASE} - power(${fmt(balance.powerDiff)}x${POWER_GAP_POINTS}=${fmt(balance.powerPenalty)}) - styles(${fmt(balance.styleGap)} by importance=${fmt(balance.stylePenalty)})${gkPreference.applies ? ` + gkPref(${formatScoreAdjustment(gkPreference.adjustment)})` : ''} + attPref(${formatScoreAdjustment(attPreference.adjustment)})${wantsPreference.applies ? ` + wantsPref(${formatScoreAdjustment(wantsPreference.adjustment)})` : ''}${coverPreference.roles.length > 0 ? ` + coverPref(${formatScoreAdjustment(coverPreference.adjustment)})` : ''} = ${fmt(scoreRebuilt)}.
-- Current score status: ${Math.round(score)} (${scoreStatus}).
+- Score formula: ${POINTS.RATING_BALANCE_BASE} - power(${fmt(balance.powerDiff)}x${POWER_GAP_POINTS}=${fmt(balance.powerPenalty)}) - styles(${fmt(balance.styleGap)} by importance=${fmt(balance.stylePenalty)})${gkPreference.applies ? ` + gkPref(${formatScoreAdjustment(gkPreference.adjustment)})` : ''} + attPref(${formatScoreAdjustment(attPreference.adjustment)})${wantsPreference.applies ? ` + wantsPref(${formatScoreAdjustment(wantsPreference.adjustment)})` : ''}${coverPreference.roles.length > 0 ? ` + coverPref(${formatScoreAdjustment(coverPreference.adjustment)})` : ''}${ownerPreference.applies ? ` + ownerPref(${formatScoreAdjustment(ownerPreference.adjustment60 / 60)})` : ''} = ${fmt(scoreRebuilt)}.
+- Current score status: ${Math.round(score)} (${scoreStatus}).${ownerLine}
 - Favors marker: each balance line shows Favors: T1, T2, or Even.
 
 [Balance]
@@ -1347,6 +1398,7 @@ function buildAnalysisReport(evaluation: SplitEvaluation, fallback: FallbackRepo
     attPreference,
     wantsPreference,
     coverPreference,
+    ownerPreference,
     social,
   } = evaluation;
 
@@ -1388,8 +1440,17 @@ function buildAnalysisReport(evaluation: SplitEvaluation, fallback: FallbackRepo
       level: evaluation.level,
       wantsPref: wantsPreference.applies ? wantsPreference.adjustment : null,
       coverPref: cover.length > 0 ? coverPreference.adjustment : null,
+      ownerPref: ownerPreference.applies ? ownerPreference.adjustment60 / 60 : null,
       total: score,
     },
+    owner: ownerPreference.applies
+      ? {
+          margin: ownerPreference.margin / 100,
+          wanted: OWNER_MARGIN,
+          shortfall: ownerPreference.shortfall / 100,
+          penaltyEach: OWNER_MARGIN_POINTS,
+        }
+      : null,
     power: {
       team1: power1,
       team2: power2,
@@ -1489,9 +1550,11 @@ function getGivenUp(primary: AnalysisReport, secondary: AnalysisReport): TeamOpt
   if (Math.floor(secondary.formula.level) <= Math.floor(primary.formula.level)) return null;
   const broken = (report: AnalysisReport) => report.social.oneWay?.broken ?? 0;
   const uncovered = (report: AnalysisReport) => report.cover?.roles.reduce((sum, cover) => sum + cover.avoidable, 0) ?? 0;
+  const shortfall = (report: AnalysisReport) => report.owner?.shortfall ?? 0;
   return {
     wants: broken(secondary) > broken(primary) ? broken(secondary) : 0,
     cover: uncovered(secondary) > uncovered(primary) ? uncovered(secondary) : 0,
+    owner: shortfall(secondary) > shortfall(primary),
   };
 }
 

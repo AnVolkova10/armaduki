@@ -56,10 +56,11 @@ A plain-language walkthrough in Spanish, including how the fallback worked befor
   - for teams without a GK role, each `good` emergency keeper adds a small bonus
   - `low` counts as a capable emergency keeper but does not add bonus or penalty
   - fallback splits get a penalty when a team without GK role has fewer than `2` capable emergency keepers
-  - broken one-way wants subtract `ONE_WAY_WANT_PENALTY` each, and teams left without DEF or ATT cover `COVER_PENALTY` each: these are preferences, so they only rank the splits. Since 2/12 the score the app shows, and its level, leave them out; the analysis lists them after the score, with their own total, and says what keeping each broken one-way want would have cost
+  - broken one-way wants subtract `ONE_WAY_WANT_PENALTY` each, teams left without DEF or ATT cover `COVER_PENALTY` each, and the owner's margin (below) what it lacks: these are preferences, so they only rank the splits. Since 2/12 the score the app shows, and its level, leave them out; the analysis lists them after the score, with their own total, and says what keeping each broken one-way want would have cost
   - ties: higher social satisfaction (met wants + met dislikes) first, then smaller rating gap, then a fixed order by ids
 - Owner bias:
   - player ID from `VITE_OWNER_ID` is forced into the lower/equal `Power` team
+  - on top of that rule, a preference since 2/12: the owner's team about `OWNER_MARGIN` (1) point of Power weaker. Each point short costs `OWNER_MARGIN_POINTS` (20, more than the 10 a point of Power gap costs, or a weaker side would never pay), and never more than the whole margin
   - default owner ID is `10` if env var is missing/empty
 - Fallback (only when no split meets every rule):
   - picks the split that breaks the fewest rules, in this priority: `avoids` > mutual `wants` > owner bias > ATT/DEF spread > GK/DEF limits (including emergency GK); ties go to the best score

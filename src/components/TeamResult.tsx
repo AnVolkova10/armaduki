@@ -103,6 +103,7 @@ function givenUpWords(givesUp: TeamOptionComparison['givesUp'], t: Dict): string
     return [
         givesUp.wants > 0 ? t.result.givesUp.wants(givesUp.wants) : null,
         givesUp.cover > 0 ? t.result.givesUp.cover(givesUp.cover) : null,
+        givesUp.owner ? t.result.givesUp.owner : null,
     ].filter((item): item is string => item !== null);
 }
 
@@ -552,6 +553,14 @@ export function Analysis({
                         name: t.result.scoreCover,
                         detail: times(report.cover.roles.reduce((sum, cover) => sum + cover.avoidable, 0), report.cover.penaltyEach),
                         value: formula.coverPref,
+                    }]
+                  : []),
+              ...(formula.ownerPref !== null && report.owner
+                  ? [{
+                        short: 'owner' as const,
+                        name: t.result.scoreOwner,
+                        detail: t.result.scoreOwnerHelp(formatValue(report.owner.shortfall, mark, 2), report.owner.wanted, report.owner.penaltyEach),
+                        value: formula.ownerPref,
                     }]
                   : []),
           ];

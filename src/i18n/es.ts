@@ -273,7 +273,7 @@ export const es: Dict = {
         balanceLabel: balance,
         balanceRange,
         balanceLevels:
-            'El nivel mira solo qué tan parejos son los equipos: no cuenta los wants de un solo lado ni quién cubre DEF y ATT. Los niveles: muy parejo, 70 o más; parejo, 40 a 69; jugable, 0 a 39; desparejo, −1 a −100; muy desparejo, menos de −100.',
+            'El nivel mira solo qué tan parejos son los equipos: no cuenta los wants de un solo lado, quién cubre DEF y ATT ni el margen del owner bias. Los niveles: muy parejo, 70 o más; parejo, 40 a 69; jugable, 0 a 39; desparejo, −1 a −100; muy desparejo, menos de −100.',
         score: (score) => `Score ${signed(score)}`,
         powerDiff: (diff, favors) => `Power +${diff} para ${tok(favors)}`,
         powerEven: 'Power igual',
@@ -428,6 +428,8 @@ export const es: Dict = {
         scoreAttHelp: 'qué tan parejxs quedan lxs ATT',
         scoreWants: 'Wants de un solo lado separados',
         scoreCover: 'Equipos sin quien cubra DEF o ATT',
+        scoreOwner: 'Margen del owner bias',
+        scoreOwnerHelp: (short, wanted, points) => `faltan ${short} de Power para ${wanted}, × ${points}`,
         scoreTimes: (value, weight) => `${value} × ${weight}`,
         scoreShort: {
             power: 'la diferencia de Power',
@@ -436,6 +438,7 @@ export const es: Dict = {
             att: 'el reparto de ATT',
             wants: 'los wants de un solo lado',
             cover: 'la cobertura de DEF/ATT',
+            owner: 'el margen del owner bias',
         },
         scoreNoEffect: (items) => `Esta vez no suman ni restan: ${list(items)}.`,
         scoreTotal: 'Score',
@@ -450,6 +453,7 @@ export const es: Dict = {
         givesUp: {
             wants: (count) => (count === 1 ? 'separa 1 want de un solo lado' : `separa ${count} wants de un solo lado`),
             cover: (count) => (count === 1 ? 'deja 1 equipo sin quien cubra DEF o ATT' : `deja ${count} equipos sin quien cubra DEF o ATT`),
+            owner: 'deja menos margen en el owner bias',
         },
         noSecond: 'No hay otra opción con estas reglas.',
         scoreDelta: 'Score',
