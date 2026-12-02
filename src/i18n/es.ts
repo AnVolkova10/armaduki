@@ -318,7 +318,7 @@ export const es: Dict = {
                 case 'wantSplit':
                     return `${issue.link.from} y ${issue.link.to} quieren jugar juntxs y quedaron separadxs.`;
                 case 'ownerOnStronger':
-                    return `${issue.nickname} quedó en el equipo más fuerte.`;
+                    return `${issue.nickname} quedó en el equipo más fuerte (más Power: rating y atributos sumados).`;
                 case 'defSplit':
                     return `Lxs 2 DEF van unx por equipo: ${tok('T1')} tiene ${issue.team1} y ${tok('T2')}, ${issue.team2}.`;
                 case 'attSplit':
@@ -623,7 +623,7 @@ export const es: Dict = {
         appNone: 'No hay mezclas ni amistosos con resultado y con 5 titulares contra 5 en lo que elegiste.',
         appFew: (matches) => `Con ${count(matches, 'partido', 'partidos')} todavía no alcanza para sacar conclusiones: con unos 20 se ve mejor.`,
         appRule: (gap) =>
-            `Parejo: empate o hasta ${gap} goles de diferencia. Acierta si dijo parejo (o jugable) y terminó parejo, o si dijo desparejo y ganó el de más rating por más de ${gap}.`,
+            `Parejo: empate o hasta ${gap} goles de diferencia. Acierta si dijo parejo (o jugable) y terminó parejo, o si dijo desparejo y ganó el más fuerte por más de ${gap}. El más fuerte es el de más Power: rating y atributos sumados, como en el owner bias.`,
         unmeasured: (times) => `${times === 1 ? '1 partido no se mide' : `${times} partidos no se miden`}: sus titulares no son 5 contra 5.`,
         appTotal: (right, total) => `En total, acertó en ${right} de ${total}.`,
         byGroup: (group, right, total) =>
@@ -636,8 +636,8 @@ export const es: Dict = {
             ].filter(Boolean);
             return `Cuando dijo «${label}», acertó en ${right} de ${total}${misses.length ? `; ${list(misses)}` : ''}.`;
         },
-        stronger: (won, drawn, lost) => `El equipo con más rating ganó ${won}, empató ${drawn} y perdió ${lost}.`,
-        sameRating: (times) => `En ${times}, los dos tenían el mismo rating.`,
+        stronger: (won, drawn, lost) => `El equipo más fuerte ganó ${won}, empató ${drawn} y perdió ${lost}.`,
+        samePower: (times) => `En ${times}, los dos tenían el mismo Power.`,
         favoring: 'a favor de',
         verdicts: { right: 'acertó', uneven: 'terminó desparejo', even: 'terminó parejo', upset: 'ganó el otro' },
         openMatch: (day) => `Abrir el partido del ${day}`,

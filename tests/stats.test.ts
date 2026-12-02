@@ -290,4 +290,12 @@ test('is the app right: the starters of mixes and friendlies, and a verdict for 
 
   const uneven = m('X13', '2026-12-02', [6, 0], [...side(1, 1, 5), ...side(2, 6, 5)]);
   assert.equal(appReview([uneven]).checks[0].verdict, 'uneven', 'the same five on each side, and it ended 6 to 0');
+
+  // The stronger side is the one with more Power, rating and attributes added up, as for the owner
+  // bias (2/12): more rating on one side, every attribute high on the other.
+  const HIGH = { shooting: 'high', control: 'high', passing: 'high', defense: 'high', pace: 'high', vision: 'high', grit: 'high', stamina: 'high' } as const;
+  const gifted = side(2, 6, 5).map((player) => ({ ...player, snapshot: { ...player.snapshot, attributes: { ...HIGH } } }));
+  const [crossed] = appReview([m('X14', '2026-12-02', [3, 1], [...side(1, 1, 6), ...gifted])]).checks;
+  assert.deepEqual([crossed.level, crossed.stronger, crossed.verdict], ['veryImbalanced', 2, 'upset'],
+    '30 of rating against 25, but 25 plus 60 of attributes is the stronger side, and it lost 3 to 1');
 });

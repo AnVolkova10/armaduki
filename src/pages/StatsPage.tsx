@@ -333,7 +333,10 @@ function LookText({ text, looks }: { text: string; looks: Record<MatchSide, Side
     );
 }
 
-/** The levels where the app names a side as the stronger one (2/12): only there it says «favoring». */
+/**
+ * The levels where the app names a side as the stronger one (2/12): only there it says «favoring».
+ * The stronger side has more Power, rating and attributes added up, as for the owner bias.
+ */
 const UNEVEN_LEVELS: readonly BalanceLabel[] = ['imbalanced', 'veryImbalanced'];
 
 /**
@@ -373,7 +376,7 @@ function AppPart({
                             <li key={entry.group}>{t.stats.byGroup(entry.group, entry.right, entry.count)}</li>
                         ))}
                         {summary.stronger.played > 0 && <li>{t.stats.stronger(summary.stronger.won, summary.stronger.drawn, summary.stronger.lost)}</li>}
-                        {summary.stronger.same > 0 && <li>{t.stats.sameRating(summary.stronger.same)}</li>}
+                        {summary.stronger.same > 0 && <li>{t.stats.samePower(summary.stronger.same)}</li>}
                     </ul>
                     <p className="stats-hint">
                         {t.stats.appRule(EVEN_GAP)}

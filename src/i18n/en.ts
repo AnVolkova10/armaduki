@@ -328,7 +328,7 @@ export const en = {
                 case 'wantSplit':
                     return `${issue.link.from} and ${issue.link.to} want to play together and were split.`;
                 case 'ownerOnStronger':
-                    return `${issue.nickname} is on the stronger team.`;
+                    return `${issue.nickname} is on the stronger team (more Power: rating and attributes added up).`;
                 case 'defSplit':
                     return `The 2 DEF go one per team: ${tok('T1')} has ${issue.team1} and ${tok('T2')} has ${issue.team2}.`;
                 case 'attSplit':
@@ -641,7 +641,7 @@ export const en = {
         appNone: 'No mix or friendly with a result and 5 starters against 5 in what you picked.',
         appFew: (matches: number) => `With ${count(matches, 'match', 'matches')} it is too soon to tell: about 20 will show it better.`,
         appRule: (gap: number) =>
-            `Even: a draw, or a gap of up to ${gap} goals. It is right when it said even (or playable) and it ended even, or when it said uneven and the side with more rating won by more than ${gap}.`,
+            `Even: a draw, or a gap of up to ${gap} goals. It is right when it said even (or playable) and it ended even, or when it said uneven and the stronger side won by more than ${gap}. The stronger side has more Power: rating and attributes added up, as for the owner bias.`,
         unmeasured: (times: number) => `${count(times, 'match is', 'matches are')} not measured: the starters were not 5 against 5.`,
         appTotal: (right: number, total: number) => `In all, it was right in ${right} of ${total}.`,
         byGroup: (group: AppGroup, right: number, total: number) =>
@@ -654,8 +654,8 @@ export const en = {
             ].filter(Boolean);
             return `When it said “${label}”, it was right in ${right} of ${total}${misses.length ? `; ${list(misses)}` : ''}.`;
         },
-        stronger: (won: number, drawn: number, lost: number) => `The side with more rating won ${won}, drew ${drawn} and lost ${lost}.`,
-        sameRating: (times: number) => `In ${times}, both had the same rating.`,
+        stronger: (won: number, drawn: number, lost: number) => `The stronger side won ${won}, drew ${drawn} and lost ${lost}.`,
+        samePower: (times: number) => `In ${times}, both had the same Power.`,
         favoring: 'favoring',
         verdicts: { right: 'right', uneven: 'ended uneven', even: 'ended even', upset: 'the other won' } as Record<Verdict, string>,
         openMatch: (day: string) => `Open the match of ${day}`,

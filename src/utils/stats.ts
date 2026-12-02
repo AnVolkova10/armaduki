@@ -10,6 +10,7 @@
 //   who let each one in, so it counts for nobody (older matches kept a count per player: not read);
 // - a team's numbers come from the side it played, guests included, never from people's teams.
 import type { BalanceLabel, Match, MatchKind, MatchOrigin, MatchPlayer, MatchSide } from '../types/index.ts';
+import { calculateTeamPower } from '../services/teamGenerator.ts';
 import { analyzeDraft, localDay, otherSide, sortMatches } from './matches.ts';
 
 // ---------------------------------------------------------------------------
@@ -497,9 +498,9 @@ export function teamStats(matches: readonly Match[]): TeamStats[] {
 
 /**
  * How the app's measure did in one match. right: it said even (or playable) and it ended even, or
- * it said uneven and the side with more rating won by more than two. uneven: it said even and it
- * did not end even. even: it said uneven and it ended even, the side with more rating not losing.
- * upset: it said uneven and the side with less rating won.
+ * it said uneven and the stronger side won by more than two. uneven: it said even and it did not end
+ * even. even: it said uneven and it ended even, the stronger side not losing. upset: it said uneven
+ * and the weaker side won.
  */
 export type Verdict = 'right' | 'uneven' | 'even' | 'upset';
 
@@ -513,7 +514,10 @@ export interface AppCheck {
   group: AppGroup;
   /** A draw, or a gap of up to two goals. */
   even: boolean;
-  /** The side with more rating that day; null when both had the same. */
+  /**
+   * The stronger side that day: more Power, rating and attributes added up, the same measure the
+   * owner bias uses (Ángela, 2/12: «más fuerte» means one thing in the whole app). Null when even.
+   */
   stronger: MatchSide | null;
   verdict: Verdict;
 }
@@ -549,17 +553,17 @@ export function appReview(matches: readonly Match[]): AppReview {
       unmeasured += 1;
       return [];
     }
-    const rating1 = analysis.team1.totalRating;
-    const rating2 = analysis.team2.totalRating;
+    const power1 = calculateTeamPower(analysis.team1.players);
+    const power2 = calculateTeamPower(analysis.team2.players);
     const level = analysis.report.balanceLabel;
     const even = Math.abs(goalsOf(match, 1) - goalsOf(match, 2)) <= EVEN_GAP;
-    const stronger: MatchSide | null = rating1 === rating2 ? null : rating1 > rating2 ? 1 : 2;
+    const stronger: MatchSide | null = power1 === power2 ? null : power1 > power2 ? 1 : 2;
     return [{ match, level, group: match.kind === 'friendly' ? 'friendly' : match.origin, even, stronger, verdict: verdictOf(match, level, even, stronger) }];
   });
   return { checks, unmeasured };
 }
 
-/** How the side with more rating did, from that side. */
+/** How the stronger side did, from that side. */
 export function strongerResult(check: AppCheck): Result | null {
   return check.stronger === null ? null : resultFor(check.match, check.stronger);
 }
@@ -581,7 +585,7 @@ export interface AppSummary {
   byGroup: Array<VerdictCount & { group: AppGroup }>;
   /** By the level the app gave, from the most even, only those with matches. */
   byLevel: Array<VerdictCount & { level: BalanceLabel }>;
-  /** How the side with more rating did; `same` when both had the same rating. */
+  /** How the stronger side did; `same` when both had the same Power. */
   stronger: Tally & { same: number };
 }
 
