@@ -592,7 +592,7 @@ Objetivo: ver cómo van lxs jugadorxs y los equipos con los partidos anotados. L
     - cada filtro (tipo, grupo, sin grupo, este año, este mes, entre fechas), 360 px con nombres largos, inglés y un backend de antes.
   - **A escala real** (61 jugadorxs con fotos y apodos largos), en tu ventana, a 390 y a 360 px: las estadísticas y el detalle de alguien entran.
   - **Las suites de los sprints 3b a 10 siguen pasando**, con las pestañas en lugar del botón «Partidos». Una ahora revisa también que, al abrir con la lista guardada, la primera tarjeta no baje cuando contesta la planilla.
-- [ ] **Ángela:** probar (pasos abajo).
+- [x] **Ángela:** probar (pasos abajo).
 
 Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila):
 
