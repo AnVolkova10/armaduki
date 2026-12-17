@@ -644,7 +644,7 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 6. **El armado con tu avoid y las 4 ATT:** ahora cede el avoid, las ATT van 2 y 2 y vos seguís en el equipo más débil. Abajo del bloque dice «Si chocan, se cuidan en este orden (la última es la primera que cede)», con tu orden.
 7. Si algo no te cierra, decime qué.
 
-## Sprint 11 - Lxs que se conocen (hecho, falta tu prueba)
+## Sprint 11 - Lxs que se conocen (hecho)
 
 Objetivo, charlado con Ángela el 16 y el 17/12: lxs que juegan juntxs en un equipo real se conocen. Del mismo lado hay más pases y más entendimiento, así que ese lado es un poco más fuerte, y la app suma ese plusito a la fuerza al emparejar. Conocer a alguien del otro lado vale para los dos equipos y se cancela: solo cuenta del mismo lado. Lo marcado con su nombre lo decidió Ángela; el resto son defaults de Claude («hacé el sprint 11», 17/12).
 
@@ -664,8 +664,7 @@ No es una preferencia para juntarlxs, que era la primera idea (F2-10.1: +1 al sc
 - [x] Verificado: lint, tipos, 259 tests y build. Hay 8 tests nuevos: el Power a mano con pares (y un par que comparte dos equipos), que el generador compense a tres compañerxs con los ratings iguales, el owner bias contando a su compañerx, el bloque del análisis, un partido medido con los equipos de hoy que da lo mismo que el resultado y guarda eso, «¿Acierta la app?» con el más fuerte que cambia, y los textos. Los tests de antes pasan sin tocarlos.
   - Pruebas en Edge contra una API local con `Code.gs` y jugadorxs inventadxs, en la compu, a 390 y a 360 px: quién va de cada lado, los puntitos y su color, el Power con el plusito, la línea en inglés y en castellano, privacy mode, la otra opción, «Copiar equipos», el partido anotado y uno guardado, un amistoso (donde cada lado ya se llama como su equipo, así que la línea no lo repite) y «¿Acierta la app?». A escala real (61 jugadorxs con fotos, apodos largos y 7 equipos, uno negro), en su ventana, a 390 y a 360 px: nada se sale y ninguna fila se ensancha.
   - Las pruebas de los sprints anteriores vivían en una carpeta temporal que se perdió; esta vez se armaron de nuevo solo las de este sprint, en `node_modules/.cache/armaduki-qa` (git no la ve). Las de los sprints 3b a 10 no se volvieron a correr.
-- [ ] Revisar el 0,2 con unos 20 partidos, en «¿Acierta la app?» (F2-10.5).
-- [ ] **Ángela:** probar (pasos abajo).
+- [x] **Ángela:** probó (17/12). Revisar el 0,2 con unos 20 partidos queda para más adelante, con lo demás que espera esos partidos («Cosas por cerrar»).
 
 Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila):
 
@@ -694,6 +693,7 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 - [x] **Popularidad general en Avoids.** Igual que en Wants (25/11): arriba de la lista de Avoids quedan lxs que más evita todo el mundo, y así se marcan rápido los choques de siempre.
 - [x] **Guardar partidos: automático o con botón** (F2-11.4). Con botón (26/11): «Anotar partido» en el resultado de la app y «+ Nuevo partido» en la lista «Partidos». No hay «prueba» ni «partido real»: cuenta todo lo que se guarda, y un partido que no se jugó se borra.
 - [x] **Goles: uno por uno o con contadores** (Sprint 9). Con contadores (26/11): Ángela lo confirmó y el Sprint 9 quedó así. Al lado de cada nombre, − n + de goles, errores y, si su equipo rota, «le hicieron»; anotar gol por gol sigue siendo posible más adelante si hace falta saber qué error terminó en qué gol. Desde el 30/11 los contadores son goles, positivos y negativos (ver «Antes del Sprint 10»).
+- [ ] **Con unos 20 partidos** (Ángela, 17/12: más adelante). Mirar en «¿Acierta la app?» los cortes de los niveles, cuánto pesan los atributos frente al rating, los pesos del score y el plusito de lxs que se conocen (0,2, F2-10.5). El 17/12 había 6 partidos anotados.
 - [ ] **Alcance** (F2-12.6): uso personal o abrir a más grupos. Cambia cuánto pesan la clave, los roles y el multi-grupo. Decide: Ángela. Default: uso personal.
 - [ ] **Requisitos dudosos de la v1:** «sugerencia #1 no entendida» (F2-12.7) y «pregunta #10 no entendida» (F2-12.8). Decide: Ángela. Default: se descartan si nadie los recuerda.
 
