@@ -273,7 +273,7 @@ export const es: Dict = {
         balanceLabel: balance,
         balanceRange,
         balanceLevels:
-            'El nivel mira solo qué tan parejos son los equipos: no cuenta los wants de un solo lado, quién cubre DEF y ATT ni el margen del owner bias. Los niveles: muy parejo, 70 o más; parejo, 40 a 69; jugable, 0 a 39; desparejo, −1 a −100; muy desparejo, menos de −100.',
+            'El nivel mira solo qué tan parejos son los equipos: no cuenta los wants de un solo lado, quién cubre DEF y ATT, la defensa y el ataque de cada lado ni el margen del owner bias. Los niveles: muy parejo, 70 o más; parejo, 40 a 69; jugable, 0 a 39; desparejo, −1 a −100; muy desparejo, menos de −100.',
         score: (score) => `Score ${signed(score)}`,
         powerDiff: (diff, favors) => `Power +${diff} para ${tok(favors)}`,
         powerEven: 'Power igual',
@@ -401,6 +401,11 @@ export const es: Dict = {
             const verb = role === 'DEF' ? (one ? 'defiende' : 'defienden') : one ? 'ataca' : 'atacan';
             return `${tok(label)} no tiene ${role}: ${verb} ${list(second)}, que también ${one ? 'juega' : 'juegan'} de ${role}.`;
         },
+        rolesSentence: (entries) => {
+            const sides = entries.map(({ label, role, more, less }) => `${tok(label)} ${role === 'DEF' ? 'defiende' : 'ataca'} más: ${more} a ${less}.`);
+            const roles = [...new Set(entries.map((entry) => entry.role))].join(' o ');
+            return `${sides.join(' ')} Cada ${roles} cuenta 1, y quien juega de ${roles} como segundo puesto, ½.`;
+        },
         linksSentence: (wantsMet, wantsTotal, avoidsMet, avoidsTotal) => {
             const parts: string[] = [];
             if (wantsTotal > 0) parts.push(`Wants cumplidos: ${wantsMet} de ${wantsTotal}, juegan juntxs.`);
@@ -440,6 +445,8 @@ export const es: Dict = {
         scoreAttHelp: 'qué tan parejxs quedan lxs ATT',
         scoreWants: 'Wants de un solo lado separados',
         scoreCover: 'Equipos sin quien cubra DEF o ATT',
+        scoreRoles: 'Defensa y ataque desparejos',
+        scoreRolesHelp: (excess, points) => `${excess} de diferencia pasado el ½, × ${points}`,
         scoreOwner: 'Margen del owner bias',
         scoreOwnerHelp: (short, wanted, points) => `faltan ${short} de Power para ${wanted}, × ${points}`,
         scoreOwnerNone: (wanted, points) => `sin margen (pide ${wanted} de Power), × ${points}`,
@@ -451,6 +458,7 @@ export const es: Dict = {
             att: 'el reparto de ATT',
             wants: 'los wants de un solo lado',
             cover: 'la cobertura de DEF/ATT',
+            roles: 'la defensa y el ataque de cada lado',
             owner: 'el margen del owner bias',
         },
         scoreNoEffect: (items) => `Esta vez no suman ni restan: ${list(items)}.`,
@@ -466,6 +474,7 @@ export const es: Dict = {
         givesUp: {
             wants: (count) => (count === 1 ? 'separa 1 want de un solo lado' : `separa ${count} wants de un solo lado`),
             cover: (count) => (count === 1 ? 'deja 1 equipo sin quien cubra DEF o ATT' : `deja ${count} equipos sin quien cubra DEF o ATT`),
+            roles: 'deja más desparejos la defensa o el ataque',
             owner: 'deja menos margen en el owner bias',
         },
         noSecond: 'No hay otra opción con estas reglas.',

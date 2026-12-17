@@ -56,6 +56,21 @@ export const ONE_WAY_WANT_PENALTY = 40;
 export const COVER_PENALTY = 15;
 const COVER_ROLES: CoverRole[] = ['DEF', 'ATT'];
 
+// Ángela, 17/12: second positions count, but less than the main one. Each side's defense and
+// attack: a DEF (or an ATT) counts 1, someone who plays it as second position SECOND_POSITION_WEIGHT,
+// and a GK in goal nothing. A preference, like the wants: when one side has more than
+// ROLE_GAP_FREE of a role over the other, each point beyond costs ROLE_GAP_POINTS in the ranking.
+// Her case: one side with a DEF and two who also defend (2) and the other with none (0) loses 30,
+// on top of the cover. Only for the roles someone among the ten plays as second position: with
+// main positions alone, the rules of spread and limits already decide.
+export const SECOND_POSITION_WEIGHT = 0.5;
+export const ROLE_GAP_FREE = 0.5;
+export const ROLE_GAP_POINTS = 20;
+// In halves of a point, so everything stays whole: a main position 2, a second one 1.
+const ROLE_GAP_FREE_HALVES = ROLE_GAP_FREE * 2;
+const ROLE_GAP_POINTS_PER_HALF = ROLE_GAP_POINTS / 2;
+const SECOND_POSITION_HALVES = SECOND_POSITION_WEIGHT * 2;
+
 // The owner bias is a hard rule: the owner never lands on the side with more Power. On top of it,
 // a preference (Ángela, 2/12): her side about OWNER_MARGIN points of Power weaker. Each point
 // short of the margin costs OWNER_MARGIN_POINTS. It has to be more than the 10 a point of Power gap
@@ -157,6 +172,22 @@ interface CoverPreferenceBreakdown {
   adjustment: number;
 }
 
+interface RoleWeightBreakdown {
+  role: CoverRole;
+  /** Each side's weight in this role, in halves (a main position 2, a second one 1). */
+  team1Halves: number;
+  team2Halves: number;
+  /** Halves of gap beyond the free one. */
+  excessHalves: number;
+  adjustment: number;
+}
+
+interface RolesPreferenceBreakdown {
+  /** The roles someone among the ten plays as second position. Empty: the preference is off. */
+  roles: RoleWeightBreakdown[];
+  adjustment: number;
+}
+
 interface OwnerPreferenceBreakdown {
   /** True when the owner is among the ten. */
   applies: boolean;
@@ -225,7 +256,8 @@ export interface RankableSplit {
 
 interface SplitEvaluation extends RankableSplit {
   /**
-   * How even the teams are, before the preferences (one-way wants and cover): the level is read
+   * How even the teams are, before the preferences (one-way wants, cover, defense and attack by
+   * side, the owner's margin): the level is read
    * from it and the app shows it as the score. Worked out here only, so nothing can leave a
    * preference in or out by mistake (2/12).
    */
@@ -240,6 +272,7 @@ interface SplitEvaluation extends RankableSplit {
   attPreference: AttPreferenceBreakdown;
   wantsPreference: WantsPreferenceBreakdown;
   coverPreference: CoverPreferenceBreakdown;
+  rolesPreference: RolesPreferenceBreakdown;
   ownerPreference: OwnerPreferenceBreakdown;
   social: SocialSatisfaction;
   violations: RuleViolations;
@@ -568,6 +601,46 @@ function getCoverPreference(team1: Person[], team2: Person[], context: CoverCont
   return { roles, adjustment: roles.reduce((sum, role) => sum + role.adjustment, 0) };
 }
 
+/** How much of a role a player brings, in halves: 2 as main position, 1 as second (never in goal). */
+function roleHalves(player: Person, role: CoverRole): number {
+  if (player.role === role) return 2;
+  return playsAsSecond(player, role) ? SECOND_POSITION_HALVES : 0;
+}
+
+function sideRoleHalves(players: Person[], role: CoverRole): number {
+  return players.reduce((sum, player) => sum + roleHalves(player, role), 0);
+}
+
+function roleGapExcess(team1Halves: number, team2Halves: number): number {
+  return Math.max(0, Math.abs(team1Halves - team2Halves) - ROLE_GAP_FREE_HALVES);
+}
+
+/**
+ * Only the roles someone among the ten plays as second position. With one of them, some split always
+ * leaves at most half a point of gap, which is free (checked on every mix of ten main, second and no
+ * positions): what a split is charged, another could have avoided.
+ */
+function getRolesPreference(team1: Person[], team2: Person[], cover: CoverContext): RolesPreferenceBreakdown {
+  const roles: RoleWeightBreakdown[] = [];
+
+  for (const role of COVER_ROLES) {
+    if (cover[role].secondary === 0) continue;
+
+    const team1Halves = sideRoleHalves(team1, role);
+    const team2Halves = sideRoleHalves(team2, role);
+    const excessHalves = roleGapExcess(team1Halves, team2Halves);
+    roles.push({
+      role,
+      team1Halves,
+      team2Halves,
+      excessHalves,
+      adjustment: excessHalves === 0 ? 0 : -excessHalves * ROLE_GAP_POINTS_PER_HALF,
+    });
+  }
+
+  return { roles, adjustment: roles.reduce((sum, role) => sum + role.adjustment, 0) };
+}
+
 function countRoleSpreadViolations(team1: Person[], team2: Person[], totalDefCount: number): number {
   let violations = 0;
 
@@ -783,12 +856,14 @@ function evaluateSplit(
   const attPreference = getAttPreferenceBreakdown(canonical.team1Players, canonical.team2Players);
   const wantsPreference = getWantsPreference(context.wantLinks, team1Ids);
   const coverPreference = getCoverPreference(canonical.team1Players, canonical.team2Players, context.cover);
+  const rolesPreference = getRolesPreference(canonical.team1Players, canonical.team2Players, context.cover);
   const ownerPreference = getOwnerPreference(teamAPlayers, teamBPlayers, statsA, statsB, context.owner);
   // In whole sixtieths, so the same split always scores exactly the same. The keepers and the ATT
-  // are part of how even the teams are; the one-way wants, the cover and the owner's margin are
-  // preferences, which only the ranking counts.
+  // are part of how even the teams are; the one-way wants, the cover, defense and attack by side
+  // and the owner's margin are preferences, which only the ranking counts.
   const level60 = balanceTerms(canonical.stats1, canonical.stats2).balance60 + 60 * (gkPreference.adjustment + attPreference.adjustment);
-  const preferences60 = 60 * (wantsPreference.adjustment + coverPreference.adjustment) + ownerPreference.adjustment60;
+  const preferences60 =
+    60 * (wantsPreference.adjustment + coverPreference.adjustment + rolesPreference.adjustment) + ownerPreference.adjustment60;
   const level = level60 / 60;
   const score = (level60 + preferences60) / 60;
   const social = calculateSocialSatisfaction(canonical.team1Players, canonical.team2Players);
@@ -805,6 +880,7 @@ function evaluateSplit(
     attPreference,
     wantsPreference,
     coverPreference,
+    rolesPreference,
     ownerPreference,
     social,
     score,
@@ -1089,6 +1165,7 @@ function createAnalysisExplanation(evaluation: SplitEvaluation, fallbackSection?
     attPreference,
     wantsPreference,
     coverPreference,
+    rolesPreference,
     ownerPreference,
     social: socialSat,
   } = evaluation;
@@ -1116,6 +1193,7 @@ function createAnalysisExplanation(evaluation: SplitEvaluation, fallbackSection?
     attPreference.adjustment +
     wantsPreference.adjustment +
     coverPreference.adjustment +
+    rolesPreference.adjustment +
     ownerPreference.adjustment60 / 60;
   const ownerLine = ownerPreference.applies
     ? `\n- Owner margin (preference, ${formatScoreAdjustment(-OWNER_MARGIN_POINTS)} per point of Power short of ${OWNER_MARGIN}): ${fmt(ownerPreference.margin / 100)}, adjustment ${formatScoreAdjustment(ownerPreference.adjustment60 / 60)}.`
@@ -1165,13 +1243,19 @@ function createAnalysisExplanation(evaluation: SplitEvaluation, fallbackSection?
         `\n- ${cover.role} cover (second positions, ${formatScoreAdjustment(-COVER_PENALTY)} per team left without one): T1 ${cover.team1Covered ? 'covered' : 'not covered'}, T2 ${cover.team2Covered ? 'covered' : 'not covered'}, adjustment ${formatScoreAdjustment(cover.adjustment)}.`,
     )
     .join('');
+  const roleLines = rolesPreference.roles
+    .map(
+      (entry) =>
+        `\n- ${entry.role} by side (main 1, second position ${SECOND_POSITION_WEIGHT}; preference, ${formatScoreAdjustment(-ROLE_GAP_POINTS)} per point of gap beyond ${ROLE_GAP_FREE}): T1 ${fmt(entry.team1Halves / 2)} vs T2 ${fmt(entry.team2Halves / 2)}, adjustment ${formatScoreAdjustment(entry.adjustment)}.`,
+    )
+    .join('');
 
   const fallbackBlock = fallbackSection ? `\n\n[Fallback]\n${fallbackSection}` : '';
 
   return `Analysis (Score: ${Math.round(score)})${fallbackBlock}
 
 [Details]
-- Score formula: ${POINTS.RATING_BALANCE_BASE} - power(${fmt(balance.powerDiff)}x${POWER_GAP_POINTS}=${fmt(balance.powerPenalty)}) - styles(${fmt(balance.styleGap)} by importance=${fmt(balance.stylePenalty)})${gkPreference.applies ? ` + gkPref(${formatScoreAdjustment(gkPreference.adjustment)})` : ''} + attPref(${formatScoreAdjustment(attPreference.adjustment)})${wantsPreference.applies ? ` + wantsPref(${formatScoreAdjustment(wantsPreference.adjustment)})` : ''}${coverPreference.roles.length > 0 ? ` + coverPref(${formatScoreAdjustment(coverPreference.adjustment)})` : ''}${ownerPreference.applies ? ` + ownerPref(${formatScoreAdjustment(ownerPreference.adjustment60 / 60)})` : ''} = ${fmt(scoreRebuilt)}.
+- Score formula: ${POINTS.RATING_BALANCE_BASE} - power(${fmt(balance.powerDiff)}x${POWER_GAP_POINTS}=${fmt(balance.powerPenalty)}) - styles(${fmt(balance.styleGap)} by importance=${fmt(balance.stylePenalty)})${gkPreference.applies ? ` + gkPref(${formatScoreAdjustment(gkPreference.adjustment)})` : ''} + attPref(${formatScoreAdjustment(attPreference.adjustment)})${wantsPreference.applies ? ` + wantsPref(${formatScoreAdjustment(wantsPreference.adjustment)})` : ''}${coverPreference.roles.length > 0 ? ` + coverPref(${formatScoreAdjustment(coverPreference.adjustment)})` : ''}${rolesPreference.roles.length > 0 ? ` + rolesPref(${formatScoreAdjustment(rolesPreference.adjustment)})` : ''}${ownerPreference.applies ? ` + ownerPref(${formatScoreAdjustment(ownerPreference.adjustment60 / 60)})` : ''} = ${fmt(scoreRebuilt)}.
 - Current score status: ${Math.round(score)} (${scoreStatus}).${ownerLine}
 - Favors marker: each balance line shows Favors: T1, T2, or Even.
 
@@ -1182,7 +1266,7 @@ ${attributeLines}
 
 [Emergency + ATT]
 ${gkAnalysisBlock}
-${attPreferenceLine}${coverLines}
+${attPreferenceLine}${coverLines}${roleLines}
 
 [Lineups]
 - T1: ${formatLineup(team1Players)}
@@ -1462,6 +1546,7 @@ function buildAnalysisReport(evaluation: SplitEvaluation, fallback: FallbackRepo
     attPreference,
     wantsPreference,
     coverPreference,
+    rolesPreference,
     ownerPreference,
     social,
   } = evaluation;
@@ -1504,6 +1589,7 @@ function buildAnalysisReport(evaluation: SplitEvaluation, fallback: FallbackRepo
       level: evaluation.level,
       wantsPref: wantsPreference.applies ? wantsPreference.adjustment : null,
       coverPref: cover.length > 0 ? coverPreference.adjustment : null,
+      rolesPref: rolesPreference.roles.length > 0 ? rolesPreference.adjustment : null,
       ownerPref: ownerPreference.applies ? ownerPreference.adjustment60 / 60 : null,
       total: score,
     },
@@ -1563,6 +1649,21 @@ function buildAnalysisReport(evaluation: SplitEvaluation, fallback: FallbackRepo
         : null,
     },
     cover: cover.length > 0 ? { penaltyEach: COVER_PENALTY, adjustment: coverPreference.adjustment, roles: cover } : null,
+    roles:
+      rolesPreference.roles.length > 0
+        ? {
+            penaltyEach: ROLE_GAP_POINTS,
+            free: ROLE_GAP_FREE,
+            adjustment: rolesPreference.adjustment,
+            roles: rolesPreference.roles.map((entry) => ({
+              role: entry.role,
+              team1: entry.team1Halves / 2,
+              team2: entry.team2Halves / 2,
+              excess: entry.excessHalves / 2,
+              adjustment: entry.adjustment,
+            })),
+          }
+        : null,
     fallback,
   };
 }
@@ -1616,10 +1717,12 @@ function getGivenUp(primary: AnalysisReport, secondary: AnalysisReport): TeamOpt
   if (Math.floor(secondary.formula.level) <= Math.floor(primary.formula.level)) return null;
   const broken = (report: AnalysisReport) => report.social.oneWay?.broken ?? 0;
   const uncovered = (report: AnalysisReport) => report.cover?.roles.reduce((sum, cover) => sum + cover.avoidable, 0) ?? 0;
+  const roleExcess = (report: AnalysisReport) => report.roles?.roles.reduce((sum, entry) => sum + entry.excess, 0) ?? 0;
   const shortfall = (report: AnalysisReport) => report.owner?.shortfall ?? 0;
   return {
     wants: broken(secondary) > broken(primary) ? broken(secondary) : 0,
     cover: uncovered(secondary) > uncovered(primary) ? uncovered(secondary) : 0,
+    roles: roleExcess(secondary) > roleExcess(primary),
     owner: shortfall(secondary) > shortfall(primary),
   };
 }

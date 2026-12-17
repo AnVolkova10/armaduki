@@ -284,7 +284,7 @@ export const en = {
         balanceLabel: balance,
         balanceRange,
         balanceLevels:
-            'The level looks only at how even the teams are: it leaves out one-way wants, who covers DEF and ATT, and the owner bias margin. The levels: very even, 70 or more; even, 40 to 69; playable, 0 to 39; uneven, −1 to −100; very uneven, below −100.',
+            'The level looks only at how even the teams are: it leaves out one-way wants, who covers DEF and ATT, defense and attack by side, and the owner bias margin. The levels: very even, 70 or more; even, 40 to 69; playable, 0 to 39; uneven, −1 to −100; very uneven, below −100.',
         score: (score: number) => `Score ${signed(score)}`,
         powerDiff: (diff: string, favors: TeamLabel) => `Power +${diff} for ${tok(favors)}`,
         powerEven: 'Power even',
@@ -418,7 +418,18 @@ export const en = {
             second.length > 0
                 ? `${tok(label)} has no ${role}: ${list(second)} also ${second.length === 1 ? 'plays' : 'play'} ${role}.`
                 : `${tok(label)} has no ${role}, and nobody there plays it as second position.`,
-        linksSentence: (wantsMet: number, wantsTotal: number, avoidsMet: number, avoidsTotal: number): string => {
+        /**
+         * Defense and attack by side, second positions at ½ (17/12): only where one side has more than
+         * the free half over the other. `more` is that side's weight, `less` the other's.
+         */
+        rolesSentence: (entries: { label: TeamLabel; role: CoverRole; more: string; less: string }[]): string => {
+            const sides = entries.map(
+                ({ label, role, more, less }) => `${tok(label)} ${role === 'DEF' ? 'defends' : 'attacks'} more: ${more} to ${less}.`,
+            );
+            const roles = [...new Set(entries.map((entry) => entry.role))].join(' or ');
+            return `${sides.join(' ')} Each ${roles} counts 1, and someone who plays ${roles} as second position, ½.`;
+        },
+        linksSentence:(wantsMet: number, wantsTotal: number, avoidsMet: number, avoidsTotal: number): string => {
             const parts: string[] = [];
             if (wantsTotal > 0) parts.push(`Wants kept: ${wantsMet} of ${wantsTotal}, playing together.`);
             if (avoidsTotal > 0) parts.push(`Avoids kept: ${avoidsMet} of ${avoidsTotal}, playing apart.`);
@@ -459,6 +470,9 @@ export const en = {
         scoreAttHelp: 'how evenly the ATT are shared',
         scoreWants: 'One-way wants split',
         scoreCover: 'Teams without DEF or ATT cover',
+        // Defense and attack by side (17/12): the gap past the free half, times its weight.
+        scoreRoles: 'Uneven defense and attack',
+        scoreRolesHelp: (excess: string, points: number): string => `${excess} of gap past the ½, × ${points}`,
         // The owner's side, about 1 point of Power weaker (2/12): what it lacks, times its weight.
         scoreOwner: 'Owner bias margin',
         scoreOwnerHelp: (short: string, wanted: number, points: number): string => `${short} Power short of ${wanted}, × ${points}`,
@@ -471,6 +485,7 @@ export const en = {
             att: 'ATT spread',
             wants: 'one-way wants',
             cover: 'DEF/ATT cover',
+            roles: 'defense and attack by side',
             owner: 'the owner bias margin',
         },
         scoreNoEffect: (items: string[]): string => `No effect this time: ${list(items)}.`,
@@ -488,6 +503,7 @@ export const en = {
             wants: (count: number): string => (count === 1 ? 'splits 1 one-way want' : `splits ${count} one-way wants`),
             cover: (count: number): string =>
                 count === 1 ? 'leaves 1 team without DEF or ATT cover' : `leaves ${count} teams without DEF or ATT cover`,
+            roles: 'leaves defense or attack more uneven',
             owner: 'leaves less owner bias margin',
         },
         noSecond: 'No second option available under current constraints.',

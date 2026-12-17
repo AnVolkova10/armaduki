@@ -103,6 +103,7 @@ function givenUpWords(givesUp: TeamOptionComparison['givesUp'], t: Dict): string
     return [
         givesUp.wants > 0 ? t.result.givesUp.wants(givesUp.wants) : null,
         givesUp.cover > 0 ? t.result.givesUp.cover(givesUp.cover) : null,
+        givesUp.roles ? t.result.givesUp.roles : null,
         givesUp.owner ? t.result.givesUp.owner : null,
     ].filter((item): item is string => item !== null);
 }
@@ -560,6 +561,21 @@ export function Analysis({
                 .map(({ label, side }) => t.result.coverSentence(label, cover.role, side.second)),
         )
         .join(' ');
+    // Defense and attack by side, second positions at ½ (17/12): only where it took something off.
+    const rolesEntries = (report.roles?.roles ?? [])
+        .filter((entry) => entry.excess > 0)
+        .map((entry) => {
+            const first = entry.team1 > entry.team2;
+            return {
+                label: (first ? 'T1' : 'T2') as TeamLabel,
+                role: entry.role,
+                more: formatValue(first ? entry.team1 : entry.team2, mark),
+                less: formatValue(first ? entry.team2 : entry.team1, mark),
+            };
+        });
+    const positionsSentence = [coverSentence, rolesEntries.length > 0 ? t.result.rolesSentence(rolesEntries) : '']
+        .filter(Boolean)
+        .join(' ');
 
     const times = (value: number, weight: number) => t.result.scoreTimes(formatValue(value, mark), weight);
     // How even the teams are: the score and its level come from these.
@@ -596,6 +612,17 @@ export function Analysis({
                         name: t.result.scoreCover,
                         detail: times(report.cover.roles.reduce((sum, cover) => sum + cover.avoidable, 0), report.cover.penaltyEach),
                         value: formula.coverPref,
+                    }]
+                  : []),
+              ...(formula.rolesPref !== null && report.roles
+                  ? [{
+                        short: 'roles' as const,
+                        name: t.result.scoreRoles,
+                        detail: t.result.scoreRolesHelp(
+                            formatValue(report.roles.roles.reduce((sum, entry) => sum + entry.excess, 0), mark),
+                            report.roles.penaltyEach,
+                        ),
+                        value: formula.rolesPref,
                     }]
                   : []),
               ...(formula.ownerPref !== null && report.owner
@@ -684,9 +711,9 @@ export function Analysis({
                             <strong>{t.result.lead.att}.</strong> <TeamText text={t.result.attSentence(att.team1, att.team2)} t={t} />
                         </li>
                     )}
-                    {coverSentence && (
+                    {positionsSentence && (
                         <li>
-                            <strong>{t.result.lead.cover}.</strong> <TeamText text={coverSentence} t={t} />
+                            <strong>{t.result.lead.cover}.</strong> <TeamText text={positionsSentence} t={t} />
                         </li>
                     )}
                     {!balanceOnly && (

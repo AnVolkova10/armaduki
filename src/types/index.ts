@@ -161,6 +161,19 @@ export interface CoverReport {
   avoidable: number;
 }
 
+/**
+ * How much of a role each side has (17/12): a DEF or an ATT counts 1, someone who plays it as second
+ * position ½ (a GK in goal never counts). In points.
+ */
+export interface RoleWeightReport {
+  role: CoverRole;
+  team1: number;
+  team2: number;
+  /** What the gap has beyond the half point it is allowed, in points: what the preference charges for. */
+  excess: number;
+  adjustment: number;
+}
+
 /** The teammates on one side of a split (Sprint 11). */
 export interface SideTeammates {
   /** Pairs of players on the side who share a team, each counted once. */
@@ -185,12 +198,14 @@ export interface AnalysisReport {
     gkPref: number | null;
     attPref: number;
     /**
-     * How even the teams are: the total before the one-way wants and the cover. The level is read
-     * from it, and it is the «Score» the app shows (2/12).
+     * How even the teams are: the total before the preferences (one-way wants, cover, defense and
+     * attack, the owner's margin). The level is read from it, and it is the «Score» the app shows (2/12).
      */
     level: number;
     wantsPref: number | null;
     coverPref: number | null;
+    /** Defense and attack by side, counting second positions (17/12). */
+    rolesPref: number | null;
     /** The owner's margin (2/12): null when the owner is not among the ten. */
     ownerPref: number | null;
     /** What the generator ranks the splits by: the level and the preferences. */
@@ -242,6 +257,12 @@ export interface AnalysisReport {
   };
   /** DEF and ATT cover through second positions. Null when nobody among the ten has one of them. */
   cover: { penaltyEach: number; adjustment: number; roles: CoverReport[] } | null;
+  /**
+   * Defense and attack shared between the sides, counting second positions at ½ (Ángela, 17/12): a
+   * preference, `penaltyEach` per point of gap beyond `free`. Only the roles someone among the ten
+   * plays as second position; null when none.
+   */
+  roles: { penaltyEach: number; free: number; adjustment: number; roles: RoleWeightReport[] } | null;
   /** Only when no split met every rule. */
   fallback: FallbackReport | null;
 }
@@ -287,10 +308,10 @@ export interface TeamOptionComparison {
   /**
    * When the second option is more even than the first (2/12, in whole points as the app shows
    * them), the preferences it gives up, which is why it comes second: how many one-way wants it
-   * splits, how many teams it leaves without cover, and whether it leaves the owner less margin,
-   * where it is worse. Null otherwise.
+   * splits, how many teams it leaves without cover, whether it leaves defense or attack more uneven
+   * (17/12) and whether it leaves the owner less margin, where it is worse. Null otherwise.
    */
-  givesUp: { wants: number; cover: number; owner: boolean } | null;
+  givesUp: { wants: number; cover: number; roles: boolean; owner: boolean } | null;
   ratingDiffDelta: number;
   socialDelta: number;
   movedToTeam1: string[];

@@ -12,10 +12,11 @@ import {
   OWNER_MARGIN,
   OWNER_MARGIN_POINTS,
   POWER_GAP_POINTS,
+  ROLE_GAP_POINTS,
   TEAMMATE_PAIR_POWER,
   type RankableSplit,
 } from '../src/services/teamGenerator.ts';
-import type { GeneratedTeamOption, Person } from '../src/types/index.ts';
+import type { Attributes, GeneratedTeamOption, Person } from '../src/types/index.ts';
 
 function player(id: number, overrides: Partial<Person> = {}): Person {
   return {
@@ -171,7 +172,8 @@ test('a second option more even than the first says what it gives up', () => {
   assert.equal(teamOf(result.primary, '4'), teamOf(result.primary, '3'));
   assert.deepEqual([result.primary.report.formula.level, result.primary.score], [60, 60]);
   assert.deepEqual([result.secondary!.report.formula.level, result.secondary!.score], [100, 60]);
-  assert.deepEqual(result.comparison?.givesUp, { wants: 1, cover: 0, owner: false });
+  // Nobody has a second position here, so defense and attack (17/12) never come into it.
+  assert.deepEqual(result.comparison?.givesUp, { wants: 1, cover: 0, roles: false, owner: false });
   assert.equal(result.comparison?.scoreDelta, 0, 'the order is by the total, never the level');
 
   // Less even second options give up nothing worth saying.
@@ -503,7 +505,10 @@ test('the cover gives way when it would make the teams much more uneven, and the
 
   assert.equal(teamOf(result.primary, '2'), teamOf(result.primary, '3'));
   assert.equal(report.formula.coverPref, -COVER_PENALTY);
-  assert.equal(result.primary.score, 100 - COVER_PENALTY);
+  // Since 17/12 that side also defends more, 1.5 to 0: one point past the free half, −20. Apart,
+  // the teams would be 8 points of Power apart (−80), so they still go together.
+  assert.equal(report.formula.rolesPref, -ROLE_GAP_POINTS);
+  assert.equal(result.primary.score, 100 - COVER_PENALTY - ROLE_GAP_POINTS);
   assert.equal(report.cover?.roles[0].avoidable, 1);
   assert.equal(report.balanceLabel, 'highlyBalanced', 'the teams are even; the cover is not about that');
   assert.match(result.primary.explanation ?? '', /coverPref\(-15\)/);
@@ -538,6 +543,114 @@ test('without second positions there is no cover preference at all', () => {
   assert.equal(result.primary.report.cover, null);
   assert.equal(result.primary.report.formula.coverPref, null);
   assert.doesNotMatch(result.primary.explanation ?? '', /coverPref|cover \(second positions/);
+});
+
+// ---------------------------------------------------------------------------
+// Second positions count, at ½ (Ángela, 17/12): defense and attack by side, a preference.
+// ---------------------------------------------------------------------------
+
+test('her case: a DEF and two who also defend on one side, nobody on the other, costs 30 on top of the cover', () => {
+  // Everyone rated 5: the split is level whatever it is. ROJO defends 1 + ½ + ½ = 2, NEGRO 0: a gap
+  // of 2, 1.5 past the free half, × 20 = 30. NEGRO is also left without anyone who defends: −15.
+  const pool = evenPool({ 2: { role: 'DEF' }, 3: { secondaryRole: 'DEF' }, 4: { secondaryRole: 'DEF' } });
+  const red = [1, 2, 3, 4, 5].map((id) => byId(pool, id));
+  const black = [6, 7, 8, 9, 11].map((id) => byId(pool, id));
+  const { report, score } = analyzeSplit(red, black)!;
+
+  assert.deepEqual(report.roles, {
+    penaltyEach: ROLE_GAP_POINTS,
+    free: 0.5,
+    adjustment: -30,
+    roles: [{ role: 'DEF', team1: 2, team2: 0, excess: 1.5, adjustment: -30 }],
+  });
+  assert.equal(report.formula.rolesPref, -30);
+  assert.equal(report.formula.coverPref, -COVER_PENALTY);
+  // A preference: how even the teams are does not change, only the ranking.
+  assert.equal(report.formula.level, 100);
+  assert.equal(report.balanceLabel, 'highlyBalanced');
+  assert.equal(score, 100 - COVER_PENALTY - 30);
+
+  // The generator does not pick it: the DEF on one side, the two who also defend on the other (1 to 1).
+  const { primary } = generateTeams(pool)!;
+  assert.equal(teamOf(primary, '3'), teamOf(primary, '4'));
+  assert.notEqual(teamOf(primary, '2'), teamOf(primary, '3'));
+  assert.equal(primary.report.formula.rolesPref, 0);
+  assert.equal(primary.score, 100);
+  assert.match(primary.explanation ?? '', /\+ rolesPref\(0\)/);
+  assert.match(primary.explanation ?? '', /DEF by side \(main 1, second position 0\.5; preference, -20 per point of gap beyond 0\.5\): T1 1 vs T2 1, adjustment 0\./);
+});
+
+test('the same split without second positions has the same level, and nothing to charge', () => {
+  const plain = evenPool({ 2: { role: 'DEF' } });
+  const seconds = evenPool({ 2: { role: 'DEF' }, 3: { secondaryRole: 'DEF' }, 4: { secondaryRole: 'DEF' } });
+  const sides = (pool: Person[]) => [[1, 2, 3, 4, 5], [6, 7, 8, 9, 11]].map((ids) => ids.map((id) => byId(pool, id)));
+  const [a1, a2] = sides(plain);
+  const [b1, b2] = sides(seconds);
+
+  assert.equal(analyzeSplit(a1, a2)!.report.formula.level, analyzeSplit(b1, b2)!.report.formula.level);
+  assert.equal(analyzeSplit(a1, a2)!.report.roles, null);
+  assert.equal(analyzeSplit(a1, a2)!.report.formula.rolesPref, null);
+});
+
+test('half a point of gap is free, and each half beyond costs 10', () => {
+  // ATT: one ATT and one who also attacks. Apart, 1 to ½: free. Together, 1.5 to 0: −20.
+  const pool = evenPool({ 4: { role: 'ATT' }, 5: { secondaryRole: 'ATT' } });
+  const apart = analyzeSplit([1, 2, 3, 4, 7].map((id) => byId(pool, id)), [6, 5, 8, 9, 11].map((id) => byId(pool, id)))!;
+  const together = analyzeSplit([1, 2, 3, 4, 5].map((id) => byId(pool, id)), [6, 7, 8, 9, 11].map((id) => byId(pool, id)))!;
+
+  assert.deepEqual(apart.report.roles?.roles, [{ role: 'ATT', team1: 1, team2: 0.5, excess: 0, adjustment: 0 }]);
+  assert.equal(apart.report.formula.rolesPref, 0);
+  assert.deepEqual(together.report.roles?.roles, [{ role: 'ATT', team1: 1.5, team2: 0, excess: 1, adjustment: -20 }]);
+});
+
+test('a keeper whose second position is DEF counts nothing: they are in goal', () => {
+  // P1 keeps goal and also plays DEF; P3 also defends. P1 and the DEF on one side, P3 on the other:
+  // 1 to ½, free. If P1 counted ½, it would be 1.5 to ½ and cost 10.
+  const pool = evenPool({ 1: { secondaryRole: 'DEF' }, 2: { role: 'DEF' }, 3: { secondaryRole: 'DEF' } });
+  const { report } = analyzeSplit([1, 2, 4, 5, 7].map((id) => byId(pool, id)), [6, 3, 8, 9, 11].map((id) => byId(pool, id)))!;
+
+  assert.deepEqual(report.roles?.roles, [{ role: 'DEF', team1: 1, team2: 0.5, excess: 0, adjustment: 0 }]);
+  // Only the keeper with a second DEF: the preference is off, like the cover.
+  const onlyKeeper = generateTeams(evenPool({ 1: { secondaryRole: 'DEF' }, 2: { role: 'DEF' } }))!;
+  assert.equal(onlyKeeper.primary.report.roles, null);
+  assert.equal(onlyKeeper.primary.report.formula.rolesPref, null);
+});
+
+test('with main positions alone, an odd number of DEF or ATT costs nothing', () => {
+  // Three DEF and three ATT: one side always has one more of each, and the rules already spread them.
+  const pool = evenPool({ 2: { role: 'DEF' }, 3: { role: 'DEF' }, 4: { role: 'DEF' }, 5: { role: 'ATT' }, 7: { role: 'ATT' }, 8: { role: 'ATT' } });
+  const { primary } = generateTeams(pool)!;
+
+  assert.equal(primary.report.roles, null);
+  assert.equal(primary.report.formula.rolesPref, null);
+  assert.doesNotMatch(primary.explanation ?? '', /rolesPref|by side \(main 1/);
+});
+
+test('a second option that leaves defense or attack more uneven says so', () => {
+  // P1, P5 and P7 want each other, and so do P6, P8 and P9: only P2 (DEF), P3 and P4 (who also
+  // defend) and P11 move. Everyone is rated 5; four attributes make the splits differ a little.
+  // P3 and P4 against P2 and P11 defend 1 to 1 and are 86.7 even. P4 and P11 against P2 and P3 are
+  // more even (93.7) but defend ½ to 1.5: −10, so 83.7, and they come second.
+  const attrs = (moved: Partial<Attributes>): Attributes => ({ ...(player(0).attributes as Attributes), ...moved });
+  const pool = evenPool({
+    1: { wantsWith: ['5'] },
+    5: { wantsWith: ['1', '7'] },
+    7: { wantsWith: ['5'], attributes: attrs({ stamina: 'high' }) },
+    6: { wantsWith: ['8'] },
+    8: { wantsWith: ['6', '9'] },
+    9: { wantsWith: ['8'] },
+    2: { role: 'DEF', attributes: attrs({ control: 'high' }) },
+    3: { secondaryRole: 'DEF' },
+    4: { secondaryRole: 'DEF', attributes: attrs({ passing: 'low' }) },
+    11: { attributes: attrs({ control: 'high' }) },
+  });
+  const result = generateTeams(pool)!;
+
+  assert.equal(teamOf(result.primary, '3'), teamOf(result.primary, '4'));
+  assert.equal(result.primary.report.formula.rolesPref, 0);
+  assert.equal(result.secondary!.report.formula.rolesPref, -10);
+  assert.ok(Math.floor(result.secondary!.report.formula.level) > Math.floor(result.primary.report.formula.level));
+  assert.deepEqual(result.comparison?.givesUp, { wants: 0, cover: 0, roles: true, owner: false });
 });
 
 // ---------------------------------------------------------------------------

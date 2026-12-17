@@ -57,7 +57,7 @@ A plain-language walkthrough in Spanish, including how the fallback worked befor
   - for teams without a GK role, each `good` emergency keeper adds a small bonus
   - `low` counts as a capable emergency keeper but does not add bonus or penalty
   - fallback splits get a penalty when a team without GK role has fewer than `2` capable emergency keepers
-  - broken one-way wants subtract `ONE_WAY_WANT_PENALTY` each, teams left without DEF or ATT cover `COVER_PENALTY` each, and the owner's margin (below) what it lacks: these are preferences, so they only rank the splits. Since 2/12 the score the app shows, and its level, leave them out; the analysis lists them after the score, with their own total, and says what keeping each broken one-way want would have cost
+  - broken one-way wants subtract `ONE_WAY_WANT_PENALTY` each, teams left without DEF or ATT cover `COVER_PENALTY` each, defense and attack by side (since 17/12: a DEF or ATT counts 1, someone who plays it as second position `SECOND_POSITION_WEIGHT` ½, a GK nothing) `ROLE_GAP_POINTS` (20) per point of gap beyond `ROLE_GAP_FREE` (½), only for the roles someone among the ten plays as second position, and the owner's margin (below) what it lacks: these are preferences, so they only rank the splits. Since 2/12 the score the app shows, and its level, leave them out; the analysis lists them after the score, with their own total, and says what keeping each broken one-way want would have cost
   - ties: higher social satisfaction (met wants + met dislikes) first, then smaller rating gap, then a fixed order by ids
 - Owner bias:
   - player ID from `VITE_OWNER_ID` is forced into the lower/equal `Power` team
