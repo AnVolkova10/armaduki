@@ -675,6 +675,17 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 5. **Un partido guardado:** abrilo en «Partidos» y mirá su análisis: cuenta con los equipos de hoy. En «Estadísticas» → «La app», cada partido ya lo cuenta.
 6. Si el plusito te parece mucho o poco, decime: es un solo número.
 
+## Cierre de la v3 - Lo de Notion (17/12)
+
+Bugs y cositas que Ángela anotó en su Notion para cerrar la v3. Se copiaron acá el 17/12, sin nombres, y la página de Notion quedó en blanco con el título «TODO v4». Las capturas se describen en palabras: tenían nombres reales.
+
+- [ ] **Las pills de ROJO y NEGRO.** Hoy son blancas con letra roja o negra. Probar el fondo del color de cada lado con letra blanca, como las de los equipos, y usarlas también en las frases del análisis, donde ROJO y NEGRO van en letras de color: el negro casi no se lee sobre el fondo oscuro.
+- [ ] **La otra opción, con su análisis.** Que «Ver otra opción» también tenga «Análisis completo».
+- [ ] **Positivos y negativos.** En el editor del partido cada columna es un contador «− n +», y en negativos el «+» para sumar uno confunde. Ángela (17/12): que cada jugadorx pueda tener positivos y negativos, no un número que sube y baja; con color y una forma clara de borrar lo que se sumó. Claude propone opciones.
+- [ ] **Que el segundo puesto DEF valga.** La captura: un armado con lxs tres que defienden del mismo lado (una DEF y dos con DEF de segundo puesto) y del otro lado solo atacantes. Las reglas miran solo el puesto principal. Ángela (17/12): que valga, pero menos que el puesto principal, y quizás como preferencia y no como regla. Se charla con números.
+- [ ] **Goles en contra.** Cómo anotarlos. Ángela (17/12): sin cargar más la pantalla, que ya está muy cargada; va al final, después de positivos y negativos, con propuestas de Claude.
+- [x] **Torneo de verano** → a la v4 (Ángela, 17/12): un creador de torneos, otra función de la app. El primero, un cuadrangular este verano con su equipo como anfitrión.
+
 ## Cosas por cerrar
 
 - [x] **Prioridad del fallback del generador.** Desde el 2/12, el orden de Ángela: owner bias > spread ATT/DEF > límites GK/DEF > avoids > wants mutuos (la primera se cuida primero). Antes: avoids > wants > owner bias > spread ATT/DEF > límites GK/DEF (19/11). Cuando los wants de un solo lado pasen a preferencia, en el segundo lugar quedan solo los mutuos.
