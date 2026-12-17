@@ -11,7 +11,7 @@ import { useRosterLoad } from '../hooks/useRosterLoad';
 import { useT, type Dict } from '../i18n';
 import useAppStore from '../store/useAppStore';
 import type { BalanceLabel, GroupCatalog, MatchSide, Person, TeamCatalog } from '../types';
-import { formatDay, outcomeOf } from '../utils/matches';
+import { formatDay, outcomeOf, teamsLookupOf, type TeamsLookup } from '../utils/matches';
 import {
     EVEN_GAP,
     MIN_MATCHES,
@@ -346,15 +346,18 @@ const UNEVEN_LEVELS: readonly BalanceLabel[] = ['imbalanced', 'veryImbalanced'];
 function AppPart({
     matches,
     teamsById,
+    teamsOf,
     onOpen,
     t,
 }: {
     matches: ReturnType<typeof countedMatches>;
     teamsById: ReadonlyMap<string, TeamCatalog>;
+    /** Today's teams of each player (Sprint 11): who knows whom counts as in the app's result. */
+    teamsOf: TeamsLookup;
     onOpen: (matchId: string) => void;
     t: Dict;
 }) {
-    const { checks, unmeasured } = useMemo(() => appReview(matches), [matches]);
+    const { checks, unmeasured } = useMemo(() => appReview(matches, teamsOf), [matches, teamsOf]);
     const summary = useMemo(() => appSummary(checks), [checks]);
 
     return (
@@ -629,6 +632,7 @@ export function StatsPage() {
     const lines = useMemo(() => playerStats(counted), [counted]);
     const teamsById = useMemo(() => new Map(teamsCatalog.map((team) => [team.teamId, team])), [teamsCatalog]);
     const peopleById = useMemo(() => new Map(people.map((person) => [person.id, person])), [people]);
+    const teamsOf = useMemo(() => teamsLookupOf(people), [people]);
     const nameOfTeam = (teamId: string) => {
         const team = teamsById.get(teamId);
         return team ? team.name || team.teamId : teamId;
@@ -744,7 +748,7 @@ export function StatsPage() {
                 ) : part === 'teams' ? (
                     <TeamsPart teams={teams} lookOf={lookOf} onOpen={(id) => openDetail('team', id)} t={t} />
                 ) : (
-                    <AppPart matches={counted} teamsById={teamsById} onOpen={openMatch} t={t} />
+                    <AppPart matches={counted} teamsById={teamsById} teamsOf={teamsOf} onOpen={openMatch} t={t} />
                 )}
                 {openLine && <PlayerDetail line={openLine} names={names} privacyMode={privacyMode} teamsById={teamsById} onClose={closeDetail} t={t} />}
                 {openTeam && <TeamDetail team={openTeam} names={names} privacyMode={privacyMode} lookOf={lookOf} onClose={closeDetail} t={t} />}

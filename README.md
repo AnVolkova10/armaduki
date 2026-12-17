@@ -51,6 +51,7 @@ A plain-language walkthrough in Spanish, including how the fallback worked befor
   - the fallback splits them `2/1` (fewest GK limit breaks), unless a higher-priority rule forces otherwise
 - Scoring model:
   - since 2/12 each player's strength is their rating moved a little by their attributes: a high adds 2% of the rating per point of importance (pace and stamina 2, shooting, control, passing and defense 1.5, vision and grit 1), a low takes as much; a team's `Power` is the sum, and it decides the owner bias and «stronger» everywhere
+  - since Sprint 11 (17/12), each pair of players on a side who share a team (their `teams` or `primaryTeam`) adds `TEAMMATE_PAIR_POWER` (0.2) to that side's Power: those who play together know each other. It is strength, so it counts in the score, the owner bias and the stats; a saved match is measured with today's teams, since its snapshot keeps none
   - numeric score: 100, minus 10 per point of Power gap, minus each attribute's gap in highs and lows once, by its importance (3.3, 2.5 or 1.7 per high of gap)
   - score also includes soft GK emergency and ATT spread adjustments
   - for teams without a GK role, each `good` emergency keeper adds a small bonus

@@ -358,9 +358,23 @@ export const en = {
             att: 'ATT',
             cover: 'Positions',
             links: 'Links',
+            mates: 'Teammates',
         },
         balanceSentence: (label: BalanceLabel, score: number): string =>
             `${BALANCE_SENTENCE[label]} Score ${signed(score)}: the higher, the more even.`,
+        // Who knows whom from a team, side by side (Sprint 11). Without amounts in privacy mode.
+        matesSentence: (
+            sides: { label: TeamLabel; groups: { team: string | null; names: string[] }[]; plus: string | null }[],
+            each: string | null,
+        ): string => {
+            const side = (entry: (typeof sides)[number]) =>
+                `on ${tok(entry.label)}, ${entry.groups.map((group) => `${list(group.names)}${group.team ? `, from ${group.team}` : ''}`).join(', and ')}${entry.plus ? ` (+${entry.plus} Power)` : ''}`;
+            const text = sides.map(side).join('; ');
+            const rule = each ? `Each pair of teammates on the same side adds ${each} Power.` : 'Each pair of teammates on the same side adds a little Power.';
+            return `${text.charAt(0).toUpperCase()}${text.slice(1)}. ${rule}`;
+        },
+        mateTitle: (entries: { team: string; others: string[] }[]): string =>
+            entries.map((entry, index) => `${index === 0 ? 'Plays' : 'and'} at ${entry.team} with ${list(entry.others)}`).join(', '),
         // Power (2/12): each one's rating, moved a little by the attributes. «Stronger» means this.
         powerSentence: (diff: string, favors: Favors, totals: readonly [string, string] | null): string => {
             const detail = totals ? ` (${totals[0]} to ${totals[1]})` : '';

@@ -64,6 +64,15 @@ const COVER_ROLES: CoverRole[] = ['DEF', 'ATT'];
 export const OWNER_MARGIN = 1;
 export const OWNER_MARGIN_POINTS = 20;
 
+// Sprint 11, Ángela's idea (17/12): those who play together in a real team know each other, and on
+// the same side there are more passes and more understanding, so that side is a little stronger.
+// Each pair of players on a side who share a team adds this much Power to it (in rating points):
+// three teammates together are 3 pairs, +0.6; four, 6 pairs, +1.2; five, 10 pairs, +2. Knowing
+// someone on the other side helps both sides, so it does not count. It is strength, not a wish to
+// keep them together: the generator does not join or split them on purpose, it balances them.
+export const TEAMMATE_PAIR_POWER = 0.2;
+const TEAMMATE_PAIR_UNITS = Math.round(TEAMMATE_PAIR_POWER * 100);
+
 // Not "lower score": the runner-up can tie on score and lose on social satisfaction or rating gap.
 const SECONDARY_OPTION_REASON =
   'Next best split under the same rules. Ranking: score, then social satisfaction, then rating gap.';
@@ -82,8 +91,13 @@ const OWNER_ID = resolveOwnerId(import.meta.env?.VITE_OWNER_ID);
 interface TeamStats {
   /** The ratings added up, as Ángela gave them. */
   rating: number;
-  /** The players' strength added up, in hundredths of a rating point (see strengthUnits). */
+  /**
+   * The players' strength added up, in hundredths of a rating point (see strengthUnits), with the
+   * plus of the teammates on the side (Sprint 11).
+   */
   strength: number;
+  /** Pairs of players on the side who share a team. */
+  teammatePairs: number;
   /** Per attribute, the highs minus the lows. */
   attributes: Record<keyof Attributes, number>;
 }
@@ -290,13 +304,43 @@ function strengthUnits(player: Person): number {
   return Math.round(player.rating * percent);
 }
 
+/** The teams someone plays in: their teams and their main one, like a team's squad in a match. */
+function teamsOfPlayer(player: Person): ReadonlySet<string> {
+  return new Set([...(player.teams ?? []), ...(player.primaryTeam ? [player.primaryTeam] : [])].filter(Boolean));
+}
+
+/**
+ * Teammates on one side (Sprint 11): the pairs of its players who share a team, once even when
+ * they share two, and per team with two or more of them there, who they are (in the side's order).
+ */
+export function teammatesOn(players: readonly Person[]): { pairs: number; groups: { teamId: string; ids: string[] }[] } {
+  const teams = players.map(teamsOfPlayer);
+  let pairs = 0;
+  for (let i = 0; i < players.length; i++) {
+    for (let j = i + 1; j < players.length; j++) {
+      if ([...teams[i]].some((teamId) => teams[j].has(teamId))) pairs += 1;
+    }
+  }
+  const byTeam = new Map<string, string[]>();
+  players.forEach((player, index) => {
+    for (const teamId of teams[index]) byTeam.set(teamId, [...(byTeam.get(teamId) ?? []), player.id]);
+  });
+  const groups = [...byTeam.entries()]
+    .filter(([, ids]) => ids.length >= 2)
+    .map(([teamId, ids]) => ({ teamId, ids }))
+    .sort((a, b) => b.ids.length - a.ids.length || a.teamId.localeCompare(b.teamId));
+  return { pairs, groups };
+}
+
 function calculateTeamStats(players: Person[]): TeamStats {
   const attributes = Object.fromEntries(
     ATTRIBUTE_KEYS.map((key) => [key, players.reduce((sum, player) => sum + attributeUnit(player.attributes?.[key]), 0)]),
   ) as Record<keyof Attributes, number>;
+  const teammatePairs = teammatesOn(players).pairs;
   return {
     rating: players.reduce((sum, player) => sum + player.rating, 0),
-    strength: players.reduce((sum, player) => sum + strengthUnits(player), 0),
+    strength: players.reduce((sum, player) => sum + strengthUnits(player), 0) + TEAMMATE_PAIR_UNITS * teammatePairs,
+    teammatePairs,
     attributes,
   };
 }
@@ -306,8 +350,9 @@ function calculateTeamPowerFromStats(stats: TeamStats): number {
 }
 
 /**
- * A team's Power: the strength of its players added up (2/12). «Stronger» means this in the whole
- * app: the owner bias, the result's Power, and the side «Is the app right?» favours.
+ * A team's Power: the strength of its players added up (2/12), plus a little for each pair who
+ * know each other from a team (Sprint 11). «Stronger» means this in the whole app: the owner bias,
+ * the result's Power, and the side «Is the app right?» favours.
  */
 export function calculateTeamPower(players: Person[]): number {
   return calculateTeamPowerFromStats(calculateTeamStats(players));
@@ -1131,7 +1176,7 @@ function createAnalysisExplanation(evaluation: SplitEvaluation, fallbackSection?
 - Favors marker: each balance line shows Favors: T1, T2, or Even.
 
 [Balance]
-- Power (the ratings, each moved by its attributes): T1 (${fmt(power1)}) vs T2 (${fmt(power2)}) -> Diff: ${fmt(balance.powerDiff)} -> Favors: ${getFavored(power1, power2)}
+- Power (the ratings, each moved by its attributes): T1 (${fmt(power1)}) vs T2 (${fmt(power2)}) -> Diff: ${fmt(balance.powerDiff)} -> Favors: ${getFavored(power1, power2)}${stats1.teammatePairs + stats2.teammatePairs > 0 ? `\n- Teammates (pairs who share a team, +${TEAMMATE_PAIR_POWER} Power each, inside Power): T1 ${stats1.teammatePairs} vs T2 ${stats2.teammatePairs}` : ''}
 - Rating: T1 (${stats1.rating}) vs T2 (${stats2.rating}) -> Diff: ${ratingDiff} -> Favors: ${ratingFavored}
 ${attributeLines}
 
@@ -1391,6 +1436,19 @@ function buildKeeperReport(profile: TeamGKProfile, breakdown: TeamGKScoreBreakdo
   };
 }
 
+/** Who knows whom from a team, side by side (Sprint 11). Null when no pair on either side shares a team. */
+function buildTeammatesReport(team1Players: Person[], team2Players: Person[]): AnalysisReport['teammates'] {
+  const side = (players: Person[]) => {
+    const { pairs, groups } = teammatesOn(players);
+    const nicknameOf = new Map(players.map((player) => [player.id, player.nickname]));
+    return { pairs, groups: groups.map(({ teamId, ids }) => ({ teamId, nicknames: ids.map((id) => nicknameOf.get(id) ?? id) })) };
+  };
+  const team1 = side(team1Players);
+  const team2 = side(team2Players);
+  if (team1.pairs === 0 && team2.pairs === 0) return null;
+  return { plusEach: TEAMMATE_PAIR_POWER, team1, team2 };
+}
+
 function buildAnalysisReport(evaluation: SplitEvaluation, fallback: FallbackReport | null): AnalysisReport {
   const {
     score,
@@ -1457,6 +1515,7 @@ function buildAnalysisReport(evaluation: SplitEvaluation, fallback: FallbackRepo
           penaltyEach: OWNER_MARGIN_POINTS,
         }
       : null,
+    teammates: buildTeammatesReport(team1Players, team2Players),
     power: {
       team1: power1,
       team2: power2,

@@ -26,7 +26,7 @@ Prueba todos los repartos posibles de lxs 10 elegidxs en dos equipos de 5 (son 1
 Arranca en 100 y resta lo desparejo. Así desde el 2/12, el primer ajuste con resultados (abajo, «Lo que cambió el 2/12»):
 
 - **La importancia de cada atributo**, la misma de la primera versión: pace y stamina 2; shooting, control, passing y defense 1,5; vision y grit 1.
-- **Power (la fuerza):** el rating de cada jugadorx, un poco más o menos según sus atributos (la idea de Ángela: el rating como multiplicador). Cada alto suma el 2% del rating por punto de importancia, y cada bajo resta lo mismo: un alto en pace suma el 4%, en passing el 3%, en vision el 2%. Una de 8 con pace alto vale 8,32. El Power de un equipo es la suma. «Más fuerte» quiere decir esto en toda la app: el owner bias, el Power del resultado, «a favor de» en las estadísticas.
+- **Power (la fuerza):** el rating de cada jugadorx, un poco más o menos según sus atributos (la idea de Ángela: el rating como multiplicador). Cada alto suma el 2% del rating por punto de importancia, y cada bajo resta lo mismo: un alto en pace suma el 4%, en passing el 3%, en vision el 2%. Una de 8 con pace alto vale 8,32. El Power de un equipo es la suma, más un plusito por cada par de su lado que juega en un mismo equipo (desde el Sprint 11, abajo, «Lxs que se conocen»). «Más fuerte» quiere decir esto en toda la app: el owner bias, el Power del resultado, «a favor de» en las estadísticas.
 - **La diferencia de Power:** −10 por cada punto.
 - **Los estilos:** para que cada atributo quede repartido, por cada uno se cuenta la diferencia de altos menos bajos entre los equipos, una sola vez y por su importancia: cada alto (o bajo) de diferencia resta 3,3 en pace y stamina, 2,5 en los técnicos y 1,7 en vision y grit.
 - **Arquerxs:** en un equipo sin GK, +4 por cada `good` y −12 por cada arquerx que falte para llegar a 2.
@@ -45,6 +45,13 @@ Arranca en 100 y resta lo desparejo. Así desde el 2/12, el primer ajuste con re
   - Cada punto que le falte a ese margen resta 20 (`OWNER_MARGIN_POINTS`). Tiene que ser más que los 10 de un punto de diferencia de Power: si no, nunca convendría dejarla más débil.
   - Lo que falta nunca pasa de 1 punto: quedar en el equipo más fuerte ya rompe la regla.
   - Medido como los wants, en las mismas 240 tandas y con el generador de verdad: su margen pasa de medio punto a 1 en la mediana (1 o más en la mitad de las tandas; antes, en 1 de cada 5). Los equipos salen parejos o mejor 99 de cada 100 veces, igual que antes. Muy parejos, 79 de cada 100 sin wants (antes 84) y 64 con un want en juego (antes 68).
+- **Lxs que se conocen** (Sprint 11, la idea de Ángela, 17/12): lxs que juegan juntxs en un equipo real se conocen, y del mismo lado hay más pases y más entendimiento, así que ese lado es un poco más fuerte.
+  - Cada par de un mismo lado que comparte un equipo (sus equipos o el principal; si comparten dos, cuenta una vez) suma 0,2 de Power a ese lado (`TEAMMATE_PAIR_POWER`). Tres que se conocen son 3 pares, +0,6; cuatro, 6 pares, +1,2; cinco, 10 pares, +2.
+  - Conocer a alguien del otro lado vale para los dos equipos y se cancela, así que no cuenta.
+  - Es fuerza, no una preferencia: entra en el Power, así que lo usan la diferencia de Power del score, el owner bias y su margen, «a favor de» y «¿Acierta la app?». El generador no lxs junta ni lxs separa a propósito: compensa, y el lado con más compañerxs recibe un poco menos de rating.
+  - Medido con su plantel y el generador de verdad (250 tandas al azar con ella, solo lectura): cambia el armado 25 de cada 100 veces; su lado nunca queda más fuerte contando a sus compañerxs (antes pasaba en 10 de 250, porque no se veía); sus compañerxs caen con ella 34 de cada 100 veces en vez de 39; muy parejo, 78 de cada 100, y parejo o mejor, todas.
+  - En sus partidos reales hay más compañerxs juntxs que en las tandas al azar: en sus mezclas hubo lados con 5 de un mismo equipo. Con lxs diez de sus 5 mezclas guardadas, el armado cambia en 4 y todas siguen por lo menos parejas.
+  - El 0,2 es una primera idea; se revisa con unos 20 partidos, en «¿Acierta la app?».
 
 Desde el Sprint 5, el generador devuelve el análisis también como datos (`report`, además del texto de siempre), y la app arma las frases con ellos, en inglés o en castellano. El análisis empieza con frases y muestra la cuenta línea por línea, solo con lo que movió el score (lo que no sumó ni restó se nombra en una frase); muestra también el balance de cada atributo, lxs arquerxs, el reparto de ATT y la **social satisfaction**: el porcentaje de wants y avoids cumplidos. La social satisfaction no suma al score, pero desempata. Si hay wants de un solo lado, el análisis dice cuántos se respetaron y cuáles se rompieron.
 
@@ -101,7 +108,7 @@ El orden de la revisión lo propuso Claude y Ángela lo aprobó el 19/11/2026; e
 - Devuelve todas las reglas fuertes que aplican, cumplidas o rotas, con los mismos detalles que el fallback, y la app dice cuáles rompe ese armado. Un armado a mano no es un fallback: no tiene causas ni orden en que ceden las reglas.
 - Solo mide 5 contra 5, como el generador. Con otro tamaño no hay análisis.
 
-Un partido guardado se mide con lxs jugadorxs como estaban ese día (la foto en la pestaña `MatchPlayers`), así no cambia cuando después cambian los ratings.
+Un partido guardado se mide con lxs jugadorxs como estaban ese día (la foto en la pestaña `MatchPlayers`), así no cambia cuando después cambian los ratings. Los equipos de cada unx no están en la foto: desde el Sprint 11 se toman los de hoy, así que si alguien cambia de equipo, sus partidos viejos se miden con el nuevo, y alguien borradx de la lista no tiene equipos.
 
 ## Ideas para mejorarlo
 
@@ -117,5 +124,5 @@ Charladas con Ángela el 19/11/2026. Lo que se hace está en el Sprint 2 del TOD
   - **Formación ideal: no se agrega (19/11).** Con los roles de hoy no sería un buen criterio. Se puede repensar con el segundo puesto.
   - **Segundo puesto: hecho (Sprint 6).** Las reglas miran solo el puesto principal; el segundo suma la cobertura de DEF y ATT al score (arriba). Quedan para más adelante qué hacer con FLEX y que el generador decida en qué puesto juega cada unx dentro de su equipo (ver «Cosas por cerrar» en el TODO).
 - **Variedad: más adelante** (backlog): «otro reparto» entre los casi iguales, o no repetir los equipos de la última fecha.
-- **Bonus por mismo equipo:** Sprint 11.
+- **Lxs que se conocen: hecho (Sprint 11).** La primera idea era un +1 al score por cada pareja de un mismo equipo que quedara junta, para juntarlxs. Ángela explicó que no era eso: juntxs rinden más, así que es fuerza y entra en el Power (arriba).
 - **Suplentes y otros tamaños** (backlog): con 12 o 14 jugadorxs hay más repartos para probar, pero sigue siendo rápido.

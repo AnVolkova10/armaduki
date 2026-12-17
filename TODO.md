@@ -644,23 +644,37 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 6. **El armado con tu avoid y las 4 ATT:** ahora cede el avoid, las ATT van 2 y 2 y vos seguís en el equipo más débil. Abajo del bloque dice «Si chocan, se cuidan en este orden (la última es la primera que cede)», con tu orden.
 7. Si algo no te cierra, decime qué.
 
-## Sprint 11 - Lxs que se conocen
+## Sprint 11 - Lxs que se conocen (hecho, falta tu prueba)
 
-Objetivo, charlado con Ángela el 16 y el 17/12: lxs que juegan juntxs en un equipo real se conocen. Del mismo lado hay más pases y más entendimiento, así que ese lado es un poco más fuerte, y la app suma ese plusito a la fuerza al emparejar. Conocer a alguien del otro lado vale para los dos equipos y se cancela: solo cuenta del mismo lado. Lo marcado con su nombre lo decidió Ángela; el resto son defaults de Claude.
+Objetivo, charlado con Ángela el 16 y el 17/12: lxs que juegan juntxs en un equipo real se conocen. Del mismo lado hay más pases y más entendimiento, así que ese lado es un poco más fuerte, y la app suma ese plusito a la fuerza al emparejar. Conocer a alguien del otro lado vale para los dos equipos y se cancela: solo cuenta del mismo lado. Lo marcado con su nombre lo decidió Ángela; el resto son defaults de Claude («hacé el sprint 11», 17/12).
 
 No es una preferencia para juntarlxs, que era la primera idea (F2-10.1: +1 al score por pareja junta). La app no lxs junta ni lxs separa a propósito: compensa. Y con el score del 2/12, un punto es una décima de Power, así que el +1 casi no cambiaba nada.
 
-- [ ] **El plusito** (Ángela, 17/12: «va por ahí»): por cada par de compañerxs del mismo lado, más Power para ese lado. Default: 0,2 por par, contando pares (3 que se conocen son 3 pares; 2, uno) y cualquier equipo que compartan.
-  - Con su plantel (242 tandas al azar con ella, solo lectura): con 0,2 cambia el armado 15 de cada 100 veces; con 0,3, 24; con 0,5, 36.
-  - Quiénes quedan del mismo lado casi no cambia (40 de cada 100 pares hoy, 41 con el plusito): el lado con más compañerxs recibe un poco menos de rating.
-- [ ] **«Más fuerte» lo incluye** (default): el plusito entra en el Power, así que lo usan el balance, el owner bias y su margen, «a favor de» y «¿Acierta la app?». Si sus compañerxs caen con ella, su lado cuenta un poco más fuerte.
-- [ ] **Los partidos guardados** (default): la foto de cada partido no guarda los equipos de cada unx, así que se miden con los equipos de hoy, sin publicar el backend.
-- [ ] **Cómo se ve** (default: A y B):
-  - A, en el análisis: «Se conocen: en ROJO, 3 de Celestes; en NEGRO, 2 de Violetas», y el Power ya lo incluye;
-  - B, en el resultado: un puntito del color del equipo al lado de quien tiene compañerxs de su lado;
-  - la otra opción era una etiqueta chiquita en el encabezado de cada equipo, «ROJO · 3 se conocen» (C).
-- [ ] Tests, prueba en Edge contra la API local y a escala real, y la medición con su plantel.
+- [x] **El plusito** (Ángela, 17/12: «va por ahí»): cada par de un mismo lado que comparte un equipo (sus equipos o el principal; si comparten dos, cuenta una vez) suma 0,2 de Power a ese lado (`TEAMMATE_PAIR_POWER`). Tres que se conocen son 3 pares, +0,6; cuatro, 6 pares, +1,2; cinco, 10 pares, +2.
+- [x] **«Más fuerte» lo incluye:** el plusito entra en el Power, así que lo usan la diferencia de Power del score, el owner bias y su margen, «a favor de» y «¿Acierta la app?». Si sus compañerxs caen con ella, su lado cuenta un poco más fuerte.
+- [x] **Los partidos guardados:** la foto de cada partido no guarda los equipos de cada unx, así que se miden con los equipos de hoy, sin publicar el backend. El análisis de un partido anotado desde el resultado mide lo mismo que el resultado. Si alguien cambia de equipo, sus partidos viejos se miden con el nuevo.
+- [x] **Cómo se ve:**
+  - en el resultado, y en la otra opción, un puntito del color del equipo después del apodo de quien tiene compañerxs de su lado, con el segundo color como borde, así un equipo negro se ve sobre NEGRO. Al pasar el mouse dice «Juega en Celestes con Caro y Flor». No agrega ancho a la fila: con un apodo largo, baja con la última palabra;
+  - en el análisis, en «En palabras», una línea «Se conocen. En ROJO, Sol, Caro y Flor, de Celestes (+0,6 de Power); en NEGRO, Lu y Noe, de Violetas (+0,2 de Power). Cada par de compañerxs del mismo lado suma 0,2 de Power». Con privacy mode, sin los números;
+  - «Copiar equipos» queda igual: solo los apodos.
+- [x] **Lo que cambia, con su plantel** (solo lectura, con el generador de verdad):
+  - en 250 tandas al azar con ella, el armado cambia 25 de cada 100 veces; su lado nunca queda más fuerte contando a sus compañerxs (antes pasaba en 10, porque no se veía); sus compañerxs caen con ella 34 de cada 100 veces en vez de 39; muy parejo, 78 de cada 100, y parejo o mejor, todas;
+  - en sus partidos reales hay más compañerxs juntxs que en las tandas al azar. Con lxs diez de sus 5 mezclas guardadas, el armado cambia en 4, y todas siguen por lo menos parejas;
+  - «¿Acierta la app?» sigue acertando los 6 partidos. Dos niveles bajan un escalón y, en uno, el más fuerte pasa a ser el otro.
+- [x] Verificado: lint, tipos, 259 tests y build. Hay 8 tests nuevos: el Power a mano con pares (y un par que comparte dos equipos), que el generador compense a tres compañerxs con los ratings iguales, el owner bias contando a su compañerx, el bloque del análisis, un partido medido con los equipos de hoy que da lo mismo que el resultado y guarda eso, «¿Acierta la app?» con el más fuerte que cambia, y los textos. Los tests de antes pasan sin tocarlos.
+  - Pruebas en Edge contra una API local con `Code.gs` y jugadorxs inventadxs, en la compu, a 390 y a 360 px: quién va de cada lado, los puntitos y su color, el Power con el plusito, la línea en inglés y en castellano, privacy mode, la otra opción, «Copiar equipos», el partido anotado y uno guardado, un amistoso (donde cada lado ya se llama como su equipo, así que la línea no lo repite) y «¿Acierta la app?». A escala real (61 jugadorxs con fotos, apodos largos y 7 equipos, uno negro), en su ventana, a 390 y a 360 px: nada se sale y ninguna fila se ensancha.
+  - Las pruebas de los sprints anteriores vivían en una carpeta temporal que se perdió; esta vez se armaron de nuevo solo las de este sprint, en `node_modules/.cache/armaduki-qa` (git no la ve). Las de los sprints 3b a 10 no se volvieron a correr.
 - [ ] Revisar el 0,2 con unos 20 partidos, en «¿Acierta la app?» (F2-10.5).
+- [ ] **Ángela:** probar (pasos abajo).
+
+Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila):
+
+1. **Armá equipos** con varixs que juegan en un mismo equipo. Al lado del apodo de quien tiene compañerxs de su lado aparece un puntito del color del equipo. En la compu, al pasar el mouse dice con quién.
+2. **El Power** de cada lado ya incluye el plusito. En el análisis, «Se conocen» dice quiénes, de qué equipo y cuánto suma cada lado.
+3. **Cinco de un mismo equipo juntxs:** anotá un partido a mano con las cinco del mismo lado. En «Cuánto mide», ese lado suma 2 de Power, y el nivel lo muestra.
+4. **Privacy mode:** los puntitos y los nombres quedan; los números se van.
+5. **Un partido guardado:** abrilo en «Partidos» y mirá su análisis: cuenta con los equipos de hoy. En «Estadísticas» → «La app», cada partido ya lo cuenta.
+6. Si el plusito te parece mucho o poco, decime: es un solo número.
 
 ## Cosas por cerrar
 

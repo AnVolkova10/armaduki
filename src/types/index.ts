@@ -161,6 +161,14 @@ export interface CoverReport {
   avoidable: number;
 }
 
+/** The teammates on one side of a split (Sprint 11). */
+export interface SideTeammates {
+  /** Pairs of players on the side who share a team, each counted once. */
+  pairs: number;
+  /** Per team with two or more of its players on the side, who they are (largest first). */
+  groups: { teamId: string; nicknames: string[] }[];
+}
+
 export interface AnalysisReport {
   score: number;
   balanceLabel: BalanceLabel;
@@ -193,7 +201,15 @@ export interface AnalysisReport {
    * top of the owner bias, which is a rule. In Power points; null when the owner is not among the ten.
    */
   owner: { margin: number; wanted: number; shortfall: number; penaltyEach: number } | null;
-  /** Each team's Power (2/12): the ratings, each moved by its attributes. «Stronger» means this. */
+  /**
+   * Who knows whom from a team on each side (Sprint 11): every pair who share a team adds
+   * `plusEach` Power to their side, already inside `power`. Null when no pair on either side does.
+   */
+  teammates: { plusEach: number; team1: SideTeammates; team2: SideTeammates } | null;
+  /**
+   * Each team's Power (2/12): the ratings, each moved by its attributes, and since Sprint 11 the
+   * plus of its teammates. «Stronger» means this.
+   */
   power: { team1: number; team2: number; diff: number; favors: Favors };
   /** The ratings added up, as Ángela gave them. */
   rating: { team1: number; team2: number; diff: number; favors: Favors };

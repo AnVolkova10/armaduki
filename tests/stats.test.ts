@@ -301,3 +301,16 @@ test('is the app right: the starters of mixes and friendlies, and a verdict for 
   assert.deepEqual([crossed.level, crossed.stronger, crossed.verdict], ['imbalanced', 2, 'upset'],
     '30 of rating against 25, but every attribute high on the other side makes it the stronger one, and it lost 3 to 1');
 });
+
+// Sprint 11: «Is the app right?» counts who knows whom, with the teams they play in today.
+test('the stronger side counts who knows whom from a team, with today\'s teams', () => {
+  const players = [...['1', '2', '3', '4', '5'].map((id) => p(id, 1)), ...['6', '7', '8', '9', '11'].map((id) => p(id, 2))];
+  // P6 sees a little more (vision high, 5.1), so NEGRO is 25.1 against 25.
+  players[5] = { ...players[5], snapshot: { ...players[5].snapshot, attributes: { ...DEFAULT_ATTRIBUTES, vision: 'high' } } };
+  const match = m('mates', '2026-12-10', [3, 2], players);
+
+  assert.equal(appReview([match]).checks[0].stronger, 2);
+  // P1 and P2 play in the same team: ROJO is 25.2 now.
+  const teamsOf = (id: string) => (id === '1' || id === '2' ? ['celestes'] : []);
+  assert.equal(appReview([match], teamsOf).checks[0].stronger, 1);
+});

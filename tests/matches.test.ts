@@ -34,8 +34,10 @@ import {
   sortMatches,
   squadOf,
   startersOn,
+  teamsLookupOf,
   type MatchDraft,
 } from '../src/utils/matches.ts';
+import { analyzeSplit } from '../src/services/teamGenerator.ts';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const NOW = new Date(2026, 10, 26, 18, 0);
@@ -406,4 +408,29 @@ test('kinds and the bench go to the sheet and come back; an older row is a mix o
   assert.deepEqual(odd.players.map((player) => player.bench), [true, false, true]);
   assert.equal(draftOf(friendlyMatch).kind, 'friendly');
   assert.deepEqual([draftOf(tournament).team1TeamId, draftOf(tournament).rival], ['tA', 'Rivals FC']);
+});
+
+// Sprint 11: a match does not keep anyone's teams, so it is measured with today's.
+test('today\'s teams by id: their teams and their main one; someone not in the list has none', () => {
+  const teamsOf = teamsLookupOf([person(1, 'Ana', { teams: ['celestes'], primaryTeam: 'violetas' }), person(2, 'Bea', { primaryTeam: 'celestes' })]);
+  assert.deepEqual(teamsOf('1'), ['celestes', 'violetas']);
+  assert.deepEqual(teamsOf('2'), ['celestes']);
+  assert.deepEqual(teamsOf('99'), []);
+});
+
+test('a match measured with today\'s teams counts who knows whom like the app\'s result, and saves that', () => {
+  // Bea and Caro (ROJO) play in Celestes, and so does Fio (NEGRO): one pair on ROJO, none on NEGRO.
+  const withTeams = (p: Person): Person => (['2', '3', '6'].includes(p.id) ? { ...p, teams: ['celestes'] } : p);
+  const teamsOf = teamsLookupOf([...rojo, ...negro].map(withTeams));
+  const draft = fromApp();
+  const measured = analyzeDraft(draft.players, 'mix', teamsOf)!;
+  const asResult = analyzeSplit(rojo.map(withTeams), negro.map(withTeams))!;
+
+  assert.equal(measured.report.teammates?.team1.pairs, 1);
+  assert.deepEqual(measured.report.teammates, asResult.report.teammates);
+  assert.deepEqual(measured.report.power, asResult.report.power);
+  assert.equal(measured.score, asResult.score);
+  // Without the list a match knows no teams, so nobody knows anybody.
+  assert.equal(analyzeDraft(draft.players, 'mix')!.report.teammates, null);
+  assert.equal(buildMatch(withResult(draft, '3', '2'), NOW, teamsOf).score, measured.score);
 });

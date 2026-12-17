@@ -11,7 +11,7 @@
 // - a team's numbers come from the side it played, guests included, never from people's teams.
 import type { BalanceLabel, Match, MatchKind, MatchOrigin, MatchPlayer, MatchSide } from '../types/index.ts';
 import { calculateTeamPower } from '../services/teamGenerator.ts';
-import { analyzeDraft, localDay, otherSide, sortMatches } from './matches.ts';
+import { analyzeDraft, localDay, otherSide, sortMatches, type TeamsLookup } from './matches.ts';
 
 // ---------------------------------------------------------------------------
 // Which matches
@@ -542,13 +542,14 @@ export interface AppReview {
  * The mixes and friendlies the measure can be checked against (2/12): their starters, 5 against 5
  * (the bench does not count: Ángela leaves as starters the five that played the most), with a
  * result. Each one is measured again by today's generator, with the players as they were that
- * day. A tournament is not measured: of the rival there are no players.
+ * day and, since Sprint 11, the teams they play in today (a match does not keep them). A
+ * tournament is not measured: of the rival there are no players.
  */
-export function appReview(matches: readonly Match[]): AppReview {
+export function appReview(matches: readonly Match[], teamsOf?: TeamsLookup): AppReview {
   let unmeasured = 0;
   const checks = sortMatches(matches).flatMap((match): AppCheck[] => {
     if (match.kind === 'tournament' || !hasResult(match)) return [];
-    const analysis = analyzeDraft(match.players, match.kind);
+    const analysis = analyzeDraft(match.players, match.kind, teamsOf);
     if (!analysis) {
       unmeasured += 1;
       return [];

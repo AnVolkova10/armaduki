@@ -346,8 +346,18 @@ export const es: Dict = {
             att: 'ATT',
             cover: 'Puestos',
             links: 'Links',
+            mates: 'Se conocen',
         },
         balanceSentence: (label, score) => `${BALANCE_SENTENCE[label]} Score ${signed(score)}: cuanto más alto, más parejo.`,
+        matesSentence: (sides, each) => {
+            const side = (entry: (typeof sides)[number]) =>
+                `en ${tok(entry.label)}, ${entry.groups.map((group) => `${list(group.names)}${group.team ? `, de ${group.team}` : ''}`).join(', y ')}${entry.plus ? ` (+${entry.plus} de Power)` : ''}`;
+            const text = sides.map(side).join('; ');
+            const rule = each ? `Cada par de compañerxs del mismo lado suma ${each} de Power.` : 'Cada par de compañerxs del mismo lado suma un poco de Power.';
+            return `${text.charAt(0).toUpperCase()}${text.slice(1)}. ${rule}`;
+        },
+        mateTitle: (entries) =>
+            entries.map((entry, index) => `${index === 0 ? 'Juega' : 'y'} en ${entry.team} con ${list(entry.others)}`).join(', '),
         powerSentence: (diff, favors, totals) => {
             const detail = totals ? ` (${totals[0]} a ${totals[1]})` : '';
             const what = ' El Power es el rating de cada unx, un poco más o menos según sus atributos.';

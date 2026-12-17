@@ -100,8 +100,25 @@ export function matchPlayerOf(person: Person, team: MatchSide): MatchPlayer {
   };
 }
 
-/** A player of a match as the analysis needs them: as they were that day. */
-export function personOf(player: MatchPlayer): Person {
+/**
+ * The teams each player plays in today, by id (Sprint 11): a match's snapshot does not keep them,
+ * so the analysis takes them from the list. Someone no longer in the list has none.
+ */
+export type TeamsLookup = (playerId: string) => readonly string[];
+
+/** Today's teams of everyone in the list: their teams and their main one. */
+export function teamsLookupOf(people: readonly Person[]): TeamsLookup {
+  const byId = new Map(
+    people.map((person) => [person.id, [...new Set([...(person.teams ?? []), ...(person.primaryTeam ? [person.primaryTeam] : [])])]]),
+  );
+  return (playerId) => byId.get(playerId) ?? [];
+}
+
+/**
+ * A player of a match as the analysis needs them: as they were that day, with today's teams
+ * (Sprint 11) when the list is given.
+ */
+export function personOf(player: MatchPlayer, teamsOf?: TeamsLookup): Person {
   return {
     id: player.playerId,
     name: '',
@@ -113,7 +130,7 @@ export function personOf(player: MatchPlayer): Person {
     gkWillingness: player.snapshot.gkWillingness,
     wantsWith: player.snapshot.wantsWith,
     avoidsWith: player.snapshot.avoidsWith,
-    teams: [],
+    teams: teamsOf ? [...teamsOf(player.playerId)] : [],
     groups: [],
     availability: [],
   };
@@ -345,11 +362,13 @@ export function hasResult(draft: Pick<MatchDraft, 'team1Goals' | 'team2Goals'>):
  * How even the starters of the two sides are, each one as they were that day: only with 5 against
  * 5 (null otherwise). Whoever is on the bench does not count, so moving players up and down shows
  * how even each line-up was. A tournament is not measured: of the rival, only the name is noted.
+ * With the list's teams (Sprint 11), who knows whom counts as it does in the app's result.
  */
-export function analyzeDraft(players: readonly MatchPlayer[], kind: MatchKind = 'mix'): SplitAnalysis | null {
+export function analyzeDraft(players: readonly MatchPlayer[], kind: MatchKind = 'mix', teamsOf?: TeamsLookup): SplitAnalysis | null {
   if (kind === 'tournament') return null;
   const starters = players.filter((player) => !player.bench);
-  return analyzeSplit(playersOn(starters, 1).map(personOf), playersOn(starters, 2).map(personOf));
+  const person = (player: MatchPlayer) => personOf(player, teamsOf);
+  return analyzeSplit(playersOn(starters, 1).map(person), playersOn(starters, 2).map(person));
 }
 
 /** The starters of a side, for the note under «How even it is» when it is not 5 against 5. */
@@ -393,9 +412,10 @@ export function originOf(draft: Pick<MatchDraft, 'players' | 'origin' | 'appSpli
 /**
  * The match to save. The goals a side let in are worked out again every time: with a fixed keeper
  * the keeper gets the other side's goals and the rest of the side 0; when a side rotates, each
- * one keeps their own count. Links are trimmed to the players of the match.
+ * one keeps their own count. Links are trimmed to the players of the match. The score it notes
+ * counts who knows whom with the list's teams (Sprint 11), as the editor shows it.
  */
-export function buildMatch(draft: MatchDraft, now: Date = new Date()): Match {
+export function buildMatch(draft: MatchDraft, now: Date = new Date(), teamsOf?: TeamsLookup): Match {
   const { kind } = draft;
   const result = resultOf(draft);
   // A tournament notes only our side; the rival's goals still go to our keeper's count.
@@ -418,7 +438,7 @@ export function buildMatch(draft: MatchDraft, now: Date = new Date()): Match {
       },
     };
   });
-  const analysis = analyzeDraft(players, kind);
+  const analysis = analyzeDraft(players, kind, teamsOf);
   const { origin, stage } = originOf({ ...draft, players });
   return {
     matchId: draft.matchId,

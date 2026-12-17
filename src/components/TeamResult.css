@@ -387,6 +387,20 @@
   overflow-wrap: break-word;
 }
 
+/* Who knows whom from a team on this side (Sprint 11): a dot in the team's first colour, its second
+   colour as a ring so a black team still shows on the black side. Inside the name's own room, so a
+   row never gets wider; with a long nickname it goes down with the last word. */
+.mate-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  vertical-align: 0.12em;
+  background: var(--mate, var(--text-3));
+  box-shadow: 0 0 0 1.5px var(--mate-ring, var(--line-strong));
+}
+
 .team-player-rating {
   min-width: 1.2em;
   text-align: right;

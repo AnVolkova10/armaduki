@@ -127,6 +127,34 @@ test('a split want says what keeping it cost; a second option more even says wha
   );
 });
 
+test('who knows whom, side by side (Sprint 11): with the amounts, and without them in privacy mode', () => {
+  const sides = [
+    { label: 'T1' as const, groups: [{ team: 'Celestes', names: ['Sol', 'Caro', 'Flor'] }], plus: '0,6' },
+    { label: 'T2' as const, groups: [{ team: 'Violetas', names: ['Lu', 'Noe'] }], plus: '0,2' },
+  ];
+  assert.equal(
+    es.result.matesSentence(sides, '0,2'),
+    'En {T1}, Sol, Caro y Flor, de Celestes (+0,6 de Power); en {T2}, Lu y Noe, de Violetas (+0,2 de Power). Cada par de compañerxs del mismo lado suma 0,2 de Power.',
+  );
+  assert.equal(
+    es.result.matesSentence(sides.map((side) => ({ ...side, plus: null })), null),
+    'En {T1}, Sol, Caro y Flor, de Celestes; en {T2}, Lu y Noe, de Violetas. Cada par de compañerxs del mismo lado suma un poco de Power.',
+  );
+  assert.equal(
+    en.result.matesSentence([{ label: 'T1', groups: [{ team: 'Celestes', names: ['Sol', 'Caro'] }, { team: 'Violetas', names: ['Mica', 'Pau'] }], plus: '0.4' }], '0.2'),
+    'On {T1}, Sol and Caro, from Celestes, and Mica and Pau, from Violetas (+0.4 Power). Each pair of teammates on the same side adds 0.2 Power.',
+  );
+  // In a friendly the side is named after the team: no «de Celestes» again.
+  assert.equal(
+    es.result.matesSentence([{ label: 'T1', groups: [{ team: null, names: ['Sol', 'Caro'] }, { team: 'Violetas', names: ['Caro', 'Pau'] }], plus: '0,4' }], '0,2'),
+    'En {T1}, Sol y Caro, y Caro y Pau, de Violetas (+0,4 de Power). Cada par de compañerxs del mismo lado suma 0,2 de Power.',
+  );
+  assert.equal(es.result.mateTitle([{ team: 'Celestes', others: ['Caro', 'Flor'] }]), 'Juega en Celestes con Caro y Flor');
+  assert.equal(en.result.mateTitle([{ team: 'Celestes', others: ['Caro'] }, { team: 'Violetas', others: ['Pau'] }]), 'Plays at Celestes with Caro, and at Violetas with Pau');
+  assert.equal(es.result.mateTitle([{ team: 'Celestes', others: ['Caro'] }, { team: 'Violetas', others: ['Pau'] }]), 'Juega en Celestes con Caro, y en Violetas con Pau');
+  assert.deepEqual([es.result.lead.mates, en.result.lead.mates], ['Se conocen', 'Teammates']);
+});
+
 test('the score: negative with a real minus, and what added nothing named in a sentence', () => {
   assert.equal(es.result.balanceSentence('imbalanced', -4), 'Los equipos están desparejos: uno es claramente más fuerte. Score −4: cuanto más alto, más parejo.');
   assert.equal(en.result.score(-4), 'Score −4');
@@ -161,6 +189,7 @@ test('Spanish names people with x, never in the feminine', () => {
   texts.push(es.result.keepersTeam('T1', 0, [], ['A', 'B'], 2), es.form.wantsYou('A'), es.form.avoidsYou('A'));
   texts.push(es.result.keptTogether('52', 40, 'balanced'), es.result.keptTogetherTie(40, 'balanced'));
   texts.push(es.result.secondGivesUp([es.result.givesUp.wants(2), es.result.givesUp.cover(2)]));
+  texts.push(es.result.matesSentence([{ label: 'T1', groups: [{ team: 'A', names: ['B', 'C'] }], plus: null }], null), es.result.mateTitle([{ team: 'A', others: ['B'] }]));
   // Words for things stay as they are: «todas las reglas», «las diferencias, todas juntas».
   const feminine = /\b(jugadoras?|elegidas?|arqueras?|quedaron juntas|jugar juntas|juegan juntas|separadas|ninguna muy|entre ellas|con ella|la evita|estas diez|Las 2 DEF|Las ATT|una por equipo|todas las jugadoras)\b/i;
   for (const text of texts) assert.doesNotMatch(text, feminine, text);

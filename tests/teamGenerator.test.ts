@@ -12,6 +12,7 @@ import {
   OWNER_MARGIN,
   OWNER_MARGIN_POINTS,
   POWER_GAP_POINTS,
+  TEAMMATE_PAIR_POWER,
   type RankableSplit,
 } from '../src/services/teamGenerator.ts';
 import type { GeneratedTeamOption, Person } from '../src/types/index.ts';
@@ -773,4 +774,66 @@ test('without the owner among the ten there is no margin at all', () => {
   assert.equal(primary.report.owner, null);
   assert.equal(primary.report.formula.ownerPref, null);
   assert.doesNotMatch(primary.explanation ?? '', /ownerPref|Owner margin/);
+});
+
+// ---------------------------------------------------------------------------
+// Sprint 11 (17/12, Ángela's idea): who knows whom from a team makes their side a little stronger.
+// ---------------------------------------------------------------------------
+
+test('teammates on the same side add 0.2 Power a pair; sharing two teams is still one pair', () => {
+  assert.equal(TEAMMATE_PAIR_POWER, 0.2);
+  // Three rated 5 who play in the same team: 15, and 3 pairs, +0.6.
+  assert.equal(calculateTeamPower([1, 2, 3].map((id) => player(id, { teams: ['celestes'] }))), 15.6);
+  // Two who share two teams, one of them as the main one: one pair, +0.2.
+  assert.equal(calculateTeamPower([player(1, { teams: ['celestes', 'violetas'] }), player(2, { teams: ['violetas'], primaryTeam: 'celestes' })]), 10.2);
+  // Each one in a different team, or nobody in any: nothing.
+  assert.equal(calculateTeamPower([player(1, { teams: ['celestes'] }), player(2, { teams: ['violetas'] })]), 10);
+  assert.equal(calculateTeamPower([player(1), player(2)]), 10);
+});
+
+test('the generator balances who knows whom: three teammates do not all go to one side', () => {
+  // Everyone rated 5. P2, P3 and P4 together: their side 0.6 stronger (94). Two and one: 1 pair
+  // against none (98), the best there is.
+  const pool = basePool().map((p) => ({ ...p, rating: 5 }));
+  for (const id of [2, 3, 4]) byId(pool, id).teams = ['celestes'];
+  const { primary } = generateTeams(pool)!;
+
+  assert.equal(new Set([2, 3, 4].map((id) => teamOf(primary, String(id)))).size, 2, 'two on one side, one on the other');
+  assert.equal(primary.report.formula.level, 98);
+  assert.equal(primary.report.power.diff, 0.2);
+  const pairSide = teamOf(primary, '2') === teamOf(primary, '3') ? teamOf(primary, '2') : teamOf(primary, '4');
+  const mates = primary.report.teammates!;
+  assert.equal(mates.plusEach, TEAMMATE_PAIR_POWER);
+  assert.deepEqual(pairSide === 1 ? [mates.team1.pairs, mates.team2.pairs] : [mates.team2.pairs, mates.team1.pairs], [1, 0]);
+  assert.deepEqual((pairSide === 1 ? mates.team1 : mates.team2).groups.map((group) => group.teamId), ['celestes']);
+  assert.match(primary.explanation ?? '', /Teammates \(pairs who share a team, \+0\.2 Power each, inside Power\): T1 [01] vs T2 [01]/);
+});
+
+test('without anyone sharing a team on a side, there is no teammates block and nothing changes', () => {
+  const pool = basePool();
+  byId(pool, 2).teams = ['celestes'];
+  byId(pool, 3).teams = ['violetas'];
+  const withTeams = generateTeams(pool)!;
+  const without = generateTeams(basePool())!;
+
+  assert.equal(withTeams.primary.report.teammates, null);
+  assert.equal(withTeams.primary.score, without.primary.score);
+  assert.doesNotMatch(withTeams.primary.explanation ?? '', /Teammates/);
+});
+
+test('the owner bias counts who knows whom: with a teammate, her side is the stronger one', () => {
+  // Everyone rated 5, and the owner (P10) plays in a team with P2: together, their side is 0.2
+  // stronger, so the owner bias keeps them apart.
+  const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((id) => player(id, { role: id === 1 || id === 6 ? 'GK' : 'MID' }));
+  byId(pool, 10).teams = ['celestes'];
+  byId(pool, 2).teams = ['celestes'];
+  const { primary } = generateTeams(pool)!;
+
+  assert.notEqual(teamOf(primary, '10'), teamOf(primary, '2'));
+  assert.equal(primary.report.teammates, null);
+  const together = analyzeSplit([10, 2, 1, 3, 4].map((id) => byId(pool, id)), [5, 6, 7, 8, 9].map((id) => byId(pool, id)))!;
+  assert.equal(together.report.power.diff, 0.2);
+  assert.equal(together.report.power.favors, 'T1');
+  assert.equal(together.rules.find((status) => status.rule === 'ownerBias')?.kept, false);
+  assert.deepEqual(together.report.teammates?.team1, { pairs: 1, groups: [{ teamId: 'celestes', nicknames: ['P10', 'P2'] }] });
 });

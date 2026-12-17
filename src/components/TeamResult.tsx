@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useContext, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type {
     AnalysisReport,
@@ -12,16 +12,17 @@ import type {
     OneWayCost,
     Person,
     RuleStatus,
+    TeamCatalog,
     TeamLabel,
     TeamOptionComparison,
 } from '../types';
 import { useT, type Dict } from '../i18n';
 import useAppStore from '../store/useAppStore';
-import { calculateTeamPower, FALLBACK_RULE_ORDER } from '../services/teamGenerator';
+import { calculateTeamPower, FALLBACK_RULE_ORDER, teammatesOn } from '../services/teamGenerator';
 import { Icon } from './Icon';
 import { NoteTip } from './NoteTip';
 import { SideWord } from './SideNames';
-import { useSideName } from './sideNamesContext';
+import { SideNamesContext, useSideName } from './sideNamesContext';
 import './TeamResult.css';
 
 interface TeamResultProps {
@@ -130,6 +131,25 @@ function Avatar({ player }: { player: Person }) {
     );
 }
 
+/**
+ * Who knows whom from a team on this side (Sprint 11): a dot in the team's colours after the
+ * nickname, its second colour as a ring so a black team shows on the black side. It sits inside the
+ * name's own room, so a row never gets wider. The analysis says it in words.
+ */
+function MateDot({ entries, t }: { entries: { team: TeamCatalog | undefined; teamId: string; others: string[] }[]; t: Dict }) {
+    const [first] = entries;
+    const title = t.result.mateTitle(entries.map((entry) => ({ team: entry.team?.name || entry.teamId, others: entry.others })));
+    return (
+        <span
+            className="mate-dot"
+            role="img"
+            aria-label={title}
+            title={title}
+            style={{ '--mate': first.team?.color1 || undefined, '--mate-ring': first.team?.color2 || undefined } as CSSProperties}
+        />
+    );
+}
+
 function TeamPanel({
     label,
     players,
@@ -147,6 +167,17 @@ function TeamPanel({
     const sorted = sortPlayers(players);
     // Dealt like cards: one to Team 1, one to Team 2, and so on.
     const dealOffset = label === 'T1' ? 0 : 1;
+    const teamsCatalog = useAppStore((state) => state.teamsCatalog);
+    const nicknameOf = new Map(players.map((player) => [player.id, player.nickname]));
+    const { groups } = teammatesOn(players);
+    const matesOf = (playerId: string) =>
+        groups
+            .filter((group) => group.ids.includes(playerId))
+            .map((group) => ({
+                teamId: group.teamId,
+                team: teamsCatalog.find((team) => team.teamId === group.teamId),
+                others: group.ids.filter((id) => id !== playerId).map((id) => nicknameOf.get(id) ?? id),
+            }));
 
     return (
         <div className={`team-box team-box--${label === 'T1' ? 'red' : 'black'}`}>
@@ -163,6 +194,7 @@ function TeamPanel({
                 {sorted.map((player, index) => {
                     // The note shows on hover, never with privacy mode (Sprint 6).
                     const note = privacyMode ? '' : player.notes?.trim() ?? '';
+                    const mates = matesOf(player.id);
                     return (
                         <li
                             key={player.id}
@@ -170,7 +202,10 @@ function TeamPanel({
                             style={{ '--deal': index * 2 + dealOffset } as CSSProperties}
                         >
                             <Avatar player={player} />
-                            <span className="team-player-name">{player.nickname}</span>
+                            <span className="team-player-name">
+                                {player.nickname}
+                                {mates.length > 0 && <MateDot entries={mates} t={t} />}
+                            </span>
                             <span className={`role ${player.role.toLowerCase()}`}>{player.role}</span>
                             {player.secondaryRole && (
                                 <span
@@ -591,6 +626,29 @@ export function Analysis({
         </li>
     );
     const brokenOneWay = social.oneWay?.brokenLinks ?? [];
+    // Who knows whom from a team, side by side (Sprint 11): the Power above already counts it.
+    // Privacy mode leaves the amounts out, like every number of strength.
+    const teamsCatalog = useAppStore((state) => state.teamsCatalog);
+    const teamName = (teamId: string) => teamsCatalog.find((team) => team.teamId === teamId)?.name || teamId;
+    // In a friendly the sides are named after their teams: «In Celestes, Bea and Caro», not «…, from Celestes».
+    const sideNames = useContext(SideNamesContext);
+    const mates = report.teammates;
+    const matesSentence = mates
+        ? t.result.matesSentence(
+              (['T1', 'T2'] as const)
+                  .map((label) => ({ label, side: label === 'T1' ? mates.team1 : mates.team2 }))
+                  .filter(({ side }) => side.pairs > 0)
+                  .map(({ label, side }) => ({
+                      label,
+                      groups: side.groups.map((group) => {
+                          const team = teamName(group.teamId);
+                          return { team: sideNames?.[label]?.name === team ? null : team, names: group.nicknames };
+                      }),
+                      plus: privacyMode ? null : formatValue(side.pairs * mates.plusEach, mark),
+                  })),
+              privacyMode ? null : formatValue(mates.plusEach, mark),
+          )
+        : null;
 
     return (
         <div className="analysis">
@@ -605,6 +663,11 @@ export function Analysis({
                         <strong>{t.result.lead.power}.</strong>{' '}
                         <TeamText text={t.result.powerSentence(formatValue(report.power.diff, mark), report.power.favors, powerTotals)} t={t} />
                     </li>
+                    {matesSentence && (
+                        <li>
+                            <strong>{t.result.lead.mates}.</strong> <TeamText text={matesSentence} t={t} />
+                        </li>
+                    )}
                     <li>
                         <strong>{t.result.lead.rating}.</strong>{' '}
                         <TeamText text={t.result.ratingSentence(report.rating.diff, report.rating.favors, ratingTotals)} t={t} />

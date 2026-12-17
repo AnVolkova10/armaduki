@@ -31,6 +31,7 @@ import {
     sidesOf,
     squadOf,
     startersOn,
+    teamsLookupOf,
     type Counter as CounterName,
     type KeeperChoice,
     type MatchDraft,
@@ -392,7 +393,9 @@ function MatchEditor({
     // What the save keeps: in a tournament, whoever is still on the other side stays out, hidden.
     const noted = notedPlayers(draft);
     const hiddenCount = draft.players.length - noted.length;
-    const analysis = useMemo(() => analyzeDraft(draft.players, draft.kind), [draft.players, draft.kind]);
+    // Who knows whom from a team counts with today's teams (Sprint 11), as in the app's result.
+    const teamsOf = useMemo(() => teamsLookupOf(people), [people]);
+    const analysis = useMemo(() => analyzeDraft(draft.players, draft.kind, teamsOf), [draft.players, draft.kind, teamsOf]);
     // The sides' tags and names. The rival is «Rival» here, by the score: its name, as it is typed,
     // would widen the result and move the rest.
     const looks = sideLooksOf({ ...draft, rival: '' }, teamsById, t);
@@ -500,7 +503,7 @@ function MatchEditor({
     };
     const handleSave = () => {
         if (missing) return;
-        void saveMatch(buildMatch(draft), { fromResult: isNew && fromResult });
+        void saveMatch(buildMatch(draft, new Date(), teamsOf), { fromResult: isNew && fromResult });
         onClose();
     };
 
