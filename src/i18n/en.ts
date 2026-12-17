@@ -554,6 +554,10 @@ export const en = {
         leftOut: (who: string[]) => `Left out: ${list(who)}.`,
         less: (what: string, nickname: string) => `One less: ${what}, ${nickname}`,
         more: (what: string, nickname: string) => `One more: ${what}, ${nickname}`,
+        // Positives and negatives (17/12): a tap adds one, holding takes one back.
+        tally: (kind: 'positives' | 'negatives', nickname: string, value: number): string =>
+            `${kind === 'positives' ? 'Positives' : 'Negatives'} of ${nickname}: ${value}. Tap to add one; hold to take one back.`,
+        tallyHint: 'Tap to add one · hold (or right click) to take one back',
         scorers: (named: number, total: number) => `Goals with a name: ${named} of ${total}`,
 
         // Kinds of match, and the bench (1/12).

@@ -323,6 +323,86 @@ function Counter({
     );
 }
 
+/** How long a press takes back the last positive or negative. */
+const HOLD_MS = 500;
+
+/**
+ * Positives and negatives (Ángela, 17/12): one pill of its colour with its count, «+2» green or
+ * «−1» red. A tap adds one; holding it (a right click on a computer, Delete with the keyboard) takes
+ * one back. Until then they were − n + like the goals, and a «+» to add a negative read wrong.
+ */
+function Tally({
+    kind,
+    value,
+    nickname,
+    onAdd,
+    onRemove,
+    t,
+}: {
+    kind: 'positives' | 'negatives';
+    value: number;
+    nickname: string;
+    onAdd: () => void;
+    onRemove: () => void;
+    t: Dict;
+}) {
+    const timer = useRef<number | null>(null);
+    // This press already took one back: the click that ends it must not add one again. A phone's
+    // long press may bring both the hold and its menu, in either order; only the first one counts.
+    const tookOne = useRef(false);
+    const cancel = () => {
+        if (timer.current !== null) window.clearTimeout(timer.current);
+        timer.current = null;
+    };
+    const takeBack = () => {
+        tookOne.current = true;
+        if (value > 0) onRemove();
+    };
+    return (
+        <button
+            type="button"
+            className={`tally tally--${kind}${value === 0 ? ' is-zero' : ''}`}
+            data-counter={kind === 'positives' ? 'positives' : 'errors'}
+            aria-label={t.matches.tally(kind, nickname, value)}
+            title={t.matches.tallyHint}
+            onPointerDown={(event) => {
+                tookOne.current = false;
+                cancel();
+                if (event.button !== 0) return;
+                timer.current = window.setTimeout(() => {
+                    timer.current = null;
+                    takeBack();
+                }, HOLD_MS);
+            }}
+            onPointerUp={cancel}
+            onPointerLeave={cancel}
+            onPointerCancel={cancel}
+            onClick={(event) => {
+                const afterHold = tookOne.current;
+                tookOne.current = false;
+                // Enter or Space (a click with no detail) always adds.
+                if (afterHold && event.detail !== 0) return;
+                onAdd();
+            }}
+            onContextMenu={(event) => {
+                // A right click, or a phone's long press: it takes one back, once per press.
+                event.preventDefault();
+                cancel();
+                if (!tookOne.current) takeBack();
+            }}
+            onKeyDown={(event) => {
+                if (event.key === 'Delete' || event.key === 'Backspace') {
+                    event.preventDefault();
+                    if (value > 0) onRemove();
+                }
+            }}
+        >
+            {kind === 'positives' ? '+' : '−'}
+            {value > 0 ? value : ''}
+        </button>
+    );
+}
+
 /**
  * A match being built or changed by hand: its kind (1/12), the day, the group and the result; the
  * sides, with who keeps goal, who was on the bench, and each one's counts once there is a result;
@@ -838,17 +918,29 @@ function MatchEditor({
                                                         {/* The counts come with the result: before the match there is nothing to count. */}
                                                         {resultTyped && (
                                                             <div className="match-player-counts">
-                                                                {countColumns.map((name) => (
-                                                                    <Counter
-                                                                        key={name}
-                                                                        name={name}
-                                                                        what={countLabel[name]}
-                                                                        value={player[name]}
-                                                                        nickname={player.nickname}
-                                                                        onStep={(delta) => step(player.playerId, name, delta)}
-                                                                        t={t}
-                                                                    />
-                                                                ))}
+                                                                {countColumns.map((name) =>
+                                                                    name === 'positives' || name === 'errors' ? (
+                                                                        <Tally
+                                                                            key={name}
+                                                                            kind={name === 'positives' ? 'positives' : 'negatives'}
+                                                                            value={player[name]}
+                                                                            nickname={player.nickname}
+                                                                            onAdd={() => step(player.playerId, name, 1)}
+                                                                            onRemove={() => step(player.playerId, name, -1)}
+                                                                            t={t}
+                                                                        />
+                                                                    ) : (
+                                                                        <Counter
+                                                                            key={name}
+                                                                            name={name}
+                                                                            what={countLabel[name]}
+                                                                            value={player[name]}
+                                                                            nickname={player.nickname}
+                                                                            onStep={(delta) => step(player.playerId, name, delta)}
+                                                                            t={t}
+                                                                        />
+                                                                    ),
+                                                                )}
                                                             </div>
                                                         )}
                                                     </li>

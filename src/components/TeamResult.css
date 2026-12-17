@@ -236,8 +236,8 @@
 }
 
 /* ROJO and NEGRO on a pill of their colour with white letters (Ángela, 17/12), like the teams of
-   the Teams tab. NEGRO keeps a thin grey edge, or it would vanish on the dark page and on its own
-   black panel. Until then they were light grey with red or black letters. */
+   the Teams tab, and no edge on either (she asked: the red one has none). Until then they were
+   light grey with red or black letters. */
 .team-tag--red {
   background: var(--team-red);
   color: #fff;
@@ -245,7 +245,6 @@
 
 .team-tag--black {
   background: var(--team-black);
-  box-shadow: inset 0 0 0 1px var(--team-black-line);
   color: #fff;
 }
 
@@ -320,7 +319,6 @@
 
 .team-word--black {
   background: var(--team-black);
-  box-shadow: inset 0 0 0 1px var(--team-black-line);
 }
 
 .team-name {

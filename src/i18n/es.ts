@@ -532,6 +532,9 @@ export const es: Dict = {
         leftOut: (who) => `Quedaron afuera: ${list(who)}.`,
         less: (what, nickname) => `Uno menos: ${what}, ${nickname}`,
         more: (what, nickname) => `Uno más: ${what}, ${nickname}`,
+        tally: (kind, nickname, value) =>
+            `${kind === 'positives' ? 'Positivos' : 'Negativos'} de ${nickname}: ${value}. Tocá para sumar uno; mantené apretado para sacar uno.`,
+        tallyHint: 'Tocá para sumar uno · mantené apretado (o clic derecho) para sacar uno',
         scorers: (named, total) => `Goles con nombre: ${named} de ${total}`,
 
         // Tipos de partido, y el banco (1/12).
