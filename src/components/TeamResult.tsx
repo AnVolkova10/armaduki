@@ -814,6 +814,7 @@ export function TeamResult({ result }: TeamResultProps) {
     const [copied, setCopied] = useState<'primary' | 'secondary' | null>(null);
     const [showAnalysis, setShowAnalysis] = useState(false);
     const [showSecond, setShowSecond] = useState(false);
+    const [showSecondAnalysis, setShowSecondAnalysis] = useState(false);
 
     const { primary, secondary, comparison } = result;
     const { report } = primary;
@@ -961,14 +962,34 @@ export function TeamResult({ result }: TeamResultProps) {
                                 </div>
                             </dl>
 
-                            <button
-                                type="button"
-                                className={`result-btn planb-copy-btn ${copied === 'secondary' ? 'is-copied' : ''}`}
-                                onClick={() => void handleCopy(secondary, 'secondary')}
-                            >
-                                {copied === 'secondary' && <Icon name="check" size={15} />}
-                                {copied === 'secondary' ? t.result.copied : t.result.copySecond}
-                            </button>
+                            {/* Its own full analysis (Ángela, 17/12), folded like the first one's. */}
+                            <div className="planb-actions">
+                                <button
+                                    type="button"
+                                    className={`result-btn planb-copy-btn ${copied === 'secondary' ? 'is-copied' : ''}`}
+                                    onClick={() => void handleCopy(secondary, 'secondary')}
+                                >
+                                    {copied === 'secondary' && <Icon name="check" size={15} />}
+                                    {copied === 'secondary' ? t.result.copied : t.result.copySecond}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="result-btn analysis-toggle-btn planb-analysis-btn"
+                                    onClick={() => setShowSecondAnalysis((shown) => !shown)}
+                                    aria-expanded={showSecondAnalysis}
+                                    aria-controls="planb-analysis"
+                                >
+                                    {showSecondAnalysis ? t.result.hideAnalysis : t.result.showAnalysis}
+                                    <span className={`result-btn-caret ${showSecondAnalysis ? 'is-open' : ''}`}>
+                                        <Icon name="chevronDown" size={14} />
+                                    </span>
+                                </button>
+                            </div>
+                            {showSecondAnalysis && (
+                                <div id="planb-analysis" className="planb-analysis">
+                                    <Analysis option={secondary} privacyMode={privacyMode} t={t} />
+                                </div>
+                            )}
                         </>
                     ) : (
                         <p className="planb-empty">{t.result.noSecond}</p>

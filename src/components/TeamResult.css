@@ -235,16 +235,21 @@
   white-space: nowrap;
 }
 
+/* ROJO and NEGRO on a pill of their colour with white letters (Ángela, 17/12), like the teams of
+   the Teams tab. NEGRO keeps a thin grey edge, or it would vanish on the dark page and on its own
+   black panel. Until then they were light grey with red or black letters. */
 .team-tag--red {
-  color: var(--team-red-ink);
+  background: var(--team-red);
+  color: #fff;
 }
 
 .team-tag--black {
-  color: var(--team-black);
+  background: var(--team-black);
+  box-shadow: inset 0 0 0 1px var(--team-black-line);
+  color: #fff;
 }
 
-/* The sides named inside sentences: uppercase, in their colours, no pill. Black letters get a
-   thin light edge drawn under them, or they would vanish on the dark background. */
+/* The sides named inside sentences: uppercase, on a small pill of their colours (since 17/12). */
 .team-word {
   margin-left: 0.2em;
   font-weight: 700;
@@ -300,12 +305,22 @@
   color: var(--text);
 }
 
+/* In sentences too (Ángela, 17/12): the same pills, small. Black letters on the dark page could
+   hardly be read. */
+.team-word--red,
+.team-word--black {
+  padding: 0 0.3em;
+  border-radius: 3px;
+  color: #fff;
+}
+
 .team-word--red {
-  color: var(--team-red);
+  background: var(--team-red);
 }
 
 .team-word--black {
-  color: var(--team-black);
+  background: var(--team-black);
+  box-shadow: inset 0 0 0 1px var(--team-black-line);
 }
 
 .team-name {
@@ -992,6 +1007,18 @@
 
 .planb-copy-btn {
   justify-self: start;
+}
+
+/* Copy and the second option's own analysis, side by side; on a phone, one under the other. */
+.planb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.planb-analysis {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 
 @media (max-width: 640px) {
