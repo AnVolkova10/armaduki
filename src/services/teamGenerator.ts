@@ -616,9 +616,10 @@ function roleGapExcess(team1Halves: number, team2Halves: number): number {
 }
 
 /**
- * Only the roles someone among the ten plays as second position. With one of them, some split always
- * leaves at most half a point of gap, which is free (checked on every mix of ten main, second and no
- * positions): what a split is charged, another could have avoided.
+ * Only the roles someone among the ten plays as second position. With one of them, some split of the
+ * ten always leaves at most half a point of gap, which is free (checked on every mix of main, second
+ * and no positions). The rules can still rule those splits out (mutual wants that tie the defenders
+ * together, say): then every allowed split pays, and the order does not change.
  */
 function getRolesPreference(team1: Person[], team2: Person[], cover: CoverContext): RolesPreferenceBreakdown {
   const roles: RoleWeightBreakdown[] = [];
