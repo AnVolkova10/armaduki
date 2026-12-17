@@ -644,15 +644,23 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 6. **El armado con tu avoid y las 4 ATT:** ahora cede el avoid, las ATT van 2 y 2 y vos seguís en el equipo más débil. Abajo del bloque dice «Si chocan, se cuidan en este orden (la última es la primera que cede)», con tu orden.
 7. Si algo no te cierra, decime qué.
 
-## Sprint 11 - Bonus por mismo equipo
+## Sprint 11 - Lxs que se conocen
 
-Objetivo: que lxs que juegan juntxs en un equipo real tiendan a caer juntxs, sin romper reglas. Empieza cuando `teams` esté cargado y probado con datos reales (F2-10.0).
+Objetivo, charlado con Ángela el 16 y el 17/12: lxs que juegan juntxs en un equipo real se conocen. Del mismo lado hay más pases y más entendimiento, así que ese lado es un poco más fuerte, y la app suma ese plusito a la fuerza al emparejar. Conocer a alguien del otro lado vale para los dos equipos y se cancela: solo cuenta del mismo lado. Lo marcado con su nombre lo decidió Ángela; el resto son defaults de Claude.
 
-- [ ] Sumar +1 al score por cada pareja del mismo equipo dentro del mismo team (F2-10.1), sin romper avoids ni reglas fuertes (F2-10.2).
-- [ ] Mostrar el bonus en el análisis (F2-10.3).
-- [ ] Test que muestre que mejora el score sin forzar un reparto imposible (F2-10.4).
-- [ ] Revisar si +1 alcanza después de probar con datos reales (F2-10.5).
-- [ ] Al cerrar: el bonus aparece en el análisis y no rompe reglas fuertes (criterio de cierre de la Fase 2).
+No es una preferencia para juntarlxs, que era la primera idea (F2-10.1: +1 al score por pareja junta). La app no lxs junta ni lxs separa a propósito: compensa. Y con el score del 2/12, un punto es una décima de Power, así que el +1 casi no cambiaba nada.
+
+- [ ] **El plusito** (Ángela, 17/12: «va por ahí»): por cada par de compañerxs del mismo lado, más Power para ese lado. Default: 0,2 por par, contando pares (3 que se conocen son 3 pares; 2, uno) y cualquier equipo que compartan.
+  - Con su plantel (242 tandas al azar con ella, solo lectura): con 0,2 cambia el armado 15 de cada 100 veces; con 0,3, 24; con 0,5, 36.
+  - Quiénes quedan del mismo lado casi no cambia (40 de cada 100 pares hoy, 41 con el plusito): el lado con más compañerxs recibe un poco menos de rating.
+- [ ] **«Más fuerte» lo incluye** (default): el plusito entra en el Power, así que lo usan el balance, el owner bias y su margen, «a favor de» y «¿Acierta la app?». Si sus compañerxs caen con ella, su lado cuenta un poco más fuerte.
+- [ ] **Los partidos guardados** (default): la foto de cada partido no guarda los equipos de cada unx, así que se miden con los equipos de hoy, sin publicar el backend.
+- [ ] **Cómo se ve** (default: A y B):
+  - A, en el análisis: «Se conocen: en ROJO, 3 de Celestes; en NEGRO, 2 de Violetas», y el Power ya lo incluye;
+  - B, en el resultado: un puntito del color del equipo al lado de quien tiene compañerxs de su lado;
+  - la otra opción era una etiqueta chiquita en el encabezado de cada equipo, «ROJO · 3 se conocen» (C).
+- [ ] Tests, prueba en Edge contra la API local y a escala real, y la medición con su plantel.
+- [ ] Revisar el 0,2 con unos 20 partidos, en «¿Acierta la app?» (F2-10.5).
 
 ## Cosas por cerrar
 
