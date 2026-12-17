@@ -605,7 +605,7 @@ Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila
 7. **Los filtros:** probá «Tipo: Solo mezclas», un grupo y «Entre fechas».
 8. Si algo no te cierra, decime qué.
 
-## Después del Sprint 10 - Wants, owner bias y el score (hecho, falta tu prueba)
+## Después del Sprint 10 - Wants, owner bias y el score (hecho)
 
 Objetivo: lo que Ángela vio probando el score nuevo. Un want de un solo lado se rompió aunque quería que se respetara, y el owner bias la dejaba en el equipo apenas más débil. Lo charlamos el 2/12: lo marcado con su nombre lo decidió Ángela. Cada cambio va en su propio commit. Los wants se pueden volver atrás solos; el margen se apoya en el cambio del score, así que para sacar el del score hay que sacar antes el del margen.
 
@@ -632,7 +632,7 @@ Objetivo: lo que Ángela vio probando el score nuevo. Un want de un solo lado se
   Con su plantel, en solo lectura, el generador de verdad repite la medición: wants hacia ella respetados 92 de cada 100 y entre otrxs 95; su margen, 1 en la mediana; muy parejo 79 de cada 100 sin wants y 64 con un want en juego; parejo o mejor, 99 de cada 100. «¿Acierta la app?» sigue en 3 de 3, con los mismos niveles.
 
   Pruebas en Edge contra una API local con `Code.gs` y jugadorxs inventadxs: todas las suites de los sprints 3b a 10 pasan, con chequeos nuevos de los wants rotos y su costo, la cuenta con el margen y un partido medido a mano. Una suite nueva, a escala real (61 jugadorxs, apodos largos), mira el análisis y la otra opción en castellano, en tu ventana, a 390 y a 360 px.
-- [ ] **Ángela:** probar (pasos abajo).
+- [x] **Ángela:** probó (16/12).
 
 Prueba (en https://armaduki.vercel.app; si la tenés instalada, cerrala y abrila):
 
@@ -684,6 +684,7 @@ Objetivo: que lxs que juegan juntxs en un equipo real tiendan a caer juntxs, sin
 - [ ] Frenar los intentos de clave repetidos desde el backend. **Propuesta.**
 - [ ] Multi-grupo o multi-liga (F2-12.5).
 - [ ] Variedad en el generador: «otro reparto» entre los casi iguales, o no repetir los equipos de la última fecha (con el historial del Sprint 9).
+- [ ] **Apodos repetidos.** El 2/12 había 6 apodos que usaban dos jugadorxs distintxs. Las listas de wants y avoids muestran solo el apodo, así que al abrir a una aparece la otra, y parece ella misma. Propuesta: al lado de un apodo repetido, el principio del nombre; y al guardar unx jugadorx con un apodo que ya existe, un aviso. Ángela (16/12): al backlog.
 - [ ] Fotos más livianas: las fotos guardadas en la planilla son casi todo lo que baja al abrir la app (medido el 19/11). Achicarlas al guardarlas, o traerlas aparte de la lectura inicial. Se complementa con abrir con la última lectura guardada (Sprint 4). **Propuesta.**
 - [ ] Navegación en la URL: el botón atrás cierra el modal y vuelve de pantalla, como en VolkosFood. Puede entrar en el rediseño. **Propuesta.** Desde el Sprint 9 ya pasa con los partidos (la pantalla y el partido abierto); falta el modal de jugadorx.
 - [ ] Pedir confirmación al cerrar el modal con cambios sin guardar. **Propuesta.**
