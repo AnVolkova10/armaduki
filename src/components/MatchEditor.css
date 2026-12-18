@@ -792,6 +792,7 @@
 }
 
 .match-player-owngoal {
+  position: relative;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -808,6 +809,14 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
+}
+
+/* A finger gets more of it upward and sideways, where nothing else is tapped; never downward,
+   where the goals' − n + starts 6 px below. */
+.match-player-owngoal::before {
+  content: '';
+  position: absolute;
+  inset: -10px -8px -2px;
 }
 
 /* «Add the squad» (1/12): a quiet dashed button at the foot of a friendly's or a tournament's side. */

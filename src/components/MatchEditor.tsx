@@ -556,6 +556,9 @@ function MatchEditor({
         const gap = scorerGap(draft, side);
         return matchOwnGoals && kind !== 'tournament' && gap !== null && gap.named < gap.total && sides[otherSide(side)].length > 0;
     };
+    // It closes for good when its side stops asking (the goal got a name with «+», the result or the
+    // kind changed), so it never opens again by itself nor takes the focus from the result.
+    if (ownGoalSide !== null && !canAskOwnGoal(ownGoalSide)) setOwnGoalSide(null);
     const openOwnGoalSide = ownGoalSide !== null && canAskOwnGoal(ownGoalSide) ? ownGoalSide : null;
     useEffect(() => {
         if (openOwnGoalSide !== null) ownGoalFirstRef.current?.focus();
