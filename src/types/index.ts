@@ -389,6 +389,11 @@ export interface MatchPlayer {
    */
   positives: number;
   /**
+   * Goals scored against their own side (18/12), which count for the other one: they name goals of
+   * the other side's result, never their own `goals`. A fact of the match, like the goals.
+   */
+  ownGoals: number;
+  /**
    * On the bench when the match was saved (1/12). Only the starters are measured, so moving
    * players up and down shows how even each line-up was; no history of the changes is kept.
    */

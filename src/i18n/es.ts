@@ -545,6 +545,11 @@ export const es: Dict = {
             `${kind === 'positives' ? 'Positivos' : 'Negativos'} de ${nickname}: ${value}. Tocá para sumar uno; mantené apretado para sacar uno.`,
         tallyHint: 'Tocá para sumar uno · mantené apretado (o clic derecho) para sacar uno',
         scorers: (named, total) => `Goles con nombre: ${named} de ${total}`,
+        ownGoalAsk: '¿En contra?',
+        ownGoalWho: (side) => `¿Quién de ${side} lo hizo?`,
+        ownGoalPick: (nickname) => `Gol en contra de ${nickname}`,
+        ownGoalTag: (count) => (count === 1 ? 'en contra' : `${count} en contra`),
+        ownGoalRemove: (nickname) => `Sacar un gol en contra de ${nickname}`,
 
         // Tipos de partido, y el banco (1/12).
         kind: 'Tipo',
@@ -632,7 +637,12 @@ export const es: Dict = {
         record: (played, won, drawn, lost) => `Jugó ${played}: ${results(won, drawn, lost)}.`,
         streak: (result: Result, times) =>
             ({ won: `Viene de ganar ${times} seguidos.`, drawn: `Viene de empatar ${times} seguidos.`, lost: `Viene de perder ${times} seguidos.` })[result],
-        goals: (goals) => (goals === 0 ? 'No hizo goles.' : `Hizo ${count(goals, 'gol', 'goles')}.`),
+        goals: (goals, ownGoals = 0) => {
+            const own = `${count(ownGoals, 'gol', 'goles')} en contra`;
+            if (goals === 0) return ownGoals === 0 ? 'No hizo goles.' : `Hizo ${own}.`;
+            return `Hizo ${count(goals, 'gol', 'goles')}${ownGoals > 0 ? ` y ${ownGoals} en contra` : ''}.`;
+        },
+        ownGoalsIn: (ownGoals) => `${ownGoals} en contra`,
         points: (positives, negatives, aporte) =>
             `${count(positives, 'positivo', 'positivos')} y ${count(negatives, 'negativo', 'negativos')}: aporte ${aporte}.`,
         noPoints: 'Sin positivos ni negativos.',

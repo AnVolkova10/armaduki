@@ -95,6 +95,7 @@ export function matchPlayerOf(person: Person, team: MatchSide): MatchPlayer {
     conceded: 0,
     errors: 0,
     positives: 0,
+    ownGoals: 0,
     bench: false,
     snapshot: snapshotOf(person),
   };
@@ -465,11 +466,28 @@ export function buildMatch(draft: MatchDraft, now: Date = new Date(), teamsOf?: 
   };
 }
 
-/** Goals with a name on one side, against the side's result (the hint under each team). */
+/**
+ * Goals with a name on one side, against the side's result (the hint under each team): the side's
+ * scorers, and since 18/12 the own goals of the other side's players, which count for this one.
+ * Only those noted: a tournament keeps the rival's side hidden.
+ */
 export function scorerGap(draft: MatchDraft, side: MatchSide): { named: number; total: number } | null {
   const total = resultOf(draft)[side];
   if (total === null) return null;
-  return { named: playersOn(draft.players, side).reduce((sum, player) => sum + player.goals, 0), total };
+  const noted = notedPlayers(draft);
+  const goals = playersOn(noted, side).reduce((sum, player) => sum + player.goals, 0);
+  const ownGoals = playersOn(noted, otherSide(side)).reduce((sum, player) => sum + player.ownGoals, 0);
+  return { named: goals + ownGoals, total };
+}
+
+/** A player's own goals (18/12), from 0 to 99, like the counters. */
+export function setOwnGoals(draft: MatchDraft, playerId: string, value: number): MatchDraft {
+  const next = Math.max(0, Math.min(MAX_GOALS, Math.trunc(value)));
+  if (!draft.players.some((player) => player.playerId === playerId && player.ownGoals !== next)) return draft;
+  return {
+    ...draft,
+    players: draft.players.map((player) => (player.playerId === playerId ? { ...player, ownGoals: next } : player)),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -560,6 +578,8 @@ function parseMatchPlayer(raw: unknown): MatchPlayer | null {
     errors: count(row.errors),
     // Missing with a backend from before 30/11: 0.
     positives: count(row.positives),
+    // Missing with a backend from before 18/12: 0.
+    ownGoals: count(row.ownGoals),
     // TRUE in the sheet; missing with a backend from before 1/12: a starter.
     bench: row.bench === true || text(row.bench).toUpperCase() === 'TRUE',
     snapshot: {

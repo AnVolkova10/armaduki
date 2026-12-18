@@ -522,7 +522,8 @@ const SPRINT_9_MATCH_HEADERS = ['date', 'groupId', 'place', 'team1Goals', 'team2
 const KIND_MATCH_HEADERS = ['kind', 'team1TeamId', 'team2TeamId', 'rival', 'tournament'];
 const SPRINT_9_PLAYER_HEADERS = ['matchId', 'playerId', 'nickname', 'team', 'goals', 'conceded', 'errors', 'role', 'secondaryRole', 'rating', 'attributes', 'gkWillingness', 'wantsWith', 'avoidsWith'];
 // Positive points (30/11), added at the end. `errors` holds the negative ones.
-const MATCH_PLAYER_HEADERS = [...SPRINT_9_PLAYER_HEADERS, 'positives', 'bench'];
+// Own goals (18/12), last.
+const MATCH_PLAYER_HEADERS = [...SPRINT_9_PLAYER_HEADERS, 'positives', 'bench', 'ownGoals'];
 type MatchAnswer = { matches: (Record<string, unknown> & { players: Rows })[] };
 
 const matchPlayer = (playerId: string, nickname: string, team: 1 | 2, extra: Record<string, unknown> = {}) => ({
@@ -636,6 +637,7 @@ test('readMatches nests the players; no result reads as null and a 0 stays 0', (
     conceded: 2,
     errors: 1,
     positives: 2,
+    ownGoals: 0,
     bench: false,
     role: 'MID',
     secondaryRole: '',
@@ -729,6 +731,7 @@ test('readMatches skips rows without ids and the players of a match that is not 
       conceded: 0,
       errors: 0,
       positives: 0,
+      ownGoals: 0,
       bench: false,
       role: 'ATT',
       secondaryRole: '',
@@ -745,7 +748,7 @@ test('readAll says this backend saves matches, and gives the highest player id e
   const history = createSheet('RelationshipHistory', [HISTORY_HEADERS, ['20', '2', 1, 0, '']]);
   const env = loadAppsScript([createSheet('Players', [HEADERS, ana, bea])]);
   let all = get(env, 'readAll') as ReadAll;
-  assert.deepEqual(all.capabilities, ['matches', 'positives', 'matchLog', 'matchKinds']);
+  assert.deepEqual(all.capabilities, ['matches', 'positives', 'matchLog', 'matchKinds', 'ownGoals']);
   assert.equal(all.highestPlayerId, 2, 'Ana (1) and Bea (2), and Ana wants 2');
 
   assert.equal(post(env, { action: 'add', id: '9', nickname: 'Isa' }), 'Added');
@@ -909,4 +912,49 @@ test('the first read after the 1/12 release adds the new columns; older matches 
   assert.deepEqual(players.data()[0], MATCH_PLAYER_HEADERS);
   assert.deepEqual([match.kind, match.team1TeamId, match.rival], ['', '', '']);
   assert.deepEqual([match.players[0].positives, match.players[0].bench], [1, false]);
+});
+
+// Own goals (18/12): the goals a player scored against their own side, which count for the other.
+test('the first read after the 18/12 release adds ownGoals at the end of MatchPlayers; older rows read 0', () => {
+  const players = createSheet('MatchPlayers', [
+    [...SPRINT_9_PLAYER_HEADERS, 'positives', 'bench'],
+    ['old', '1', 'Ana', 1, 2, 0, 1, 'MID', '', 6, '', 'no', '', '', 1, true],
+  ]);
+  const history = createSheet('MatchHistory', [
+    [...V1_MATCH_HEADERS, ...SPRINT_9_MATCH_HEADERS, ...KIND_MATCH_HEADERS],
+    ['old', '', '1', '1', '', '', '', '', false, "'2026-10-06", '', '', 2, 1, '', '', 'manual', '', 'mix', '', '', '', ''],
+  ]);
+  const env = loadAppsScript([createSheet('Players', [HEADERS, ana]), history, players], { cacheEntries: { 'armaduki-schema-v5': 'ok' } });
+
+  const [match] = matchesOf(env);
+
+  assert.deepEqual(players.data()[0], MATCH_PLAYER_HEADERS, 'the new column goes after the others');
+  assert.deepEqual([match.players[0].goals, match.players[0].positives, match.players[0].bench, match.players[0].ownGoals], [2, 1, true, 0]);
+});
+
+test('own goals are saved and read back; a save that leaves them out keeps the ones each row had', () => {
+  const env = loadAppsScript([createSheet('Players', [HEADERS, ana])]);
+  // Cami (NEGRO) put one in her own goal: it is one of ROJO's.
+  const withOwnGoal = { ...sample, players: sample.players.map((player) => (player.playerId === '3' ? { ...player, ownGoals: 1 } : player)) };
+  saveMatch(env, withOwnGoal);
+
+  let players = Object.fromEntries(matchesOf(env)[0].players.map((player) => [String(player.playerId), player]));
+  assert.deepEqual([players['3'].goals, players['3'].ownGoals], [1, 1], 'a goal for her side and one against it');
+  assert.equal(players['2'].ownGoals, 0);
+
+  // An app loaded before 18/12 sends no own goals: the row keeps hers.
+  saveMatch(env, {
+    ...withOwnGoal,
+    players: withOwnGoal.players.map((player) => {
+      const copy: Record<string, unknown> = { ...player, goals: player.playerId === '2' ? 3 : player.goals };
+      delete copy.ownGoals;
+      return copy;
+    }),
+  });
+  players = Object.fromEntries(matchesOf(env)[0].players.map((player) => [String(player.playerId), player]));
+  assert.deepEqual([players['2'].goals, players['3'].ownGoals], [3, 1], 'the goal changed, the own goal stayed');
+
+  saveMatch(env, { ...withOwnGoal, players: withOwnGoal.players.map((player) => ({ ...player, ownGoals: 0 })) });
+  players = Object.fromEntries(matchesOf(env)[0].players.map((player) => [String(player.playerId), player]));
+  assert.equal(players['3'].ownGoals, 0, 'a 0 sent on purpose is a 0');
 });

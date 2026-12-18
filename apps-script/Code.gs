@@ -24,7 +24,8 @@ const HIGHEST_PLAYER_ID_PROPERTY = 'HIGHEST_PLAYER_ID';
 // `positives` (30/11): MatchPlayers keeps each player's positive points.
 // `matchLog` (1/12): readAll says who played each match, for the order by who plays most.
 // `matchKinds` (1/12): a match is a mix, a friendly or a tournament, and players can be on the bench.
-const CAPABILITIES = ['matches', 'positives', 'matchLog', 'matchKinds'];
+// `ownGoals` (18/12): MatchPlayers keeps the goals each player scored against their own side.
+const CAPABILITIES = ['matches', 'positives', 'matchLog', 'matchKinds', 'ownGoals'];
 
 // ensureSchema() costs many Spreadsheet calls, so normal requests run it at most once per
 // cache window. Bump the version when headers change; `action=migrateSchema` always runs it.
@@ -32,7 +33,8 @@ const CAPABILITIES = ['matches', 'positives', 'matchLog', 'matchKinds'];
 // v3 (Sprint 9): adds the match columns to MatchHistory and the MatchPlayers tab.
 // v4 (30/11): adds the positives column to MatchPlayers.
 // v5 (1/12): adds the kind, the teams, the rival and the tournament to MatchHistory, and bench to MatchPlayers.
-const SCHEMA_CACHE_KEY = 'armaduki-schema-v5';
+// v6 (18/12): adds ownGoals to MatchPlayers.
+const SCHEMA_CACHE_KEY = 'armaduki-schema-v6';
 const SCHEMA_CACHE_SECONDS = 6 * 60 * 60;
 
 // Writes wait up to this long for other writes to finish (prevents interleaved row edits).
@@ -135,6 +137,8 @@ const MATCH_PLAYERS_HEADERS = [
   'positives',
   // 1/12: on the bench (TRUE) or a starter (empty).
   'bench',
+  // 18/12: goals scored against their own side, which count for the other one.
+  'ownGoals',
 ];
 
 // Matches frontend logic: "GK Willingness" -> "gkwillingness".
@@ -860,6 +864,8 @@ function matchPlayerValues(matchId, player) {
     // Left out by an app loaded before 30/11: the row keeps the positives it had (see saveMatch).
     positives: player.positives === undefined ? undefined : toCount(player.positives),
     bench: player.bench === undefined ? undefined : player.bench === true ? true : '',
+    // Left out by an app loaded before 18/12: the row keeps the own goals it had.
+    owngoals: player.ownGoals === undefined ? undefined : toCount(player.ownGoals),
   };
 }
 
@@ -898,6 +904,7 @@ function readMatches() {
       conceded: toCount(row.conceded),
       errors: toCount(row.errors),
       positives: toCount(row.positives),
+      ownGoals: toCount(row.owngoals),
       bench: row.bench === true || String(row.bench).trim().toUpperCase() === 'TRUE',
       role: getRowString(row, 'role'),
       secondaryRole: getRowString(row, 'secondaryRole'),
@@ -966,7 +973,7 @@ function handleSaveMatch(body) {
   const playersSheet = getOrCreateSheet(spreadsheet, MATCH_PLAYERS_SHEET_NAME, MATCH_PLAYERS_HEADERS);
   // The rows this match had, by player, so what a save leaves out stays as it was instead of
   // turning into 0 or empty: the positives, from an app loaded before 30/11 (an installed app
-  // can stay open for days), or a column added by hand.
+  // can stay open for days), the own goals, from one loaded before 18/12, or a column added by hand.
   const playerData = playersSheet.getDataRange().getValues();
   const playerHeaders = playerData[0];
   const matchColumn = getColumnIndex(playerHeaders, 'matchId');

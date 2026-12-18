@@ -575,6 +575,13 @@ export const en = {
             `${kind === 'positives' ? 'Positives' : 'Negatives'} of ${nickname}: ${value}. Tap to add one; hold to take one back.`,
         tallyHint: 'Tap to add one · hold (or right click) to take one back',
         scorers: (named: number, total: number) => `Goals with a name: ${named} of ${total}`,
+        // Own goals (18/12): offered only while a side has goals with no name; the other side's
+        // players are the ones who could have scored it.
+        ownGoalAsk: 'Own goal?',
+        ownGoalWho: (side: string): string => `Who from ${side} scored it?`,
+        ownGoalPick: (nickname: string): string => `Own goal by ${nickname}`,
+        ownGoalTag: (count: number): string => (count === 1 ? 'own goal' : `${count} own goals`),
+        ownGoalRemove: (nickname: string): string => `Take back an own goal by ${nickname}`,
 
         // Kinds of match, and the bench (1/12).
         kind: 'Type',
@@ -667,7 +674,13 @@ export const en = {
         record: (played: number, won: number, drawn: number, lost: number) => `Played ${played}: ${results(won, drawn, lost)}.`,
         streak: (result: Result, times: number) =>
             ({ won: `Won the last ${times} in a row.`, drawn: `Drew the last ${times} in a row.`, lost: `Lost the last ${times} in a row.` })[result],
-        goals: (goals: number) => (goals === 0 ? 'No goals.' : `Scored ${count(goals, 'goal', 'goals')}.`),
+        // Own goals (18/12) beside the goals, never among them.
+        goals: (goals: number, ownGoals = 0): string => {
+            const own = count(ownGoals, 'own goal', 'own goals');
+            if (goals === 0) return ownGoals === 0 ? 'No goals.' : `Scored ${own}.`;
+            return `Scored ${count(goals, 'goal', 'goals')}${ownGoals > 0 ? ` and ${own}` : ''}.`;
+        },
+        ownGoalsIn: (ownGoals: number): string => count(ownGoals, 'own goal', 'own goals'),
         points: (positives: number, negatives: number, aporte: string) =>
             `${count(positives, 'positive', 'positives')} and ${count(negatives, 'negative', 'negatives')}: impact ${aporte}.`,
         noPoints: 'No positives or negatives.',

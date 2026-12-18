@@ -136,6 +136,8 @@ export interface PlayerMatch {
   side: MatchSide;
   result: Result;
   goals: number;
+  /** Against their own side (18/12): never among the goals. */
+  ownGoals: number;
   positives: number;
   negatives: number;
   /** They kept goal for their side, fixed, that day. */
@@ -147,6 +149,11 @@ export interface PlayerStats extends Tally {
   /** Their nickname in the newest of these matches, so someone deleted still shows. */
   nickname: string;
   goals: number;
+  /**
+   * Goals against their own side (18/12). Apart from the goals, and out of the aporte: a negative
+   * may already note the same goal.
+   */
+  ownGoals: number;
   positives: number;
   negatives: number;
   /** Goals plus positives minus negatives: each one weighs one (Ángela, 30/11). */
@@ -219,6 +226,7 @@ export function playerStats(matches: readonly Match[]): PlayerStats[] {
             drawn: 0,
             lost: 0,
             goals: 0,
+            ownGoals: 0,
             positives: 0,
             negatives: 0,
             aporte: 0,
@@ -231,6 +239,7 @@ export function playerStats(matches: readonly Match[]): PlayerStats[] {
         }
         addResult(line, result);
         line.goals += player.goals;
+        line.ownGoals += player.ownGoals;
         line.positives += player.positives;
         line.negatives += player.errors;
         const inGoal = keeperId !== '' && keeperId === player.playerId;
@@ -239,7 +248,7 @@ export function playerStats(matches: readonly Match[]): PlayerStats[] {
           line.keeper.conceded += letIn;
           if (letIn === 0) line.keeper.cleanSheets += 1;
         }
-        line.matches.push({ match, side, result, goals: player.goals, positives: player.positives, negatives: player.errors, inGoal });
+        line.matches.push({ match, side, result, goals: player.goals, ownGoals: player.ownGoals, positives: player.positives, negatives: player.errors, inGoal });
       }
 
       if (match.kind === 'mix') {

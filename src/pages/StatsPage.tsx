@@ -457,7 +457,7 @@ function PlayerDetail({
                     {line.streak && <> {t.stats.streak(line.streak.result, line.streak.count)}</>}
                 </p>
             </div>
-            <p>{t.stats.goals(line.goals)}</p>
+            <p>{t.stats.goals(line.goals, line.ownGoals)}</p>
             {!privacyMode && (
                 <p className="stats-points">
                     {line.positives === 0 && line.negatives === 0
@@ -489,6 +489,7 @@ function PlayerDetail({
                             <SideTag look={look} color={entry.side === 1 ? 'red' : 'black'} className="team-tag--small" />
                             <span className="stats-match-result">{t.stats.result(entry.result, own, other)}</span>
                             {entry.goals > 0 && <span className="stats-match-goals">{t.stats.goalsIn(entry.goals)}</span>}
+                            {entry.ownGoals > 0 && <span className="stats-match-goals">{t.stats.ownGoalsIn(entry.ownGoals)}</span>}
                             {entry.inGoal && <span className="match-kind-tag">{t.matches.keeperTag}</span>}
                         </li>
                     );

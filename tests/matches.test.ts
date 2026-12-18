@@ -30,6 +30,7 @@ import {
   serializeMatch,
   setBench,
   setCounter,
+  setOwnGoals,
   snapshotOf,
   sortMatches,
   squadOf,
@@ -202,6 +203,55 @@ test('editing: adding twice adds once, moving keeps the counters, counters stay 
   assert.equal(byNick(addPlayer(draft, person(20, 'Zoe'), 1), 'Zoe').positives, 0, 'someone new starts at 0');
   assert.deepEqual(scorerGap(withResult(draft, '1', '4'), 2), { named: 3, total: 4 });
   assert.equal(scorerGap(draft, 2), null, 'no result, no hint');
+});
+
+// Own goals (18/12): they name goals of the other side's result, never the player's own goals.
+test('an own goal names a goal of the other side, and moves, goes or stays with its player', () => {
+  // 2 to 1: Ana scored one of ROJO's, and Fio (NEGRO) put the other in her own goal.
+  let draft = withResult(setCounter(fromApp(), '1', 'goals', 1), '2', '1');
+  assert.deepEqual(scorerGap(draft, 1), { named: 1, total: 2 }, 'one goal of ROJO has no name');
+
+  draft = setOwnGoals(draft, '6', 1);
+  assert.deepEqual(scorerGap(draft, 1), { named: 2, total: 2 }, 'Fio’s own goal names it');
+  assert.deepEqual(scorerGap(draft, 2), { named: 0, total: 1 }, 'it is never one of NEGRO’s');
+  assert.equal(byNick(draft, 'Fio').goals, 0, 'nor one of her goals');
+
+  // Lowering the result after naming it: more names than goals, as with any goal.
+  assert.deepEqual(scorerGap(withResult(draft, '1', '1'), 1), { named: 2, total: 1 });
+
+  // On the bench, it still counts: she played.
+  assert.deepEqual(scorerGap(setBench(draft, '6', true), 1), { named: 2, total: 2 });
+
+  // Moved to ROJO, she takes it with her: now it is one of NEGRO's, against her new side.
+  const moved = movePlayer(draft, '6');
+  assert.deepEqual([scorerGap(moved, 1), scorerGap(moved, 2)], [{ named: 1, total: 2 }, { named: 1, total: 1 }]);
+
+  // Removed, it goes with her.
+  assert.deepEqual(scorerGap(removePlayer(draft, '6'), 1), { named: 1, total: 2 });
+
+  // Between 0 and 99, like the counters; the same value changes nothing.
+  assert.equal(byNick(setOwnGoals(draft, '6', -3), 'Fio').ownGoals, 0);
+  assert.equal(byNick(setOwnGoals(draft, '6', 150), 'Fio').ownGoals, 99);
+  assert.equal(setOwnGoals(draft, '6', 1), draft);
+  assert.equal(byNick(addPlayer(draft, person(20, 'Zoe'), 1), 'Zoe').ownGoals, 0, 'someone new starts at 0');
+});
+
+test('in a tournament, only our side counts: the rival’s hidden players name nothing', () => {
+  // Our side is ROJO; NEGRO stays hidden, with an own goal from before the kind changed.
+  const draft = { ...withResult(setOwnGoals(fromApp(), '6', 1), '1', '0'), kind: 'tournament' as const };
+  assert.deepEqual(scorerGap(draft, 1), { named: 0, total: 1 });
+});
+
+test('own goals go to the sheet and come back; a backend from before 18/12 reads 0', () => {
+  const match = buildMatch(setOwnGoals(withResult(fromApp(), '2', '1'), '6', 1), NOW);
+  const back = parseMatches({ matches: [serializeMatch(match)] });
+  assert.deepEqual(back, [match]);
+  assert.equal(back[0].players.find((player) => player.playerId === '6')!.ownGoals, 1);
+  const sent = serializeMatch(match).players as Record<string, unknown>[];
+  assert.ok(sent.every((player) => typeof player.ownGoals === 'number'), 'every player always carries them, so a save never leaves them out');
+
+  const old = parseMatches({ matches: [{ matchId: 'old', date: '2026-10-13', players: [{ playerId: '1', nickname: 'Ana', team: 1, goals: 2 }] }] });
+  assert.equal(old[0].players[0].ownGoals, 0);
 });
 
 test('a picture of the player never changes with them', () => {

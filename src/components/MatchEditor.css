@@ -725,6 +725,91 @@
   padding-top: 4px;
 }
 
+/* Own goals (18/12). «Own goal?» shows only while a side has goals with no name; its hit area
+   grows past the text without moving the line. */
+.match-owngoal-ask {
+  margin: -6px -4px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.match-owngoal-ask:hover {
+  color: var(--text);
+}
+
+/* Who of the other side scored it: their names, one tap each. */
+.match-owngoal-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 10px;
+}
+
+.match-owngoal-who {
+  flex: 1 0 100%;
+  font-size: 0.84rem;
+  color: var(--text-2);
+}
+
+.match-owngoal-option {
+  min-height: 32px;
+  max-width: 100%;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.match-owngoal-option:hover {
+  border-color: var(--text-3);
+}
+
+.match-owngoal-cancel {
+  margin-left: auto;
+}
+
+/* Their own goals, under the name, where the counts start, in the red of the negatives: a tap takes
+   one back. A line of its own, only when there are some: beside the name, with two positions, it
+   left a short nickname cut on a 360 px phone. */
+.match-player-extra {
+  display: flex;
+  padding-left: var(--count-indent);
+}
+
+.match-player-owngoal {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 3px 1px 5px;
+  border: 1px solid var(--red-line);
+  border-radius: 3px;
+  background: var(--red-soft);
+  color: var(--red-text);
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
 /* «Add the squad» (1/12): a quiet dashed button at the foot of a friendly's or a tournament's side. */
 .match-squad {
   display: inline-flex;

@@ -37,6 +37,7 @@ function p(id: string, team: MatchSide, extra: Partial<MatchPlayer> = {}, rating
     conceded: 0,
     errors: 0,
     positives: 0,
+    ownGoals: 0,
     bench: false,
     snapshot: { role, rating, attributes: { ...DEFAULT_ATTRIBUTES }, gkWillingness: role === 'GK' ? 'good' : 'no', wantsWith: [], avoidsWith: [] },
     ...extra,
@@ -149,6 +150,18 @@ test('each player: played, won, drawn, lost, goals and the aporte, across the th
   assert.equal(lines.get('1')!.nickname, 'Ana', 'the nickname of the newest match');
   assert.equal(lines.size, 13);
   assert.deepEqual(ids(lines.get('1')!.matches.map((entry) => entry.match)), ['F', 'E', 'D', 'C', 'B', 'A', 'G']);
+});
+
+test('own goals (18/12) are counted apart: never among the goals, nor in the aporte', () => {
+  // Invented: two mixes. In the first, Caro (NEGRO) put one in her own goal; in the second, two.
+  const first = m('O1', '2026-12-01', [2, 1], [p('2', 1, { goals: 1 }), p('3', 2, { goals: 1, ownGoals: 1 })]);
+  const second = m('O2', '2026-12-08', [3, 0], [p('2', 1, { goals: 1 }), p('3', 2, { ownGoals: 2, positives: 1 })]);
+  const lines = byId(playerStats(countedMatches([first, second], NO_FILTERS, TODAY)));
+  const caro = lines.get('3')!;
+
+  assert.deepEqual([caro.goals, caro.ownGoals, caro.positives, caro.aporte], [1, 3, 1, 2], 'aporte: 1 goal + 1 positive');
+  assert.deepEqual(caro.matches.map((entry) => [entry.match.matchId, entry.goals, entry.ownGoals]), [['O2', 0, 2], ['O1', 1, 1]]);
+  assert.equal(lines.get('2')!.ownGoals, 0);
 });
 
 test('in goal: only a fixed keeper, with the goals of the other side', () => {

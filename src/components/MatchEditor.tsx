@@ -23,10 +23,12 @@ import {
     notedPlayers,
     originOf,
     playersOn,
+    otherSide,
     removePlayer,
     scorerGap,
     setBench,
     setCounter,
+    setOwnGoals,
     SIDES,
     sidesOf,
     squadOf,
@@ -435,6 +437,7 @@ function MatchEditor({
     const privacyMode = useAppStore((state) => state.privacyMode);
     const matchPositives = useAppStore((state) => state.matchPositives);
     const matchKinds = useAppStore((state) => state.matchKinds);
+    const matchOwnGoals = useAppStore((state) => state.matchOwnGoals);
     const saveMatch = useAppStore((state) => state.saveMatch);
     const selectPlayers = useAppStore((state) => state.selectPlayers);
     const showPickNotice = useAppStore((state) => state.showPickNotice);
@@ -442,6 +445,9 @@ function MatchEditor({
     const [query, setQuery] = useState('');
     const [searchOpen, setSearchOpen] = useState(false);
     const [showAnalysis, setShowAnalysis] = useState(false);
+    // The side whose «Own goal?» is open: who of the other side scored it (18/12).
+    const [ownGoalSide, setOwnGoalSide] = useState<MatchSide | null>(null);
+    const ownGoalFirstRef = useRef<HTMLButtonElement | null>(null);
     const searchRef = useRef<HTMLInputElement | null>(null);
     const addRef = useRef<HTMLDivElement | null>(null);
 
@@ -537,6 +543,23 @@ function MatchEditor({
             const player = current.players.find((candidate) => candidate.playerId === playerId);
             return player ? setCounter(current, playerId, counter, player[counter] + delta) : current;
         });
+    // An own goal (18/12), on the count as it is when the tap lands too.
+    const stepOwnGoal = (playerId: string, delta: 1 | -1) =>
+        setDraft((current) => {
+            const player = current.players.find((candidate) => candidate.playerId === playerId);
+            return player ? setOwnGoals(current, playerId, player.ownGoals + delta) : current;
+        });
+    // «Own goal?» only while a side's result has goals with no name, and only in a mix or a friendly:
+    // the other side's players are the ones who could have scored it, and a tournament's rival is
+    // only a name. With a backend from before 18/12 there is nowhere to keep it.
+    const canAskOwnGoal = (side: MatchSide) => {
+        const gap = scorerGap(draft, side);
+        return matchOwnGoals && kind !== 'tournament' && gap !== null && gap.named < gap.total && sides[otherSide(side)].length > 0;
+    };
+    const openOwnGoalSide = ownGoalSide !== null && canAskOwnGoal(ownGoalSide) ? ownGoalSide : null;
+    useEffect(() => {
+        if (openOwnGoalSide !== null) ownGoalFirstRef.current?.focus();
+    }, [openOwnGoalSide]);
     // The same: on where they are when the tap lands.
     const toggleBench = (playerId: string) =>
         setDraft((current) => {
@@ -915,6 +938,22 @@ function MatchEditor({
                                                                 </button>
                                                             </span>
                                                         </div>
+                                                        {/* Their own goals (18/12), on a line of their own so they never squeeze the
+                                                            name: a tap takes one back. */}
+                                                        {player.ownGoals > 0 && (
+                                                            <div className="match-player-extra">
+                                                                <button
+                                                                    type="button"
+                                                                    className="match-player-owngoal"
+                                                                    aria-label={t.matches.ownGoalRemove(player.nickname)}
+                                                                    title={t.matches.ownGoalRemove(player.nickname)}
+                                                                    onClick={() => stepOwnGoal(player.playerId, -1)}
+                                                                >
+                                                                    {t.matches.ownGoalTag(player.ownGoals)}
+                                                                    <Icon name="x" size={11} />
+                                                                </button>
+                                                            </div>
+                                                        )}
                                                         {/* The counts come with the result: before the match there is nothing to count. */}
                                                         {resultTyped && (
                                                             <div className="match-player-counts">
@@ -959,7 +998,60 @@ function MatchEditor({
                                             {t.matches.squad(squadLeft)}
                                         </button>
                                     )}
-                                    {gap && gap.named !== gap.total && <p className="match-team-hint">{t.matches.scorers(gap.named, gap.total)}</p>}
+                                    {gap && gap.named !== gap.total && (
+                                        <p className="match-team-hint">
+                                            {t.matches.scorers(gap.named, gap.total)}
+                                            {canAskOwnGoal(side) && openOwnGoalSide !== side && (
+                                                <>
+                                                    {' · '}
+                                                    <button type="button" className="match-owngoal-ask" onClick={() => setOwnGoalSide(side)}>
+                                                        {t.matches.ownGoalAsk}
+                                                    </button>
+                                                </>
+                                            )}
+                                        </p>
+                                    )}
+                                    {/* Who of the other side scored it against their own (18/12). */}
+                                    {openOwnGoalSide === side && (
+                                        <div
+                                            className="match-owngoal-pick"
+                                            role="group"
+                                            aria-label={t.matches.ownGoalWho(looks[otherSide(side)].name)}
+                                            onKeyDown={(event) => {
+                                                // Escape closes this first; the match stays open.
+                                                if (event.key !== 'Escape') return;
+                                                event.stopPropagation();
+                                                event.nativeEvent.stopImmediatePropagation();
+                                                setOwnGoalSide(null);
+                                            }}
+                                        >
+                                            <span className="match-owngoal-who">{t.matches.ownGoalWho(looks[otherSide(side)].name)}</span>
+                                            {byPosition(sides[otherSide(side)]).map((player, index) => (
+                                                <button
+                                                    key={player.playerId}
+                                                    ref={index === 0 ? ownGoalFirstRef : undefined}
+                                                    type="button"
+                                                    className="match-owngoal-option"
+                                                    aria-label={t.matches.ownGoalPick(player.nickname)}
+                                                    onClick={() => {
+                                                        stepOwnGoal(player.playerId, 1);
+                                                        setOwnGoalSide(null);
+                                                    }}
+                                                >
+                                                    {player.nickname}
+                                                </button>
+                                            ))}
+                                            <button
+                                                type="button"
+                                                className="icon-btn match-owngoal-cancel"
+                                                aria-label={t.common.cancel}
+                                                title={t.common.cancel}
+                                                onClick={() => setOwnGoalSide(null)}
+                                            >
+                                                <Icon name="x" size={16} />
+                                            </button>
+                                        </div>
+                                    )}
                                 </section>
                             );
                         })}

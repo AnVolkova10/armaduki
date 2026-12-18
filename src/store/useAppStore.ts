@@ -489,6 +489,11 @@ function readKindsSupport(payload: ReadAllPayload): boolean {
   return Array.isArray(payload.capabilities) && payload.capabilities.includes('matchKinds');
 }
 
+/** Whether this backend keeps own goals (18/12): with an older one, the editor offers none. */
+function readOwnGoalsSupport(payload: ReadAllPayload): boolean {
+  return Array.isArray(payload.capabilities) && payload.capabilities.includes('ownGoals');
+}
+
 function readHighestPlayerId(payload: ReadAllPayload): number {
   const value = payload.highestPlayerId;
   return typeof value === 'number' && Number.isInteger(value) ? value : -1;
@@ -607,6 +612,8 @@ interface AppStore {
    * False with an older one: no kinds and no bench, every match is a mix.
    */
   matchKinds: boolean;
+  /** The backend keeps own goals (18/12). False with an older one: no «Own goal?» in the editor. */
+  matchOwnGoals: boolean;
   /** Null until the first read of this visit. Newest first. */
   matches: Match[] | null;
   matchesStatus: LoadStatus;
@@ -711,6 +718,7 @@ const useAppStore = create<AppStore>()((set, get) => {
       matchesSupported: false,
       matchPositives: false,
       matchKinds: false,
+      matchOwnGoals: false,
       matches: null,
       matchesStatus: 'idle',
       matchesError: null,
@@ -907,6 +915,7 @@ const useAppStore = create<AppStore>()((set, get) => {
             matchesSupported: readMatchesSupport(rawData),
             matchPositives: readPositivesSupport(rawData),
             matchKinds: readKindsSupport(rawData),
+            matchOwnGoals: readOwnGoalsSupport(rawData),
             matchLog: parseMatchLog(rawData.matchLog),
             // Never lower than what this visit already used (a delete made before this read).
             highestPlayerId: Math.max(state.highestPlayerId, readHighestPlayerId(rawData)),
@@ -948,6 +957,7 @@ const useAppStore = create<AppStore>()((set, get) => {
           matchesSupported: false,
           matchPositives: false,
           matchKinds: false,
+          matchOwnGoals: false,
           matchLog: null,
         });
         return 'ok';
@@ -1016,6 +1026,7 @@ const useAppStore = create<AppStore>()((set, get) => {
     matchesSupported: false,
     matchPositives: false,
     matchKinds: false,
+    matchOwnGoals: false,
     matches: null,
     matchesStatus: 'idle',
     matchesError: null,
