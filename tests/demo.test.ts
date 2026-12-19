@@ -38,6 +38,9 @@ Object.defineProperty(globalThis, 'sessionStorage', {
   },
 });
 (globalThis as Record<string, unknown>).window = globalThis;
+// A browser in English (since 18/12 a device that never chose starts in its browser's language;
+// Node reports the machine's), so the store's messages below read in English.
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { language: 'en-US', languages: ['en-US'] } });
 
 /** Every request the app made, as `action` (or `POST`). The demo makes none but the penal's. */
 const requests: string[] = [];

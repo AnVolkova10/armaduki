@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { en } from '../src/i18n/en.ts';
 import { es } from '../src/i18n/es.ts';
+import { browserLang } from '../src/i18n/index.ts';
 import type { FallbackCause, RuleIssue } from '../src/types/index.ts';
 
 function shape(value: unknown, path = ''): string[] {
@@ -197,4 +198,16 @@ test('Spanish names people with x, never in the feminine', () => {
   assert.equal(es.page.title, 'Jugadorxs');
   assert.equal(es.page.selected, 'elegidxs');
   assert.deepEqual([es.result.wantsTogether, es.result.avoidsApart], ['Juntxs', 'Separadxs']);
+});
+
+// Since 18/12 a device that never chose a language starts in its browser's (Ángela).
+test('a new device starts in its browser\'s language: Spanish if it asks for Spanish, else English', () => {
+  assert.equal(browserLang(['es-AR']), 'es');
+  assert.equal(browserLang(['es']), 'es');
+  assert.equal(browserLang(['ES-es']), 'es');
+  assert.equal(browserLang(['en-US', 'es-AR']), 'en', 'the first preference decides');
+  assert.equal(browserLang(['pt-BR', 'es-419', 'en']), 'es', 'the first one it has');
+  assert.equal(browserLang(['fr-FR']), 'en', 'neither: English');
+  assert.equal(browserLang([]), 'en');
+  assert.equal(browserLang(undefined), 'en');
 });

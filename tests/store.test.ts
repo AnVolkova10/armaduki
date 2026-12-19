@@ -139,7 +139,10 @@ globalThis.fetch = (async (input: string | URL | Request, init: RequestInit = {}
   if (failure === 'error-text') return new Response('Error: Exception: Service invoked too many times');
   return new Response(backend.doPost({ postData: { contents: String(init.body) } }).content);
 }) as typeof fetch;
-(globalThis as Record<string, unknown>).window = globalThis; // the store uses window.setTimeout
+(globalThis as Record<string, unknown>).window = globalThis;
+// A browser in English (since 18/12 a device that never chose starts in its browser's language;
+// Node reports the machine's), so the store's messages below read in English.
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { language: 'en-US', languages: ['en-US'] } }); // the store uses window.setTimeout
 
 // ---------------------------------------------------------------------------
 // the real store, loaded through Vite like the app does

@@ -1,5 +1,6 @@
-// The app's language: English by default, Rioplatense Spanish with the switch. Each device
-// remembers its choice. Nothing here guesses from the browser's language.
+// The app's language: English or Rioplatense Spanish, with the switch. Each device remembers its
+// choice. A device that never chose starts in its browser's language (Ángela, 18/12, with the demo
+// open to anyone); until then every new device started in English.
 // Plain TypeScript (.ts imports, no JSX), so the store can use it under `npm test` in Node.
 import { create } from 'zustand';
 import { readLanguage, saveLanguage } from '../services/deviceStorage.ts';
@@ -16,6 +17,27 @@ function toLang(value: string): Lang {
     return value === 'es' ? 'es' : 'en';
 }
 
+/**
+ * The language a browser asks for: its first preference that is Spanish or English, any variant
+ * (es-AR, es-ES, en-US...). One that asks for neither, or nothing, gets English.
+ */
+export function browserLang(languages: readonly string[] | undefined): Lang {
+    for (const tag of languages ?? []) {
+        const base = tag.trim().toLowerCase().split('-')[0];
+        if (base === 'es') return 'es';
+        if (base === 'en') return 'en';
+    }
+    return 'en';
+}
+
+/** The device's own choice, or else its browser's language. */
+function firstLang(): Lang {
+    const saved = readLanguage();
+    if (saved) return toLang(saved);
+    if (typeof navigator === 'undefined') return 'en';
+    return browserLang(navigator.languages?.length ? navigator.languages : [navigator.language]);
+}
+
 function tellTheDocument(lang: Lang): void {
     if (typeof document !== 'undefined') document.documentElement.lang = HTML_LANG[lang];
 }
@@ -26,7 +48,7 @@ interface LangState {
 }
 
 export const useLangStore = create<LangState>((set) => {
-    const lang = toLang(readLanguage());
+    const lang = firstLang();
     tellTheDocument(lang);
 
     return {

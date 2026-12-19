@@ -711,6 +711,7 @@ Bugs y cositas que Ángela anotó en su Notion para cerrar la v3. Se copiaron ac
 - [x] **El penal, detrás del candado,** con su ✕ y Escape para volver. Si un día el código cambia, la app vuelve a la demo con el penal abierto, diciendo que el código ya no entra.
 - [x] **El ojito se fue** (Ángela, 18/12): la app es la demo, donde no hay nada que ocultar, o la suya. Lo que tapaba sigue en el código, apagado, para el backlog.
 - [x] El backend no cambia: ya pedía el código para todo, así que sin código nadie ve lo real.
+- [x] **El idioma del navegador** (Ángela, 18/12): una visita (o cualquier dispositivo que nunca eligió idioma) arranca en el idioma de su navegador: castellano si lo pide, inglés si no. Cuando alguien usa el switch, ese dispositivo lo recuerda. Hasta ahora todo dispositivo nuevo arrancaba en inglés.
 
 ## Cosas por cerrar
 
