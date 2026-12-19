@@ -65,7 +65,8 @@ test('the texts the browser suites and old habits rely on stay as they were in E
   assert.equal(en.page.addPlayer, '+ Add Player');
   assert.equal(en.page.savedCopyRefresh, 'Saved copy · Refresh');
   assert.equal(en.gate.idle, 'Score to get in');
-  assert.equal(en.gate.saved, "Saved. That's not the key.");
+  // «Code» since 18/12, as Ángela calls it, now that the penal sits behind the demo's padlock.
+  assert.equal(en.gate.saved, "Saved. That's not the code.");
   assert.equal(en.result.copy, 'Copy Teams');
 });
 

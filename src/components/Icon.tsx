@@ -12,7 +12,9 @@ export type IconName =
     | 'arrowDown'
     | 'arrowUp'
     | 'plus'
-    | 'minus';
+    | 'minus'
+    | 'lock'
+    | 'unlock';
 
 // One family of line icons, the same weight everywhere. Drawn here because the app's fonts only
 // carry Latin, so a typed check or arrow would fall back to a system font.
@@ -39,6 +41,19 @@ const SHAPES: Record<IconName, ReactNode> = {
     arrowUp: <path d="M12 19V5m-5 5l5-5 5 5" />,
     plus: <path d="M12 5v14M5 12h14" />,
     minus: <path d="M5 12h14" />,
+    // The demo's padlock (18/12): closed in the demo, open in her app.
+    lock: (
+        <>
+            <rect x="5" y="11" width="14" height="10" rx="2" />
+            <path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
+        </>
+    ),
+    unlock: (
+        <>
+            <rect x="5" y="11" width="14" height="10" rx="2" />
+            <path d="M8 11V7.5a4 4 0 0 1 7.6-1.7" />
+        </>
+    ),
 };
 
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {

@@ -249,20 +249,139 @@
   user-select: none;
 }
 
-.footer-actions {
-  display: flex;
+/* The demo (18/12): a chip with its padlock, by the language, that opens the penal. The padlock
+   moves a little when the page opens, so it is seen, and again under the mouse; then it stays still. */
+.demo-chip {
+  display: inline-flex;
   align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--t-press) ease, background var(--t-press) ease;
 }
 
-/* Barely there on purpose: it is the hidden way into privacy mode. */
-.privacy-toggle-mini {
-  background: transparent;
-  border: none;
-  color: var(--red);
-  padding: 4px;
-  border-radius: 4px;
-  display: flex;
+.demo-chip:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.demo-chip .icon {
+  color: var(--accent);
+  transform-origin: 50% 35%;
+  animation: demo-lock-wiggle 0.9s ease-in-out 0.8s 2;
+}
+
+.demo-chip:hover .icon {
+  animation: demo-lock-wiggle-again 0.9s ease-in-out;
+}
+
+/* Her app: the open padlock goes back to the demo on this device (it asks first). */
+.app-lock {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  opacity: 0.22;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: color var(--t-press) ease, background var(--t-press) ease;
+}
+
+.app-lock:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+/* What the demo is, once at the top; it scrolls away, and can be closed for the visit. */
+.demo-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 8px 12px 8px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-1);
+  color: var(--text-2);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.demo-note-text {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.demo-note-enter {
+  margin: -6px 0;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.demo-note-hide {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.demo-note-hide:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+@media (max-width: 640px) {
+  .demo-note {
+    padding: 8px 8px 8px 16px;
+  }
+}
+
+@keyframes demo-lock-wiggle {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-14deg); }
+  40% { transform: rotate(11deg); }
+  60% { transform: rotate(-7deg); }
+  80% { transform: rotate(4deg); }
+}
+
+@keyframes demo-lock-wiggle-again {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-14deg); }
+  40% { transform: rotate(11deg); }
+  60% { transform: rotate(-7deg); }
+  80% { transform: rotate(4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-chip .icon,
+  .demo-chip:hover .icon {
+    animation: none;
+  }
 }

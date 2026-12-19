@@ -692,7 +692,25 @@ Bugs y cositas que Ángela anotó en su Notion para cerrar la v3. Se copiaron ac
   - Al tocar «¿En contra?», ningún nombre tiene que quedar marcado como elegido. Y al tocar la marca «en contra» para sacarla, no tiene que cambiar el contador de goles que está justo abajo.
   - Todo esto se probó con un teléfono simulado: la prueba de verdad es en el suyo.
 - [x] **Goles en contra** (hecho, 18/12: la opción B, «aparece solo cuando hace falta»). Si al resultado de un lado le faltan nombres, al lado de «Goles con nombre: 1 de 2» aparece «¿En contra?»: se elige quién del otro equipo lo hizo, y queda una marca roja «en contra» en una línea debajo de su nombre (al lado del nombre, con dos puestos, cortaba un apodo corto en un teléfono de 360 px), que se saca tocándola. Si todos los goles tienen nombre, no se ve nada. No va en los torneos: del rival se anota solo el nombre. En las estadísticas va aparte: «Hizo 1 gol en contra», y en sus partidos; no suma a los goles ni al aporte, porque un negativo puede estar anotando el mismo gol. Privacy mode lo muestra, como los goles. Una columna nueva, `ownGoals`, en `MatchPlayers` (backend v28; con uno anterior, la app no ofrece nada). Antes: Ángela (17/12) quería anotarlos sin cargar más la pantalla, que ya está muy cargada.
-- [x] **Torneo de verano** → a la v4 (Ángela, 17/12): un creador de torneos, otra función de la app. El primero, un cuadrangular este verano con su equipo como anfitrión.
+- [x] **Torneo de verano** → a la v4 (Ángela, 17/12): un creador de torneos, otra función de la app. El primero, un cuadrangular este verano con su equipo como anfitrión. Ahí también van los goles en contra de los torneos.
+
+## La demo pública (18/12, hecho)
+
+Ángela necesita mostrar la app a gente que no la conoce. Cualquiera la puede usar sin código, con datos inventados; su app, con sus datos, pide el código. Charlado el 18/12: primero quería sus jugadorxs reales con los datos sensibles tapados, pero tapar en pantalla no es lo mismo que no mandarlos (cualquiera los ve con las herramientas del navegador) y la demo perdía los ratings y los atributos. Eligió todo inventado.
+
+- [ ] **Ángela: probar** en una ventana de incógnito (sin código).
+  - Abre directo, sin el penal: arriba, el chip «DEMO» con el candado, y un aviso de que es una demo.
+  - Se ve todo: 70 jugadorxs inventadxs con su cara en píxel, ratings, atributos, 20 partidos y las estadísticas, con «¿Acierta la app?». Se puede probar todo (armar equipos, editar, anotar partidos) y al recargar vuelve a como estaba.
+  - Tocar «DEMO» abre el penal: con un código cualquiera, atajada; con el tuyo, gol y entra tu app.
+  - En tu app, arriba, el candado abierto: pregunta y cierra, olvida el código en ese dispositivo y vuelve a la demo.
+  - En tu teléfono y en tu compu, que ya tienen el código, todo sigue igual que antes, salvo que ya no está el ojito.
+- [x] **Todo inventado.** 70 jugadorxs activxs y 2 que ya no juegan, con la forma de su plantel (cuántxs de cada puesto, cómo se reparten los ratings, 25 con segundo puesto, quién ataja), contada sin nombres; apodos, nombres, equipos (5), grupos (3) y partidos inventados. Ningún apodo inventado coincide con uno suyo (se comprobó sin mostrar nombres). Los ids empiezan en 1001: nadie es la dueña, así que la demo no tiene owner bias. Se arma con `node scripts/build-demo.mjs`.
+- [x] **Caras inventadas, en píxel** (Ángela eligió el estilo 3 entre 5): cada jugadorx con una combinación distinta de piel, pelo, ojos, boca, anteojos, gorra o vincha, y la camiseta de su equipo.
+- [x] **20 partidos inventados:** 13 mezclas, 5 amistosos y 2 torneos, en las semanas antes de hoy (la fecha se calcula al abrir, así la demo nunca envejece), con goles, positivos, negativos y algún gol en contra.
+- [x] **Que se entienda que es una demo:** el chip «DEMO» con el candado (se mueve un poco al entrar) y un aviso arriba, que se puede cerrar por la visita.
+- [x] **El penal, detrás del candado,** con su ✕ y Escape para volver. Si un día el código cambia, la app vuelve a la demo con el penal abierto, diciendo que el código ya no entra.
+- [x] **El ojito se fue** (Ángela, 18/12): la app es la demo, donde no hay nada que ocultar, o la suya. Lo que tapaba sigue en el código, apagado, para el backlog.
+- [x] El backend no cambia: ya pedía el código para todo, así que sin código nadie ve lo real.
 
 ## Cosas por cerrar
 
@@ -721,7 +739,8 @@ Bugs y cositas que Ángela anotó en su Notion para cerrar la v3. Se copiaron ac
 - [ ] Suplentes: 10 titulares y 1 o 2 suplentes en gris, con una copia clara (F2-12.1).
 - [ ] Partidos de otro tamaño sin romper el balanceador (F2-12.2), y equipos de F6, F7, etc. (F2-12.3).
 - [ ] Roles para editar (F2-12.4), si el alcance pasa a más grupos. Para el uso personal alcanza la clave del Sprint 4.
-- [ ] Un lugar en la app para olvidar la clave en ese dispositivo (hoy: borrar los datos del sitio). **Propuesta.**
+- [x] Un lugar en la app para olvidar la clave en ese dispositivo: desde el 18/12, el candado abierto de su app.
+- [ ] **Que otra persona use la app real sin ver lo que Ángela piensa de cada unx** (Ángela, 18/12): lo que hacía el ojito (ratings, notas, avoids, positivos y negativos), para alguien que no sea ella. Está en el código, apagado.
 - [ ] Frenar los intentos de clave repetidos desde el backend. **Propuesta.**
 - [ ] Multi-grupo o multi-liga (F2-12.5).
 - [ ] Variedad en el generador: «otro reparto» entre los casi iguales, o no repetir los equipos de la última fecha (con el historial del Sprint 9).

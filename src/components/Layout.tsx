@@ -3,14 +3,27 @@ import { NavLink, Outlet } from 'react-router-dom';
 import './Layout.css';
 
 import { useT } from '../i18n';
+import { hideDemoNote, readDemoNoteHidden, takeCodeRefused } from '../services/deviceStorage';
 import useAppStore from '../store/useAppStore';
 import { AppNotices } from './AppNotices';
+import { ConfirmDialog } from './ConfirmDialog';
 import { Gate } from './Gate';
+import { Icon } from './Icon';
 import { LangSwitch } from './LangSwitch';
 
+// Read once when the app starts: the code this device had was refused, and the demo opens with the
+// penal saying so (see useAppStore's lock).
+const refusedAtStart = takeCodeRefused();
+
+/** Starts the app again from its first screen, the only way between the demo and her app. */
+function restartApp() {
+    window.location.assign('/');
+}
+
 export function Layout() {
-    const privacyMode = useAppStore((state) => state.privacyMode);
-    const togglePrivacyMode = useAppStore((state) => state.togglePrivacyMode);
+    const demo = useAppStore((state) => state.demo);
+    const closeApp = useAppStore((state) => state.closeApp);
+    const busySaving = useAppStore((state) => state.pendingSyncCount > 0 || state.syncErrors.length > 0);
     const access = useAppStore((state) => state.access);
     const isFresh = useAppStore((state) => state.isFresh);
     const matchesSupported = useAppStore((state) => state.matchesSupported);
@@ -29,14 +42,12 @@ export function Layout() {
     const withMatches = !isFresh || matchesSupported;
     const tabClass = ({ isActive }: { isActive: boolean }) => `screen-tab${isActive ? ' is-active' : ''}`;
 
-    // The gate covers the app while the backend has not let this device in, and stays up
-    // until its own exit (the goal) has played. It comes back if the device is locked again.
-    const [gateUp, setGateUp] = useState(access !== 'open');
-    const [seenAccess, setSeenAccess] = useState(access);
-    if (access !== seenAccess) {
-        setSeenAccess(access);
-        if (access !== 'open') setGateUp(true);
-    }
+    // The demo (18/12): its padlock opens the penal, and the right code starts her app. The penal
+    // also opens by itself when the code this device had stopped working.
+    const [gate, setGate] = useState<{ refused: boolean } | null>(demo && refusedAtStart ? { refused: true } : null);
+    const [noteHidden, setNoteHidden] = useState(readDemoNoteHidden);
+    // Her app: the open padlock asks before forgetting the code on this device.
+    const [closing, setClosing] = useState(false);
 
     return (
         <div className="layout">
@@ -71,41 +82,73 @@ export function Layout() {
                     </nav>
                 )}
                 <div className="header-end">
+                    {demo ? (
+                        <button
+                            type="button"
+                            className="demo-chip"
+                            aria-label={t.demo.enterLabel}
+                            title={t.demo.enterLabel}
+                            onClick={() => setGate({ refused: false })}
+                        >
+                            <Icon name="lock" size={14} />
+                            {t.demo.chip}
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            className="app-lock"
+                            aria-label={t.demo.close}
+                            title={t.demo.close}
+                            onClick={() => setClosing(true)}
+                        >
+                            <Icon name="unlock" size={16} />
+                        </button>
+                    )}
                     <LangSwitch />
                 </div>
             </header>
+            {demo && !noteHidden && (
+                <div className="demo-note" role="note">
+                    <p className="demo-note-text">{t.demo.note}</p>
+                    <button type="button" className="demo-note-enter" onClick={() => setGate({ refused: false })}>
+                        {t.demo.enter}
+                    </button>
+                    <button
+                        type="button"
+                        className="demo-note-hide"
+                        aria-label={t.demo.hideNote}
+                        title={t.demo.hideNote}
+                        onClick={() => {
+                            hideDemoNote();
+                            setNoteHidden(true);
+                        }}
+                    >
+                        <Icon name="x" size={14} />
+                    </button>
+                </div>
+            )}
             <main className="main">
                 {/* Locked: nothing of the roster is on screen, and nothing asks the backend. */}
                 {access !== 'locked' && <Outlet />}
             </main>
             <AppNotices />
-            {gateUp && <Gate onGone={() => setGateUp(false)} />}
+            {gate && <Gate refused={gate.refused} onClose={() => setGate(null)} onGone={restartApp} />}
+            <ConfirmDialog
+                open={closing}
+                title={t.demo.closeTitle}
+                message={busySaving ? t.demo.closeBlocked : t.demo.closeText}
+                confirmLabel={busySaving ? t.demo.ok : t.demo.closeConfirm}
+                tone={busySaving ? 'default' : 'danger'}
+                onConfirm={() => {
+                    if (busySaving || !closeApp()) setClosing(false);
+                }}
+                onCancel={() => setClosing(false)}
+            />
             <footer className="footer">
                 <div className="footer-signature">
                     Ángela Curzi 2026
                 </div>
                 <img className="footer-ball" src="/ball.svg" alt="" aria-hidden="true" />
-                <div className="footer-actions">
-                    {/* Privacy mode stays hidden on purpose: three quick taps on the eye. */}
-                    <button
-                        className="privacy-toggle-mini"
-                        onClick={(e) => { if (e.detail === 3) togglePrivacyMode(); }}
-                    >
-                        {privacyMode ? (
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-                                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-                                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
-                                <line x1="2" x2="22" y1="2" y2="22" />
-                            </svg>
-                        ) : (
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-                                <circle cx="12" cy="12" r="3" />
-                            </svg>
-                        )}
-                    </button>
-                </div>
             </footer>
         </div>
     );

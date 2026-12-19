@@ -38,14 +38,32 @@ const backend = loadAppsScript([players, teams]);
 // ---------------------------------------------------------------------------
 // The device's storage: Node's own localStorage needs a file, so the store gets this one.
 const storage = new Map<string, string>();
+/** Like a browser that keeps nothing: every write to the device's storage fails. */
+let storageRefusesWrites = false;
 Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
   value: {
     getItem: (name: string) => storage.get(name) ?? null,
-    setItem: (name: string, value: string) => void storage.set(name, String(value)),
+    setItem: (name: string, value: string) => {
+      if (storageRefusesWrites) throw new Error('QuotaExceededError');
+      storage.set(name, String(value));
+    },
     removeItem: (name: string) => void storage.delete(name),
   },
 });
+// What lasts for the visit only (the refused code, for the demo's penal).
+const session = new Map<string, string>();
+Object.defineProperty(globalThis, 'sessionStorage', {
+  configurable: true,
+  value: {
+    getItem: (name: string) => session.get(name) ?? null,
+    setItem: (name: string, value: string) => void session.set(name, String(value)),
+    removeItem: (name: string) => void session.delete(name),
+  },
+});
+/** Every time the app started again from its first screen (between the demo and her app). */
+const reloads: string[] = [];
+Object.defineProperty(globalThis, 'location', { configurable: true, value: { assign: (url: string) => void reloads.push(url) } });
 const KEY_STORAGE = 'armaduki-access-key';
 const COPY_STORAGE = 'armaduki-last-read-v1';
 const KEY = 'pelota-de-trapo'; // the tests' own key; the real one is only in Script Properties
@@ -135,6 +153,12 @@ const settle = async () => {
   while (S().pendingSyncCount > 0) await new Promise((resolve) => setTimeout(resolve, 10));
 };
 const resetStore = () => store.setState(store.getInitialState(), true);
+/** A page reload with the code on the device: a new store, as the app starts. */
+const reopenWithCode = async () => {
+  storage.set(KEY_STORAGE, KEY);
+  server.moduleGraph.invalidateAll();
+  store = (await server.ssrLoadModule('/src/store/useAppStore.ts')).default as typeof useAppStore;
+};
 const silence = { log: console.log, warn: console.warn, error: console.error };
 const consoleErrors: string[] = [];
 
@@ -151,6 +175,7 @@ before(async () => {
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true, include: [] },
   });
+  storage.set(KEY_STORAGE, KEY);
   store = (await server.ssrLoadModule('/src/store/useAppStore.ts')).default as typeof useAppStore;
   console.log = () => {};
   console.warn = () => {};
@@ -244,7 +269,8 @@ test('updatePerson sends only the changed fields and keeps edits made in the she
   await S().updatePerson({ ...findPerson('Caro'), rating: 9 });
   await settle();
 
-  assert.deepEqual(Object.keys(posts.at(-1) ?? {}).sort(), ['action', 'id', 'rating']);
+  // Her app sends the device's code with every write.
+  assert.deepEqual(Object.keys(posts.at(-1) ?? {}).sort(), ['action', 'id', 'key', 'rating']);
   assert.equal(sheetRow(3)?.rating, 9);
   assert.equal(sheetRow(3)?.notes, 'edited in sheet');
   assert.equal(sheetRow(3)?.avatar, 'data:old');
@@ -377,7 +403,7 @@ test('a new team and a new group show at once, save behind, and keep their ids a
 test('a birth date with only the year and month survives a save and a fresh read', async () => {
   await S().updatePerson({ ...findPerson('Bea'), birthDate: '1994-03', groups: ['segurola-20hs-jueves'], notes: 'juega de todo' });
   await settle();
-  assert.deepEqual(Object.keys(posts.at(-1) ?? {}).sort(), ['action', 'birthDate', 'groups', 'id', 'notes']);
+  assert.deepEqual(Object.keys(posts.at(-1) ?? {}).sort(), ['action', 'birthDate', 'groups', 'id', 'key', 'notes']);
 
   resetStore();
   await S().fetchPeople();
@@ -492,19 +518,9 @@ test('a new want counts at once in the app and once in the sheet, also when mark
   assert.equal(count(), before + 2, 'the sheet counted the same');
 });
 
-test('privacy mode stays as this device left it', async () => {
-  assert.equal(S().privacyMode, true, 'on until it is ever switched off');
-  S().togglePrivacyMode();
-  assert.equal(storage.get('armaduki-privacy'), 'off');
-
-  server.moduleGraph.invalidateAll();
-  const reopened = (await server.ssrLoadModule('/src/store/useAppStore.ts')).default as typeof useAppStore;
-  assert.equal(reopened.getState().privacyMode, false, 'a reload keeps it off');
-  reopened.getState().togglePrivacyMode();
-  assert.equal(storage.get('armaduki-privacy'), 'on');
-
-  S().togglePrivacyMode();
-  storage.delete('armaduki-privacy');
+test('the eye is gone (18/12): privacy mode is off for good, and nothing of it is kept', () => {
+  assert.equal(S().privacyMode, false);
+  assert.equal(storage.has('armaduki-privacy'), false);
 });
 
 test('the Sprint 8 tests leave the sheet as they found it', async () => {
@@ -720,8 +736,8 @@ test('a save that failed before the list was read stays in the list, and Retry s
   assert.equal(S().syncErrors.length, 0);
 });
 
-test('a refused key while reading matches locks the device and forgets them', async () => {
-  backend.setAccessKey(KEY);
+test('a refused code while reading matches locks the device, forgets them and starts again in the demo', async () => {
+  backend.setAccessKey('another-key');
   try {
     await S().fetchMatches();
   } finally {
@@ -730,8 +746,11 @@ test('a refused key while reading matches locks the device and forgets them', as
   assert.equal(S().access, 'locked');
   assert.equal(S().matches, null);
   assert.equal(S().matchesSupported, false);
+  assert.deepEqual(reloads, ['/']);
+  reloads.length = 0;
+  session.clear();
 
-  resetStore();
+  await reopenWithCode();
   await S().fetchPeople();
   assert.equal(S().access, 'open');
 });
@@ -748,64 +767,125 @@ test('the Sprint 9 tests leave the sheet as they found it', async () => {
 });
 
 // ---------------------------------------------------------------------------
-// access key and the copy saved on the device (Sprint 4)
+// her app and the copy saved on the device (Sprint 4). Since 18/12 a device without the code is
+// the demo (tests/demo.test.ts), and the penal sits behind its padlock.
 // ---------------------------------------------------------------------------
-test('reads so far sent no key and left a copy on the device', () => {
-  assert.ok(getKeys.every((key) => key === ''));
-  assert.equal(storage.get(KEY_STORAGE), undefined);
+test('a device with its code is her app: its reads carry the code and leave a copy', async () => {
+  await reopenWithCode();
+  gets.length = 0;
+  getKeys.length = 0;
+  await S().fetchPeople();
+  assert.equal(S().demo, false);
+  assert.deepEqual(getKeys, [KEY]);
   assert.ok(storage.has(COPY_STORAGE));
 });
 
-test('when the backend asks for a key, a device without it is locked out with one request', async () => {
-  backend.setAccessKey(KEY);
-  resetStore();
-  gets.length = 0;
-  await S().fetchPeople();
-
+test('a code the backend refuses is forgotten with the copy, and the app starts again in the demo saying so', async () => {
+  backend.setAccessKey('another-key');
+  try {
+    gets.length = 0;
+    await S().fetchPeople();
+  } finally {
+    backend.setAccessKey(null);
+  }
   assert.deepEqual(gets, ['readAll'], 'no fallback reads after a refusal');
   assert.equal(S().access, 'locked');
   assert.deepEqual(S().people, []);
   assert.equal(S().error, null);
-  assert.equal(storage.has(COPY_STORAGE), false, 'the saved copy is wiped');
-});
-
-test('a wrong key stays locked and is not kept on the device', async () => {
-  assert.equal(await S().unlock('not-the-key'), 'wrong');
-  assert.equal(S().access, 'locked');
   assert.equal(storage.get(KEY_STORAGE), undefined);
-  assert.equal(S().people.length, 0);
+  assert.equal(storage.has(COPY_STORAGE), false, 'the saved copy is wiped');
+  assert.deepEqual(reloads, ['/']);
+  assert.equal(session.get('armaduki-code-refused'), '1', 'the penal opens saying the code stopped working');
+  reloads.length = 0;
+  session.clear();
 });
 
-test('with no answer the gate stays, nothing is saved, and the same key can be tried again', async () => {
+test('the penal: a wrong code is not kept, with a light request of its own, and the screen stays', async () => {
+  await reopenWithCode();
+  await S().fetchPeople();
+  const people = S().people.length;
+  backend.setAccessKey(KEY);
+  try {
+    gets.length = 0;
+    getKeys.length = 0;
+    assert.equal(await S().unlock('not-the-code'), 'wrong');
+  } finally {
+    backend.setAccessKey(null);
+  }
+  assert.deepEqual(gets, ['readTeams']);
+  assert.deepEqual(getKeys, ['not-the-code']);
+  assert.equal(storage.get(KEY_STORAGE), KEY, 'the code the device had stays');
+  assert.equal(S().people.length, people);
+  assert.deepEqual(reloads, []);
+});
+
+test('the penal: with no answer nothing is kept, and the same code can be tried again', async () => {
+  storage.delete(KEY_STORAGE);
   networkDown = true;
   try {
     assert.equal(await S().unlock(KEY), 'unreachable');
   } finally {
     networkDown = false;
   }
-  assert.equal(S().access, 'locked');
-  assert.equal(S().error, null);
   assert.equal(storage.get(KEY_STORAGE), undefined);
 });
 
-test('the right key opens the app, is kept on the device and travels with reads and writes', async () => {
-  gets.length = 0;
-  getKeys.length = 0;
-  assert.equal(await S().unlock(` ${KEY} `), 'open');
+test('the penal: a browser that keeps nothing is told so, instead of going back to the demo', async () => {
+  storageRefusesWrites = true;
+  try {
+    assert.equal(await S().unlock(KEY), 'unsaved');
+  } finally {
+    storageRefusesWrites = false;
+  }
+  assert.equal(storage.get(KEY_STORAGE), undefined);
+});
 
-  assert.equal(S().access, 'open');
-  assert.equal(S().isFresh, true);
-  assert.ok(S().people.length > 0);
-  assert.deepEqual(gets, ['readAll']);
+test('the penal: the right code is kept on the device, and nothing of before stays', async () => {
+  backend.setAccessKey(KEY);
+  try {
+    getKeys.length = 0;
+    assert.equal(await S().unlock(` ${KEY} `), 'open');
+  } finally {
+    backend.setAccessKey(null);
+  }
   assert.deepEqual(getKeys, [KEY]);
   assert.equal(storage.get(KEY_STORAGE), KEY);
-  assert.ok(storage.has(COPY_STORAGE));
+  assert.equal(storage.has(COPY_STORAGE), false);
+});
 
-  await S().updatePerson({ ...findPerson('Ana'), rating: 8 });
-  await settle();
+test('her app sends the code with reads and writes', async () => {
+  await reopenWithCode();
+  backend.setAccessKey(KEY);
+  try {
+    await S().fetchPeople();
+    await S().updatePerson({ ...findPerson('Ana'), rating: 8 });
+    await settle();
+  } finally {
+    backend.setAccessKey(null);
+  }
   assert.equal(posts.at(-1)?.key, KEY);
   assert.equal(sheetRow(1)?.rating, 8);
   assert.equal(S().syncErrors.length, 0);
+  assert.ok(storage.has(COPY_STORAGE));
+});
+
+test('closing her app asks nothing while a save is pending or failed, then forgets the code and its copy', async () => {
+  failNextPosts = ['network'];
+  await S().updatePerson({ ...findPerson('Ana'), rating: 7 });
+  await settle();
+  assert.equal(S().closeApp(), false, 'a failed save is still waiting');
+  assert.equal(storage.get(KEY_STORAGE), KEY);
+  await S().retryFailedSyncs();
+  await settle();
+  assert.equal(S().syncErrors.length, 0);
+
+  assert.equal(S().closeApp(), true);
+  assert.equal(storage.get(KEY_STORAGE), undefined);
+  assert.equal(storage.has(COPY_STORAGE), false);
+  assert.deepEqual(reloads, ['/']);
+  reloads.length = 0;
+  await reopenWithCode();
+  await S().fetchPeople();
 });
 
 test('reopening the app shows the saved copy at once and refreshes with one request', async () => {
@@ -879,7 +959,7 @@ test('a reopened app that cannot reach the sheet keeps the saved copy and says s
   assert.match(state.error ?? '', /Couldn't refresh.*copy saved on this device/);
 });
 
-test('if the key changes on the backend, the next save fails and the device is locked again', async () => {
+test('if the code changes on the backend, the next save fails and the app starts again in the demo', async () => {
   backend.setAccessKey('another-key');
   await S().updatePerson({ ...findPerson('Ana'), rating: 1 });
   await settle();
@@ -890,7 +970,12 @@ test('if the key changes on the backend, the next save fails and the device is l
   assert.equal(storage.has(COPY_STORAGE), false);
   assert.match(S().syncErrors.at(-1)?.detail ?? '', /access key was refused/);
   assert.equal(sheetRow(1)?.rating, 6, 'sheet unchanged');
+  assert.deepEqual(reloads, ['/']);
   backend.setAccessKey(null);
+  reloads.length = 0;
+  session.clear();
+  await reopenWithCode();
+  await S().fetchPeople();
 });
 
 test('no unexpected console errors', () => {

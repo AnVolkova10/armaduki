@@ -2,11 +2,10 @@ import { create } from 'zustand';
 import { tr } from '../i18n/index.ts';
 import {
   clearSavedRead,
+  noteCodeRefused,
   readAccessKey,
-  readPrivacyMode,
   readSavedRead,
   saveAccessKey,
-  savePrivacyMode,
   saveRead,
 } from '../services/deviceStorage';
 import type {
@@ -55,7 +54,8 @@ type LoadStatus = 'idle' | 'loading' | 'loaded' | 'error';
  * answer. locked: the backend refused, and the gate asks for the key.
  */
 export type Access = 'open' | 'asking' | 'locked';
-export type UnlockResult = 'open' | 'wrong' | 'unreachable';
+/** unsaved: the code is right, but this browser does not let the device keep it. */
+export type UnlockResult = 'open' | 'wrong' | 'unreachable' | 'unsaved';
 type LoadResult = 'ok' | 'refused' | 'failed';
 
 const UNAUTHORIZED = 'unauthorized';
@@ -65,6 +65,21 @@ class UnauthorizedError extends Error {}
 // The key this device sends with every request. It is stored on the device only after the
 // backend accepted it (see unlock).
 let accessKey = readAccessKey();
+
+// The demo or her app (Ángela, 18/12), fixed when the app starts. With a code saved on this
+// device, her app, as always. Without one, the demo: invented data, everything works and nothing
+// is saved, and nothing is asked of the sheet. Going from one to the other always reloads the page,
+// so nothing of one ever shows in the other.
+const demo = !accessKey;
+// A copy of her data on a device with no code never shows.
+if (demo) clearSavedRead();
+const demoBackend = () => import('../demo/backend.ts');
+
+/** Starts the app again from its first screen: the only way between the demo and her app. */
+function reloadApp(): void {
+  const location = (globalThis as { location?: { assign?: (url: string) => void } }).location;
+  if (typeof location?.assign === 'function') location.assign('/');
+}
 
 function isUnauthorized(value: unknown): boolean {
   return Boolean(value) && typeof value === 'object' && (value as { error?: unknown }).error === UNAUTHORIZED;
@@ -384,6 +399,11 @@ const SUCCESS_RESPONSES: Record<SheetsPayload['action'], string[]> = {
 };
 
 async function postAppsScriptPayload(payload: SheetsPayload): Promise<void> {
+  if (demo) {
+    const answer = await (await demoBackend()).demoPost(payload);
+    if (!SUCCESS_RESPONSES[payload.action].includes(answer)) throw new Error(tr().store.answered(answer.slice(0, 200)));
+    return;
+  }
   if (!APPS_SCRIPT_URL) throw new Error(missingUrlMessage());
 
   const controller = new AbortController();
@@ -500,12 +520,30 @@ function readHighestPlayerId(payload: ReadAllPayload): number {
 }
 
 async function getAppsScriptJson(action: 'readAll' | 'read' | 'readTeams' | 'readMatches'): Promise<unknown> {
+  if (demo) return (await demoBackend()).demoGet(action);
   const keyParam = accessKey ? `&key=${encodeURIComponent(accessKey)}` : '';
   const response = await fetch(`${APPS_SCRIPT_URL}?action=${action}${keyParam}`);
   if (!response.ok) {
     throw new Error(`Apps Script returned HTTP ${response.status}`);
   }
   return response.json();
+}
+
+/**
+ * Whether the backend takes this code (18/12): a light read of the teams with it, apart from
+ * everything else, so the demo on screen stays as it is whatever the answer.
+ */
+async function checkCode(code: string): Promise<'open' | 'wrong' | 'unreachable'> {
+  if (!APPS_SCRIPT_URL) return 'unreachable';
+  try {
+    const response = await fetch(`${APPS_SCRIPT_URL}?action=readTeams&key=${encodeURIComponent(code)}`);
+    if (!response.ok) return 'unreachable';
+    const answer: unknown = await response.json();
+    if (isUnauthorized(answer)) return 'wrong';
+    return Array.isArray(answer) ? 'open' : 'unreachable';
+  } catch {
+    return 'unreachable';
+  }
 }
 
 function parseTeamsCatalog(rawData: unknown): TeamCatalog[] {
@@ -625,6 +663,8 @@ interface AppStore {
   /** Who played each match (1/12), for the order «Matches». Null with a backend that does not send it. */
   matchLog: MatchLogEntry[] | null;
 
+  /** The demo (no code on this device, 18/12): invented data, nothing saved. Fixed for the visit. */
+  demo: boolean;
   // Access (see Access) and whether the sheet answered in this visit. While isFresh is false
   // the screen may show the copy saved on the device: picking works, editing waits.
   access: Access;
@@ -647,8 +687,16 @@ interface AppStore {
   // Actions - Data fetching
   fetchPeople: () => Promise<void>;
   fetchTeamsCatalog: () => Promise<void>;
-  /** Tries a key typed at the gate. It is kept on the device only if the backend accepts it. */
+  /**
+   * Tries a code typed at the penal, with a request of its own. Only a code the backend takes is
+   * kept on the device; then the app reloads into her data (the penal does it after the goal).
+   */
   unlock: (key: string) => Promise<UnlockResult>;
+  /**
+   * Closes her app on this device (18/12): it forgets the code and its copy and reloads into the
+   * demo. Not while something is still being saved or failed to save (false).
+   */
+  closeApp: () => boolean;
 
   // Actions - People management
   addPerson: (person: Person) => Promise<void>;
@@ -688,8 +736,11 @@ interface AppStore {
   dismissSyncErrors: () => void;
 
   // App State
+  /**
+   * Off for good since 18/12: the eye went away, because the app is either the demo, with nothing
+   * real to hide, or hers. The parts it hid stay, for when someone else may use hers (backlog).
+   */
   privacyMode: boolean;
-  togglePrivacyMode: () => void;
 }
 
 const useAppStore = create<AppStore>()((set, get) => {
@@ -742,6 +793,10 @@ const useAppStore = create<AppStore>()((set, get) => {
       dataWarning: null,
       pickNotice: null,
     });
+    // Since 18/12 a device with no code is the demo: it starts again there, with the penal open
+    // and a line saying the code stopped working, so it never looks as if her data vanished.
+    noteCodeRefused();
+    reloadApp();
   };
 
   /** Queues a write. Writes run strictly in order; a failure is kept for retry and never blocks the queue. */
@@ -864,7 +919,7 @@ const useAppStore = create<AppStore>()((set, get) => {
   const load = (): Promise<LoadResult> => {
     if (inflightLoad) return inflightLoad;
 
-    if (!APPS_SCRIPT_URL) {
+    if (!demo && !APPS_SCRIPT_URL) {
       set({
         access: 'open',
         peopleStatus: 'error',
@@ -920,7 +975,7 @@ const useAppStore = create<AppStore>()((set, get) => {
             // Never lower than what this visit already used (a delete made before this read).
             highestPlayerId: Math.max(state.highestPlayerId, readHighestPlayerId(rawData)),
           }));
-          saveRead({
+          if (!demo) saveRead({
             players: rawData.players,
             teams: Array.isArray(rawData.teams) ? rawData.teams : [],
             ...(Array.isArray(rawData.groups) ? { groups: rawData.groups } : {}),
@@ -990,13 +1045,14 @@ const useAppStore = create<AppStore>()((set, get) => {
   // answer moves nothing. The list on screen keeps its order meanwhile. A copy without a log (a
   // backend from before) has nothing to keep in step.
   const keepSavedLog = (change: (log: unknown[]) => unknown[]) => {
+    if (demo) return;
     const saved = readSavedRead();
     if (!saved || !Array.isArray(saved.matchLog)) return;
     saveRead({ ...saved, matchLog: change(saved.matchLog) });
   };
 
   // A copy of the last read, if this device has one: the app opens with it and refreshes behind.
-  const savedRead = readSavedRead();
+  const savedRead = demo ? null : readSavedRead();
   const savedPeople = savedRead ? parsePeopleRows(savedRead.players).people : [];
   let savedTeams: TeamCatalog[] = [];
   try {
@@ -1014,6 +1070,7 @@ const useAppStore = create<AppStore>()((set, get) => {
 
   return {
     // Initial state
+    demo,
     people: savedPeople,
     teamsCatalog: savedTeams,
     groupsCatalog: savedGroups,
@@ -1047,43 +1104,39 @@ const useAppStore = create<AppStore>()((set, get) => {
     teamsCatalogLoaded: hasSavedCopy,
     pendingSyncCount: 0,
     syncErrors: [],
-    // As this device left it last time (Sprint 8); on until it is ever switched off.
-    privacyMode: readPrivacyMode() ?? true,
-
-    togglePrivacyMode: () =>
-      set((state) => {
-        const privacyMode = !state.privacyMode;
-        savePrivacyMode(privacyMode);
-        return { privacyMode };
-      }),
+    privacyMode: false,
 
     fetchPeople: async () => {
       await load();
     },
 
     unlock: async (key) => {
-      // A read sent before the key was typed would answer for the old key: let it finish first.
-      if (inflightLoad) await inflightLoad;
-      accessKey = key.trim();
-      const result = await load();
+      const code = key.trim();
+      if (!code) return 'wrong';
+      // Its own request: a wrong code or no answer leaves everything on screen as it was.
+      const result = await checkCode(code);
+      if (result !== 'open') return result;
+      saveAccessKey(code);
+      // A browser that keeps nothing would reload straight back into the demo: say so instead.
+      if (readAccessKey() !== code) return 'unsaved';
+      clearSavedRead();
+      return 'open';
+    },
 
-      if (result === 'ok') {
-        saveAccessKey(accessKey);
-        return 'open';
-      }
-
+    closeApp: () => {
+      const { pendingSyncCount, syncErrors } = get();
+      if (demo || pendingSyncCount > 0 || syncErrors.length > 0) return false;
       accessKey = '';
-      if (result === 'refused') return 'wrong';
-
-      // No answer: stay at the gate, with nothing saved, so the same key can be tried again.
-      set({ access: 'locked', peopleStatus: 'idle', error: null, isTeamsCatalogLoading: false });
-      return 'unreachable';
+      saveAccessKey('');
+      clearSavedRead();
+      reloadApp();
+      return true;
     },
 
     fetchTeamsCatalog: async () => {
       if (get().isTeamsCatalogLoading) return;
 
-      if (!APPS_SCRIPT_URL) {
+      if (!demo && !APPS_SCRIPT_URL) {
         set({ teamsCatalogLoaded: true, teamsCatalogError: missingUrlMessage() });
         return;
       }
@@ -1251,7 +1304,7 @@ const useAppStore = create<AppStore>()((set, get) => {
 
     fetchMatches: async () => {
       if (get().matchesStatus === 'loading') return;
-      if (!APPS_SCRIPT_URL) {
+      if (!demo && !APPS_SCRIPT_URL) {
         set({ matchesStatus: 'error', matchesError: missingUrlMessage() });
         return;
       }

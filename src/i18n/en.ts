@@ -201,15 +201,35 @@ export const en = {
         loadingSheet: 'Loading from Google Sheets',
     },
 
+    // The penalty, behind the demo's padlock since 18/12.
     gate: {
+        title: 'Enter with the code',
         idle: 'Score to get in',
         goal: 'Goal',
-        saved: "Saved. That's not the key.",
+        saved: "Saved. That's not the code.",
         post: 'Off the post. No answer, try again.',
+        refused: 'Your code no longer works: type it again.',
+        unsaved: 'The code is right, but this browser does not let the device keep it.',
         scene: 'A goalkeeper on their line, waiting for a penalty',
-        keyLabel: 'Access key',
-        keyPlaceholder: 'Key',
+        keyLabel: 'Access code',
+        keyPlaceholder: 'Code',
         shoot: 'Shoot',
+        close: 'Back to the demo',
+    },
+
+    // The demo (18/12): invented players, faces and matches, for anyone; the real app needs the code.
+    demo: {
+        chip: 'Demo',
+        enterLabel: 'Demo with invented data. Enter with the code',
+        note: 'A demo with invented players, faces and matches: try anything, nothing is saved. The real one needs a code.',
+        enter: 'Enter with the code',
+        hideNote: 'Hide this note',
+        close: 'Close and go back to the demo',
+        closeTitle: 'Close your app on this device?',
+        closeText: 'This device forgets the code and your saved copy, and goes back to the demo. To come back you will need the code and a connection.',
+        closeConfirm: 'Close',
+        closeBlocked: 'Something is still being saved, or failed to save. Wait, or retry it, before closing.',
+        ok: 'OK',
     },
 
     form: {

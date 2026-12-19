@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useT } from '../i18n';
 import useAppStore from '../store/useAppStore';
+import { Icon } from './Icon';
 import { LangSwitch } from './LangSwitch';
 import './Gate.css';
 
@@ -17,12 +18,12 @@ const REPLAY_MS: Record<'saved' | 'post', number> = { saved: 2800, post: 2200 };
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
 /**
- * The penalty at the door. It covers the app while the backend has not let this device in.
- * Typing the key takes the shot: the right key scores and the app opens, a wrong key is saved
- * by the keeper, and no answer hits the post. The keeper only waits while the first read asks.
+ * The penalty. Until 18/12 it was the door, covering the app until the key came; since then it is
+ * behind the demo's padlock. Typing the code takes the shot: the right code scores, and the app
+ * starts again in her data (onGone, after the goal); a wrong code is saved by the keeper, and no
+ * answer hits the post. Either way the demo underneath stays as it was. The ✕ or Escape go back to it.
  */
-export function Gate({ onGone }: { onGone: () => void }) {
-    const access = useAppStore((state) => state.access);
+export function Gate({ onGone, onClose, refused = false }: { onGone: () => void; onClose: () => void; refused?: boolean }) {
     const unlock = useAppStore((state) => state.unlock);
     const t = useT();
     const caption: Record<Shot, string> = {
@@ -34,23 +35,36 @@ export function Gate({ onGone }: { onGone: () => void }) {
     };
     const [key, setKey] = useState('');
     const [shot, setShot] = useState<Shot>('idle');
+    // The code was taken: the goal plays, and then the app starts again in her data.
+    const [open, setOpen] = useState(false);
+    // A line in place of «Score to get in»: her code stopped working, or this browser keeps nothing.
+    const [notice, setNotice] = useState<'refused' | 'unsaved' | null>(refused ? 'refused' : null);
     const input = useRef<HTMLInputElement>(null);
     const scene = useRef<SVGSVGElement>(null);
 
-    const open = access === 'open';
     const busy = shot !== 'idle';
-    // The form keeps its place from the start and comes in once the backend asks for the key.
-    const showForm = access === 'locked' || busy;
 
     useEffect(() => {
-        if (access === 'locked' && shot === 'idle') input.current?.focus();
-    }, [access, shot]);
+        if (shot === 'idle' && !open) input.current?.focus();
+    }, [shot, open]);
+
+    // Escape goes back to the demo, unless a shot is in play.
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape' || busy || open) return;
+            event.stopPropagation();
+            onClose();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [busy, open, onClose]);
 
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const typed = key.trim();
-        if (!typed || busy) return;
+        if (!typed || busy || open) return;
 
+        setNotice(null);
         setShot('aiming');
         const [result] = await Promise.all([unlock(typed), wait(MIN_RUN_UP_MS)]);
 
@@ -60,7 +74,13 @@ export function Gate({ onGone }: { onGone: () => void }) {
         scene.current?.style.setProperty('--gk-x', `${offset}px`);
 
         if (result === 'open') {
+            setOpen(true);
             setShot('goal');
+            return;
+        }
+        if (result === 'unsaved') {
+            setShot('idle');
+            setNotice('unsaved');
             return;
         }
 
@@ -74,6 +94,9 @@ export function Gate({ onGone }: { onGone: () => void }) {
     return (
         <div
             className="gate"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.gate.title}
             data-shot={shot}
             data-open={open || undefined}
             inert={open}
@@ -81,6 +104,16 @@ export function Gate({ onGone }: { onGone: () => void }) {
                 if (event.animationName === 'gate-leave') onGone();
             }}
         >
+            <button
+                type="button"
+                className="icon-btn gate-close"
+                aria-label={t.gate.close}
+                title={t.gate.close}
+                disabled={busy || open}
+                onClick={onClose}
+            >
+                <Icon name="x" size={18} />
+            </button>
             <div className="gate-card">
                 <p className="gate-brand">
                     armaduki
@@ -201,10 +234,10 @@ export function Gate({ onGone }: { onGone: () => void }) {
                 </svg>
 
                 <p className="gate-caption" role="status">
-                    {access === 'asking' && shot === 'idle' ? '' : caption[shot]}
+                    {notice && shot === 'idle' ? t.gate[notice] : caption[shot]}
                 </p>
 
-                <form className="gate-form" data-shown={showForm || undefined} onSubmit={submit}>
+                <form className="gate-form" data-shown onSubmit={submit}>
                     <input
                         ref={input}
                         className="gate-input"

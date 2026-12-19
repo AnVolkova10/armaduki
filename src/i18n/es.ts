@@ -191,14 +191,32 @@ export const es: Dict = {
     },
 
     gate: {
+        title: 'Entrar con código',
         idle: 'Hacé el gol para entrar',
         goal: 'Gol',
-        saved: 'Atajada. Esa no es la clave.',
+        saved: 'Atajada. Ese no es el código.',
         post: 'Palo. No hubo respuesta, probá de nuevo.',
+        refused: 'Tu código ya no entra: escribilo de nuevo.',
+        unsaved: 'El código está bien, pero este navegador no deja guardarlo.',
         scene: 'Unx arquerx en su línea, esperando un penal',
-        keyLabel: 'Clave de acceso',
-        keyPlaceholder: 'Clave',
+        keyLabel: 'Código de acceso',
+        keyPlaceholder: 'Código',
         shoot: 'Patear',
+        close: 'Volver a la demo',
+    },
+
+    demo: {
+        chip: 'Demo',
+        enterLabel: 'Demo con datos inventados. Entrar con código',
+        note: 'Demo con jugadorxs, caras y partidos inventados: probá todo, no se guarda nada. La versión real pide código.',
+        enter: 'Entrar con código',
+        hideNote: 'Ocultar este aviso',
+        close: 'Cerrar y volver a la demo',
+        closeTitle: '¿Cerrar tu app en este dispositivo?',
+        closeText: 'Este dispositivo olvida el código y tu copia, y vuelve a la demo. Para volver a entrar vas a necesitar el código y señal.',
+        closeConfirm: 'Cerrar',
+        closeBlocked: 'Todavía se está guardando algo, o algo no se pudo guardar. Esperá, o reintentalo, antes de cerrar.',
+        ok: 'Entendido',
     },
 
     form: {

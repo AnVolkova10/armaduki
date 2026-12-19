@@ -85,25 +85,47 @@ export function saveLanguage(lang: string): void {
   }
 }
 
-const PRIVACY_STORAGE = 'armaduki-privacy';
+// Until 18/12 the eye (privacy mode) was kept here too ('armaduki-privacy'). It went away: the app
+// is either the demo, with nothing real to hide, or hers.
 
-/**
- * Whether privacy mode was on when this device last left it (Sprint 8); null when it never
- * changed it. Like the language, it outlives the key.
- */
-export function readPrivacyMode(): boolean | null {
+// For the visit only (sessionStorage): a new tab starts without them.
+const CODE_REFUSED_STORAGE = 'armaduki-code-refused';
+const DEMO_NOTE_STORAGE = 'armaduki-demo-note-hidden';
+
+function readSession(name: string): string | null {
   try {
-    const saved = localStorage.getItem(PRIVACY_STORAGE);
-    return saved === 'on' ? true : saved === 'off' ? false : null;
+    return sessionStorage.getItem(name);
   } catch {
     return null;
   }
 }
 
-export function savePrivacyMode(on: boolean): void {
+function writeSession(name: string, value: string | null): void {
   try {
-    localStorage.setItem(PRIVACY_STORAGE, on ? 'on' : 'off');
+    if (value === null) sessionStorage.removeItem(name);
+    else sessionStorage.setItem(name, value);
   } catch {
-    /* storage unavailable: the choice lasts for this visit */
+    /* storage unavailable */
   }
+}
+
+/** The backend refused the code this device had (18/12): the demo opens with the penal, saying so. */
+export function noteCodeRefused(): void {
+  writeSession(CODE_REFUSED_STORAGE, '1');
+}
+
+/** Whether the code was just refused; asking forgets it. */
+export function takeCodeRefused(): boolean {
+  const refused = readSession(CODE_REFUSED_STORAGE) === '1';
+  writeSession(CODE_REFUSED_STORAGE, null);
+  return refused;
+}
+
+/** The demo's note was closed in this visit. */
+export function readDemoNoteHidden(): boolean {
+  return readSession(DEMO_NOTE_STORAGE) === '1';
+}
+
+export function hideDemoNote(): void {
+  writeSession(DEMO_NOTE_STORAGE, '1');
 }
